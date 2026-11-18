@@ -43,7 +43,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   backgroundFit: "cover",
   accent: "green",
   dim: 0.48,
-  launchPet: true,
+  launchPet: false,
   tileWallpaperMode: "default",
   tileWallpaperRandom: false,
   tileWallpaperCustom: null,
@@ -67,6 +67,17 @@ export function readAppearance(): Appearance {
       );
       window.localStorage.setItem(fitMigrationKey, "1");
     }
+    // Skin pet is a BETA feature and must start disabled, including for
+    // profiles created while it was still forced on.
+    const petDefaultKey = "creeper-core-pet-default-off-v1";
+    if (!window.localStorage.getItem(petDefaultKey)) {
+      value.launchPet = false;
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...value, launchPet: false }),
+      );
+      window.localStorage.setItem(petDefaultKey, "1");
+    }
     const accent = ACCENTS.some((preset) => preset.key === value.accent)
       ? (value.accent as AccentKey)
       : "green";
@@ -87,7 +98,7 @@ export function readAppearance(): Appearance {
         typeof value.dim === "number" && Number.isFinite(value.dim)
           ? Math.max(0, Math.min(0.8, value.dim))
           : DEFAULT_APPEARANCE.dim,
-      launchPet: value.launchPet !== false,
+      launchPet: value.launchPet === true,
       // Older builds stored the project default as "official".
       tileWallpaperMode: value.tileWallpaperMode === "custom" ? "custom" : "default",
       tileWallpaperRandom: value.tileWallpaperRandom === true,
