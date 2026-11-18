@@ -12,6 +12,8 @@ import { InstallDock } from "./components/InstallDock";
 import { GamePill, LaunchOverlay } from "./components/LaunchOverlay";
 import { BootError, Splash } from "./components/Splash";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { LaunchPet } from "./components/LaunchPet";
+import { useAccountSkin } from "./lib/useAccountSkin";
 import { setLauncherWindowMode } from "./lib/bridge";
 import { LaunchPage } from "./pages/LaunchPage";
 import { VersionsPage } from "./pages/VersionsPage";
@@ -63,6 +65,10 @@ export default function App() {
   const launch = useAppStore((s) => s.launch);
   const showOverlay = useAppStore((s) => s.showOverlay);
   const appearance = useAppStore((s) => s.appearance);
+  const account = boot?.config.accounts.find(
+    (item) => item.id === boot.config.activeAccountId,
+  );
+  const petSkin = useAccountSkin(account);
   const mainRef = useRef<HTMLElement>(null);
   const windowModeRef = useRef<string | null>(null);
 
@@ -191,6 +197,9 @@ export default function App() {
             </ErrorBoundary>
           </div>
         </main>
+        {appearance.launchPet && account && (
+          <LaunchPet account={account} skin={petSkin} route={route} />
+        )}
       </div>
       <Toasts />
       <AccountDialog />

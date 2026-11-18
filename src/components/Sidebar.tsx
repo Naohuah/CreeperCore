@@ -35,6 +35,7 @@ export function Sidebar() {
   const boot = useAppStore((s) => s.boot);
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
   const game = useAppStore((s) => s.game);
+  const petEnabled = useAppStore((s) => s.appearance.launchPet);
 
   const account = boot?.config.accounts.find(
     (item) => item.id === boot.config.activeAccountId,
@@ -85,7 +86,7 @@ export function Sidebar() {
         )}
         <span className="sidebar-version">Creeper Core 0.1.4</span>
       </div>
-      {account && route !== "launch" && <SkinPreview account={account} />}
+      {account && route !== "launch" && !petEnabled && <SkinPreview account={account} />}
     </aside>
   );
 }

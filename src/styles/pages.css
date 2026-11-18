@@ -5433,133 +5433,131 @@ body,
 }
 
 
-/* Launch-page skin pet ---------------------------------------------------- */
-.launch-page-simple {
-  position: relative;
-}
-
+/* Global 3D skin pet ------------------------------------------------------ */
 .launch-pet {
-  position: absolute;
-  z-index: 2;
-  bottom: 8px;
-  left: 10%;
-  width: 62px;
-  height: 126px;
-  pointer-events: none;
+  position: fixed;
+  z-index: 40;
+  right: 20px;
+  bottom: 14px;
+  left: auto;
+  width: 124px;
+  height: 230px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  animation: none;
   transform-origin: 50% 100%;
-  animation: launch-pet-walk 34s linear infinite;
-  will-change: left, transform;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.launch-pet-figure {
-  position: absolute;
-  bottom: 5px;
-  left: 5px;
-  transform-origin: 50% 100%;
-  animation: launch-pet-bob 1.7s ease-in-out infinite;
-  filter: drop-shadow(0 7px 7px rgb(0 0 0 / 22%));
+.launch-pet:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 10px;
 }
 
-.launch-pet-figure .skin-body {
+.launch-pet-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
+}
+
+.launch-pet-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 9px 8px rgb(0 0 0 / 22%));
+  transition: filter 180ms ease;
+}
+
+.launch-pet:hover .launch-pet-canvas canvas {
+  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 30%)) brightness(1.04);
 }
 
 .launch-pet-shadow {
   position: absolute;
-  right: 10px;
-  bottom: 2px;
-  left: 10px;
-  height: 8px;
+  right: 22px;
+  bottom: 5px;
+  left: 22px;
+  height: 9px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 22%);
-  filter: blur(3px);
+  background: rgb(0 0 0 / 20%);
+  filter: blur(4px);
+  transition: transform 180ms ease, opacity 180ms ease;
 }
 
-.launch-pet::after {
+.launch-pet:hover .launch-pet-shadow {
+  opacity: 0.8;
+}
+
+.launch-pet-zzz {
   position: absolute;
-  top: 5px;
-  right: -3px;
-  color: rgb(255 255 255 / 82%);
-  content: "Z z";
+  top: 22px;
+  right: 14px;
+  color: rgb(255 255 255 / 88%);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
   opacity: 0;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 30%);
-  animation: launch-pet-snooze 34s linear infinite;
+  pointer-events: none;
+  text-shadow: 0 1px 7px rgb(0 0 0 / 40%);
+  transform: translateY(5px);
+  transition: opacity 220ms ease, transform 220ms ease;
 }
 
-@keyframes launch-pet-walk {
-  0%, 5% {
-    left: 72%;
-    transform: scaleX(1);
-  }
-  42% {
-    left: 84%;
-    transform: scaleX(1);
-  }
-  45%, 48% {
-    left: 84%;
-    transform: scaleX(1);
-  }
-  50% {
-    left: 84%;
-    transform: scaleX(-1);
-  }
-  88% {
-    left: 72%;
-    transform: scaleX(-1);
-  }
-  92%, 95% {
-    left: 72%;
-    transform: scaleX(-1);
-  }
-  97%, 100% {
-    left: 9%;
-    transform: scaleX(1);
-  }
+.launch-pet.is-resting .launch-pet-zzz {
+  opacity: 1;
+  transform: translateY(0);
 }
 
-@keyframes launch-pet-bob {
-  0%, 100% {
-    transform: translateY(0) rotate(-0.7deg);
-  }
-  50% {
-    transform: translateY(-4px) rotate(0.7deg);
-  }
+.launch-pet.is-hopping .launch-pet-canvas {
+  animation: launch-pet-hop 620ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-@keyframes launch-pet-snooze {
-  0%, 43% {
-    opacity: 0;
+@keyframes launch-pet-hop {
+  0% {
+    transform: translateY(0) rotate(0);
   }
-  45%, 48% {
-    opacity: 1;
+  35% {
+    transform: translateY(-9px) rotate(-2.5deg);
   }
-  50%, 92% {
-    opacity: 0;
-  }
-  94%, 96% {
-    opacity: 1;
+  68% {
+    transform: translateY(-2px) rotate(1.4deg);
   }
   100% {
-    opacity: 0;
+    transform: translateY(0) rotate(0);
+  }
+}
+
+@media (max-width: 700px) {
+  .launch-pet {
+    right: 10px;
+    bottom: 10px;
+    width: 104px;
+    height: 194px;
+  }
+
+  .launch-pet-zzz {
+    top: 18px;
+    right: 10px;
+    font-size: 10px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launch-pet,
-  .launch-pet-figure,
-  .launch-pet::after {
+  .launch-pet {
+    right: 18px;
+  }
+
+  .launch-pet.is-hopping .launch-pet-canvas {
     animation: none;
   }
 
-  .launch-pet {
-    left: 9%;
-  }
-
-  .launch-pet::after {
-    display: none;
+  .launch-pet-zzz {
+    transition: none;
   }
 }
