@@ -248,6 +248,7 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
         aria-label={`${account.username} 的皮肤宠物，点击摸摸`}
       >
         <span className="launch-pet-platform" aria-hidden="true" />
+        <span className="launch-pet-beta">BETA</span>
         <span className="launch-pet-shadow" aria-hidden="true" />
         <span className="launch-pet-canvas">
           <canvas ref={canvasRef} />

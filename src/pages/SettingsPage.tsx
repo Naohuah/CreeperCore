@@ -389,7 +389,9 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="settings-label">皮肤桌宠</span>
+          <span className="settings-label">
+            皮肤桌宠 <span className="theme-beta">BETA</span>
+          </span>
           <div className="settings-control settings-control-inline">
             <div>
               <strong>显示皮肤角色</strong>
