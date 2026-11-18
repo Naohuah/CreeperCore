@@ -5433,15 +5433,14 @@ body,
 }
 
 
-/* Global 3D skin pet ------------------------------------------------------ */
+/* Global 3D skin companion, docked into the sidebar pet slot --------------- */
 .launch-pet {
   position: fixed;
   z-index: 40;
-  right: 20px;
   bottom: 14px;
-  left: auto;
+  left: 30px;
   width: 124px;
-  height: 230px;
+  height: 190px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -5469,49 +5468,44 @@ body,
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 9px 8px rgb(0 0 0 / 22%));
+  filter: drop-shadow(0 9px 8px rgb(0 0 0 / 20%));
   transition: filter 180ms ease;
 }
 
-.launch-pet:hover .launch-pet-canvas canvas {
-  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 30%)) brightness(1.04);
+.launch-pet-fallback {
+  position: absolute;
+  inset: 18px 0 18px;
+  display: grid;
+  place-items: center;
+  color: var(--green-dark);
+  pointer-events: none;
+}
+
+.launch-pet-rest {
+  position: absolute;
+  top: 24px;
+  right: 12px;
+  color: rgb(255 255 255 / 86%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 35%);
+}
+
+.launch-pet.is-hovering .launch-pet-canvas canvas {
+  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 28%)) brightness(1.04);
 }
 
 .launch-pet-shadow {
   position: absolute;
-  right: 22px;
-  bottom: 5px;
-  left: 22px;
-  height: 9px;
+  right: 18px;
+  bottom: 4px;
+  left: 18px;
+  height: 8px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 20%);
+  background: rgb(0 0 0 / 18%);
   filter: blur(4px);
-  transition: transform 180ms ease, opacity 180ms ease;
-}
-
-.launch-pet:hover .launch-pet-shadow {
-  opacity: 0.8;
-}
-
-.launch-pet-zzz {
-  position: absolute;
-  top: 22px;
-  right: 14px;
-  color: rgb(255 255 255 / 88%);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  opacity: 0;
-  pointer-events: none;
-  text-shadow: 0 1px 7px rgb(0 0 0 / 40%);
-  transform: translateY(5px);
-  transition: opacity 220ms ease, transform 220ms ease;
-}
-
-.launch-pet.is-resting .launch-pet-zzz {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .launch-pet.is-hopping .launch-pet-canvas {
@@ -5523,41 +5517,56 @@ body,
     transform: translateY(0) rotate(0);
   }
   35% {
-    transform: translateY(-9px) rotate(-2.5deg);
+    transform: translateY(-7px) rotate(-2deg);
   }
   68% {
-    transform: translateY(-2px) rotate(1.4deg);
+    transform: translateY(-1px) rotate(1deg);
   }
   100% {
     transform: translateY(0) rotate(0);
   }
 }
 
+/* The companion replaces the sidebar skin slot, so the version label moves
+   behind its tooltip instead of peeking out underneath it. */
+.app.has-pet .sidebar-version {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Minimal/Cover Wall have no sidebar; keep the companion in the corner. */
+.app.is-minimal .launch-pet,
+.app.is-tile-home .launch-pet {
+  right: 12px;
+  left: auto;
+}
+
 @media (max-width: 700px) {
   .launch-pet {
-    right: 10px;
+    width: 94px;
+    height: 176px;
+    left: 20px;
     bottom: 10px;
-    width: 104px;
-    height: 194px;
   }
 
-  .launch-pet-zzz {
-    top: 18px;
-    right: 10px;
-    font-size: 10px;
+  .app.is-minimal .launch-pet,
+  .app.is-tile-home .launch-pet {
+    right: 8px;
+    left: auto;
+  }
+
+  .launch-pet-bubble {
+    max-width: 148px;
+    font-size: 9.5px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .launch-pet {
-    right: 18px;
-  }
-
   .launch-pet.is-hopping .launch-pet-canvas {
     animation: none;
   }
 
-  .launch-pet-zzz {
+  .launch-pet-bubble {
     transition: none;
   }
 }

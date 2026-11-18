@@ -177,6 +177,7 @@ export default function App() {
         wallpaper && "has-wallpaper",
         isTileHome && "is-tile-home",
         isMinimal && "is-minimal",
+        appearance.launchPet && account && "has-pet",
       )}
       style={appStyle}
       data-wallpaper-fit={wallpaper ? appearance.backgroundFit : undefined}
