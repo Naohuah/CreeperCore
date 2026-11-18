@@ -91,9 +91,11 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             size,
             modified,
             missing_dependencies: metadata.dependencies,
+            dependency_issues: Vec::new(),
             conflicts: Vec::new(),
             break_specs,
             conflict_specs,
+            dependency_specs: metadata.dependency_specs.clone(),
             duplicate: false,
             read_error,
         });
@@ -122,6 +124,50 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
         item.missing_dependencies.sort();
         item.missing_dependencies.dedup();
     }
+    let mut dependency_findings: Vec<(usize, String)> = Vec::new();
+    for (index, item) in mods.iter().enumerate() {
+        if !item.enabled {
+            continue;
+        }
+        for (target, range) in &item.dependency_specs {
+            let target_key = target.to_ascii_lowercase();
+            if BUILTIN_DEPENDENCIES.contains(&target_key.as_str()) || range.trim() == "*" {
+                continue;
+            }
+            let Some(&other_index) = provided_by.get(&target_key) else {
+                continue;
+            };
+            if other_index == index {
+                continue;
+            }
+            let other = &mods[other_index];
+            if !other.enabled {
+                dependency_findings.push((
+                    index,
+                    format!("依赖 {} 当前未启用", other.name),
+                ));
+                continue;
+            }
+            let Some(version) = other.version.as_deref() else {
+                continue;
+            };
+            if !version_matches(version, range) {
+                dependency_findings.push((
+                    index,
+                    format!(
+                        "需要 {} {}，当前为 {}",
+                        other.name, range, version
+                    ),
+                ));
+            }
+        }
+    }
+    for (index, message) in dependency_findings {
+        if !mods[index].dependency_issues.contains(&message) {
+            mods[index].dependency_issues.push(message);
+        }
+    }
+
     let mut findings: Vec<(usize, String)> = Vec::new();
     for (index, item) in mods.iter().enumerate() {
         if !item.enabled {
@@ -277,6 +323,7 @@ struct ModMetadata {
     authors: Vec<String>,
     loader: String,
     dependencies: Vec<String>,
+    dependency_specs: Vec<(String, String)>,
     /// IDs exposed by this JAR and its nested JARs (Fabric API modules, JiJ libraries).
     provides: Vec<String>,
     breaks: Vec<(String, String)>,
@@ -495,9 +542,20 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
         .map(str::to_string);
     let authors = parse_authors(json.get("authors"));
     let mut dependencies = Vec::new();
+    let mut dependency_specs = Vec::new();
     if let Some(depends) = json.get("depends").and_then(JsonValue::as_object) {
-        for (dep, _) in depends {
+        for (dep, spec) in depends {
             dependencies.push(dep.clone());
+            let range = match spec {
+                JsonValue::String(text) => text.clone(),
+                JsonValue::Array(items) => items
+                    .iter()
+                    .filter_map(JsonValue::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
+                _ => "*".to_string(),
+            };
+            dependency_specs.push((dep.clone(), range));
         }
     }
     let provides = json
@@ -522,6 +580,7 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
         authors,
         loader: "fabric".to_string(),
         dependencies,
+        dependency_specs,
         provides,
         breaks,
         conflicts,
@@ -555,6 +614,7 @@ fn parse_quilt(json: &JsonValue) -> Option<ModMetadata> {
         .map(|object| object.keys().cloned().collect())
         .unwrap_or_default();
     let mut dependencies = Vec::new();
+    let mut dependency_specs = Vec::new();
     if let Some(depends) = loader.get("depends") {
         match depends {
             JsonValue::Array(items) => {
@@ -564,11 +624,36 @@ fn parse_quilt(json: &JsonValue) -> Option<ModMetadata> {
                     }
                     if let Some(dep) = item.get("id").and_then(JsonValue::as_str) {
                         dependencies.push(dep.to_string());
+                        let range = item
+                            .get("versions")
+                            .map(|value| match value {
+                                JsonValue::Array(items) => items
+                                    .iter()
+                                    .filter_map(JsonValue::as_str)
+                                    .collect::<Vec<_>>()
+                                    .join(","),
+                                JsonValue::String(text) => text.clone(),
+                                _ => "*".to_string(),
+                            })
+                            .unwrap_or_else(|| "*".to_string());
+                        dependency_specs.push((dep.to_string(), range));
                     }
                 }
             }
             JsonValue::Object(map) => {
-                dependencies.extend(map.keys().cloned());
+                for (dep, spec) in map {
+                    dependencies.push(dep.clone());
+                    let range = match spec {
+                        JsonValue::String(text) => text.clone(),
+                        JsonValue::Array(items) => items
+                            .iter()
+                            .filter_map(JsonValue::as_str)
+                            .collect::<Vec<_>>()
+                            .join(","),
+                        _ => "*".to_string(),
+                    };
+                    dependency_specs.push((dep.clone(), range));
+                }
             }
             _ => {}
         }
@@ -581,6 +666,7 @@ fn parse_quilt(json: &JsonValue) -> Option<ModMetadata> {
         authors,
         loader: "quilt".to_string(),
         dependencies,
+        dependency_specs,
         provides: Vec::new(),
         breaks: parse_relations(loader.get("breaks")),
         conflicts: parse_relations(loader.get("conflicts")),
@@ -610,6 +696,7 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
         })
         .unwrap_or_default();
     let mut dependencies = Vec::new();
+    let mut dependency_specs = Vec::new();
     let mut conflicts = Vec::new();
     if let Some(table) = value.get("dependencies").and_then(toml::Value::as_table) {
         for (_, entries) in table {
@@ -637,6 +724,7 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
                             conflicts.push((dep.to_string(), range));
                         } else if mandatory {
                             dependencies.push(dep.to_string());
+                            dependency_specs.push((dep.to_string(), range));
                         }
                     }
                 }
@@ -655,6 +743,7 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
             "forge".to_string()
         },
         dependencies,
+        dependency_specs,
         provides: Vec::new(),
         breaks: Vec::new(),
         conflicts,
@@ -705,6 +794,7 @@ fn parse_mcmod(json: &JsonValue) -> ModMetadata {
         authors,
         loader: "legacy".to_string(),
         dependencies,
+        dependency_specs: Vec::new(),
         provides: Vec::new(),
         breaks: Vec::new(),
         conflicts: Vec::new(),
@@ -865,6 +955,32 @@ mod tests {
         assert_eq!(sodium.conflicts.len(), 1);
         assert!(sodium.conflicts[0].contains("Iris"));
         assert!(sodium.conflicts[0].contains("1.11.7"));
+    }
+
+    #[test]
+    fn reports_dependency_version_mismatch() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path();
+        std::fs::create_dir_all(mods_dir(game)).unwrap();
+        make_jar(
+            &mods_dir(game),
+            "sodium.jar",
+            r#"{"id":"sodium","name":"Sodium","version":"0.9.3-alpha.1+mc26.3"}"#,
+        );
+        make_jar(
+            &mods_dir(game),
+            "sodium-extra.jar",
+            r#"{"id":"sodium-extra","name":"Sodium Extra","version":"0.6.0","depends":{"sodium":">=0.9.3-beta.5"}}"#,
+        );
+
+        let mods = list_mods(game).unwrap();
+        let extra = mods
+            .iter()
+            .find(|item| item.mod_id.as_deref() == Some("sodium-extra"))
+            .unwrap();
+        assert_eq!(extra.dependency_issues.len(), 1);
+        assert!(extra.dependency_issues[0].contains("Sodium"));
+        assert!(extra.dependency_issues[0].contains("0.9.3-alpha.1"));
     }
 
     #[test]

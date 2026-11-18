@@ -224,6 +224,8 @@ export interface ModInfo {
   size: number;
   modified: number;
   missingDependencies: string[];
+  /** Dependency version ranges that do not match the installed dependency. */
+  dependencyIssues?: string[];
   /** Incompatibilities declared by the mod and matched against installed versions. */
   conflicts?: string[];
   duplicate: boolean;

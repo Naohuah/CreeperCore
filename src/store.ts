@@ -14,6 +14,7 @@ import type {
   GameStartPayload,
   InstallProgress,
   InstallStartPayload,
+  ModInfo,
   PageId,
 } from "./lib/types";
 
@@ -413,6 +414,36 @@ export const useAppStore = create<AppStore>((set, get) => ({
       get().toast("info", "游戏已经在运行", "双击苦力怕也无法叠加一只");
       set((state) => ({ game: { ...state.game, overlayOpen: true } }));
       return;
+    }
+    try {
+      const installed = await api.listMods(target);
+      const issues = installed.filter(
+        (mod: ModInfo) =>
+          mod.enabled &&
+          (mod.missingDependencies.length > 0 ||
+            (mod.dependencyIssues?.length ?? 0) > 0 ||
+            (mod.conflicts?.length ?? 0) > 0),
+      );
+      if (issues.length > 0) {
+        const first = issues[0];
+        const detail =
+          first.dependencyIssues?.[0] ??
+          first.conflicts?.[0] ??
+          `缺少依赖：${first.missingDependencies.join("、")}`;
+        const proceed = await get().askConfirm({
+          title: `检测到 ${issues.length} 个模组问题`,
+          description: `${first.name}：${detail}。仍然启动游戏吗？建议先到模组页处理。`,
+          confirmLabel: "仍然启动",
+          cancelLabel: "去处理",
+          danger: true,
+        });
+        if (!proceed) {
+          get().navigate("mods");
+          return;
+        }
+      }
+    } catch {
+      // 模组扫描失败不应阻止正常启动。
     }
     set((state) => ({
       game: {

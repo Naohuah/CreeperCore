@@ -63,6 +63,18 @@ export function ModsPage() {
   }, [selectedId, loadMods]);
 
   useEffect(() => {
+    const refresh = () => {
+      if (selectedId) void loadMods();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [selectedId, loadMods]);
+
+  useEffect(() => {
     setUpdates([]);
   }, [selectedId]);
 
@@ -105,11 +117,20 @@ export function ModsPage() {
   const enabled = mods.filter((mod) => mod.enabled);
   const hasIssue = (mod: ModInfo) =>
     mod.missingDependencies.length > 0 ||
+    (mod.dependencyIssues?.length ?? 0) > 0 ||
     (mod.conflicts?.length ?? 0) > 0 ||
     mod.duplicate ||
     Boolean(mod.readError);
   const issueMods = mods.filter((mod) => mod.enabled && hasIssue(mod));
-  const conflictMods = mods.filter((mod) => mod.enabled && (mod.conflicts?.length ?? 0) > 0);
+  const compatMods = mods.filter(
+    (mod) =>
+      mod.enabled &&
+      ((mod.dependencyIssues?.length ?? 0) > 0 || (mod.conflicts?.length ?? 0) > 0),
+  );
+  const compatMessages = (mod: ModInfo) => [
+    ...(mod.dependencyIssues ?? []),
+    ...(mod.conflicts ?? []),
+  ];
   const disabledCount = mods.length - enabled.length;
   const totalSize = mods.reduce((sum, mod) => sum + mod.size, 0);
 
@@ -317,17 +338,19 @@ export function ModsPage() {
                   {issueMods
                     .slice(0, 3)
                     .map((mod) =>
-                      mod.conflicts?.length
-                        ? `${mod.name}：${mod.conflicts[0]}`
-                        : mod.missingDependencies.length > 0
-                          ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
-                          : `${mod.name} 存在重复或读取问题`,
+                      mod.dependencyIssues?.length
+                        ? `${mod.name}：${mod.dependencyIssues[0]}`
+                        : mod.conflicts?.length
+                          ? `${mod.name}：${mod.conflicts[0]}`
+                          : mod.missingDependencies.length > 0
+                            ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
+                            : `${mod.name} 存在重复或读取问题`,
                     )
                     .join("；")}
                 </span>
               </div>
               <div className="mod-issue-actions">
-                {conflictMods.length > 0 && (
+                {compatMods.length > 0 && (
                   <button
                     type="button"
                     className="text-button"
@@ -343,18 +366,18 @@ export function ModsPage() {
             </div>
           )}
 
-          {showConflictHelp && conflictMods.length > 0 && (
+          {showConflictHelp && compatMods.length > 0 && (
             <div className="mod-conflict-help">
               <div className="mod-conflict-help-head">
                 <AlertTriangle size={15} />
                 <div>
-                  <strong>模组兼容性处理建议</strong>
-                  <span>这些冲突来自模组自带的 breaks / conflicts 声明，已按当前安装版本匹配。</span>
+                  <strong>模组依赖与兼容性处理建议</strong>
+                  <span>这些提示来自依赖版本范围和 breaks / conflicts 声明，已按当前安装版本匹配。</span>
                 </div>
               </div>
               <div className="mod-conflict-list">
-                {conflictMods.flatMap((mod) =>
-                  (mod.conflicts ?? []).map((message, index) => (
+                {compatMods.flatMap((mod) =>
+                  compatMessages(mod).map((message, index) => (
                     <div className="mod-conflict-item" key={`${mod.fileName}-${index}`}>
                       <strong>{mod.name}</strong>
                       <span>{message}</span>
@@ -484,9 +507,11 @@ export function ModsPage() {
                         {issue && (
                           <span className="mod-warning">
                             <AlertTriangle size={12} />
-                            {mod.conflicts?.length
-                              ? `兼容性：${mod.conflicts[0]}`
-                              : mod.readError
+                            {mod.dependencyIssues?.length
+                              ? `依赖版本：${mod.dependencyIssues[0]}`
+                              : mod.conflicts?.length
+                                ? `兼容性：${mod.conflicts[0]}`
+                                : mod.readError
                                 ? "无法读取模组信息"
                                 : mod.missingDependencies.length > 0
                                   ? `缺少依赖：${mod.missingDependencies.join("、")}`
