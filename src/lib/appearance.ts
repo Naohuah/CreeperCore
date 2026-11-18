@@ -11,6 +11,8 @@ export interface Appearance {
   backgroundFit: WallpaperFit;
   accent: AccentKey;
   dim: number;
+  /** Show the current skin as a walking/resting launch-page pet. */
+  launchPet: boolean;
   /** Cover Wall wallpapers: project-shipped defaults, or one custom image. */
   tileWallpaperMode: TileWallpaperMode;
   tileWallpaperRandom: boolean;
@@ -41,6 +43,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   backgroundFit: "cover",
   accent: "green",
   dim: 0.48,
+  launchPet: true,
   tileWallpaperMode: "default",
   tileWallpaperRandom: false,
   tileWallpaperCustom: null,
@@ -84,6 +87,7 @@ export function readAppearance(): Appearance {
         typeof value.dim === "number" && Number.isFinite(value.dim)
           ? Math.max(0, Math.min(0.8, value.dim))
           : DEFAULT_APPEARANCE.dim,
+      launchPet: value.launchPet !== false,
       // Older builds stored the project default as "official".
       tileWallpaperMode: value.tileWallpaperMode === "custom" ? "custom" : "default",
       tileWallpaperRandom: value.tileWallpaperRandom === true,

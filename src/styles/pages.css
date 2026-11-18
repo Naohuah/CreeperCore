@@ -5431,3 +5431,135 @@ body,
   border-color: rgb(255 255 255 / 28%);
   background: rgb(14 21 16 / 58%);
 }
+
+
+/* Launch-page skin pet ---------------------------------------------------- */
+.launch-page-simple {
+  position: relative;
+}
+
+.launch-pet {
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 10%;
+  width: 62px;
+  height: 126px;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: launch-pet-walk 34s linear infinite;
+  will-change: left, transform;
+}
+
+.launch-pet-figure {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  transform-origin: 50% 100%;
+  animation: launch-pet-bob 1.7s ease-in-out infinite;
+  filter: drop-shadow(0 7px 7px rgb(0 0 0 / 22%));
+}
+
+.launch-pet-figure .skin-body {
+  display: block;
+}
+
+.launch-pet-shadow {
+  position: absolute;
+  right: 10px;
+  bottom: 2px;
+  left: 10px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 22%);
+  filter: blur(3px);
+}
+
+.launch-pet::after {
+  position: absolute;
+  top: 5px;
+  right: -3px;
+  color: rgb(255 255 255 / 82%);
+  content: "Z z";
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 30%);
+  animation: launch-pet-snooze 34s linear infinite;
+}
+
+@keyframes launch-pet-walk {
+  0%, 5% {
+    left: 72%;
+    transform: scaleX(1);
+  }
+  42% {
+    left: 84%;
+    transform: scaleX(1);
+  }
+  45%, 48% {
+    left: 84%;
+    transform: scaleX(1);
+  }
+  50% {
+    left: 84%;
+    transform: scaleX(-1);
+  }
+  88% {
+    left: 72%;
+    transform: scaleX(-1);
+  }
+  92%, 95% {
+    left: 72%;
+    transform: scaleX(-1);
+  }
+  97%, 100% {
+    left: 9%;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes launch-pet-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(-0.7deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(0.7deg);
+  }
+}
+
+@keyframes launch-pet-snooze {
+  0%, 43% {
+    opacity: 0;
+  }
+  45%, 48% {
+    opacity: 1;
+  }
+  50%, 92% {
+    opacity: 0;
+  }
+  94%, 96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch-pet,
+  .launch-pet-figure,
+  .launch-pet::after {
+    animation: none;
+  }
+
+  .launch-pet {
+    left: 9%;
+  }
+
+  .launch-pet::after {
+    display: none;
+  }
+}

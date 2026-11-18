@@ -389,6 +389,20 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="settings-row">
+          <span className="settings-label">启动页桌宠</span>
+          <div className="settings-control settings-control-inline">
+            <div>
+              <strong>显示皮肤角色</strong>
+              <span className="field-hint">角色会在启动页走动、停留和休息，不遮挡点击。</span>
+            </div>
+            <Toggle
+              checked={appearance.launchPet}
+              onChange={(value) => setAppearance({ launchPet: value })}
+              label="启动页桌宠"
+            />
+          </div>
+        </div>
+        <div className="settings-row">
           <span className="settings-label">启动页背景</span>
           <div className="settings-control">
             <div className="appearance-background">

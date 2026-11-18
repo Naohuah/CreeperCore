@@ -19,6 +19,7 @@ import {
 } from "../lib/format";
 import { CreeperMark } from "../components/CreeperMark";
 import { SkinHead } from "../components/SkinHead";
+import { LaunchPet } from "../components/LaunchPet";
 import { useAccountSkin } from "../lib/useAccountSkin";
 import { DiagnosticsDialog } from "../components/DiagnosticsDialog";
 import { VersionSelectDialog } from "../components/VersionSelectDialog";
@@ -131,6 +132,8 @@ export function LaunchPage() {
         hasBackground && "has-background",
       )}
     >
+      {appearance.launchPet && <LaunchPet skin={skin} label={account?.username ?? "玩家"} />}
+
       <section className="launch-hero">
         <div className="launch-hero-layout">
           <div className="launch-hero-main">
