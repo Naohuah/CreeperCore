@@ -5405,3 +5405,29 @@ body,
   height: 24px;
   font-size: 9.5px;
 }
+
+
+/* Secondary actions need a dark base on light wallpapers; white-on-white disappeared. */
+.app.has-wallpaper:not(.is-minimal) .btn-secondary,
+.app.has-wallpaper:not(.is-minimal) .btn-ghost {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(14 21 16 / 78%);
+  color: #fff;
+  backdrop-filter: blur(12px);
+}
+
+.app.has-wallpaper:not(.is-minimal) .btn-secondary:hover,
+.app.has-wallpaper:not(.is-minimal) .btn-ghost:hover {
+  border-color: rgb(255 255 255 / 34%);
+  background: rgb(14 21 16 / 90%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .text-button {
+  color: rgb(255 255 255 / 84%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .appearance-background-preview {
+  border-color: rgb(255 255 255 / 28%);
+  background: rgb(14 21 16 / 58%);
+}
