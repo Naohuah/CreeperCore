@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  Check,
   Copy,
   Download,
   ExternalLink,
@@ -52,6 +53,9 @@ export function ModDetailDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [installing, setInstalling] = useState<string | null>(null);
+  const [installedFiles, setInstalledFiles] = useState<Set<string>>(new Set());
+  const [installedVersions, setInstalledVersions] = useState<Set<string>>(new Set());
+  const [installedVersionIds, setInstalledVersionIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (!open || !hit) return;
@@ -79,12 +83,60 @@ export function ModDetailDialog({
     };
   }, [open, hit, targetVersionId]);
 
+  const normalizeFile = (name?: string | null) =>
+    (name ?? "").replace(/\.disabled$/i, "").toLowerCase();
+  const isInstalled = (version: ModrinthVersionInfo) =>
+    installedVersionIds.has(version.id) ||
+    (version.fileName ? installedFiles.has(normalizeFile(version.fileName)) : false) ||
+    (version.versionNumber
+      ? installedVersions.has(version.versionNumber.trim().toLowerCase())
+      : false);
+
+  useEffect(() => {
+    if (!open) return;
+    const installed = versions.find((version) => isInstalled(version));
+    if (!installed) return;
+    setSelectedVersionId((current) => (current === installed.id ? current : installed.id));
+    const frame = window.requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-version-id="${installed.id}"]`);
+      const list = row?.parentElement;
+      if (!(row instanceof HTMLElement) || !(list instanceof HTMLElement)) return;
+      const index = Array.prototype.indexOf.call(list.children, row);
+      list.scrollTop = index > 2 ? list.scrollHeight : 0;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, versions, installedFiles, installedVersions, installedVersionIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const selectedVersion =
     versions.find((version) => version.id === selectedVersionId) ??
     versions[0] ??
     null;
   const dependencyIds = selectedVersion?.dependencyProjectIds ?? [];
   const dependencyKey = dependencyIds.join(",");
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void api
+      .listMods(targetVersionId)
+      .then((mods) => {
+        if (!active) return;
+        setInstalledFiles(new Set(mods.map((mod) => normalizeFile(mod.fileName))));
+        setInstalledVersions(
+          new Set(
+            mods
+              .map((mod) => mod.version?.trim().toLowerCase())
+              .filter((version): version is string => Boolean(version)),
+          ),
+        );
+      })
+      .catch(() => {
+        // Keep the dialog usable when the local mod scan fails.
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, targetVersionId]);
 
   useEffect(() => {
     if (!open || !dependencyKey) return;
@@ -158,7 +210,21 @@ export function ModDetailDialog({
       if (report.warnings.length > 0) {
         toast("warning", "安装提示", report.warnings.slice(0, 2).join("；"));
       }
-      if (report.installed.length > 0 || report.skipped.length > 0) onClose();
+      if (report.installed.length > 0 || report.skipped.length > 0) {
+        const installedNames = [...report.installed, ...report.skipped];
+        setInstalledVersionIds((current) => new Set(current).add(version.id));
+        setInstalledFiles((current) => {
+          const next = new Set(current);
+          next.add(normalizeFile(version.fileName));
+          for (const name of installedNames) next.add(normalizeFile(name));
+          return next;
+        });
+        setInstalledVersions((current) => {
+          const next = new Set(current);
+          if (version.versionNumber) next.add(version.versionNumber.trim().toLowerCase());
+          return next;
+        });
+      }
     } catch (err) {
       const message = errorMessage(err);
       if (message.includes("取消")) {
@@ -285,8 +351,10 @@ export function ModDetailDialog({
               className={cx(
                 "mod-version-row",
                 version.id === selectedVersion?.id && "is-selected",
+                isInstalled(version) && "is-installed",
               )}
               key={version.id}
+              data-version-id={version.id}
               role="button"
               tabIndex={0}
               onClick={() => setSelectedVersionId(version.id)}
@@ -316,21 +384,28 @@ export function ModDetailDialog({
                   {version.fileName && <span className="mod-version-file">{version.fileName}</span>}
                 </div>
               </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-secondary"
-                disabled={installing !== null && installing !== version.id}
-                onClick={() => {
-                  if (installing === version.id) {
-                    void api.cancelModrinthInstall().catch(() => {});
-                  } else {
-                    void install(version);
-                  }
-                }}
-              >
-                {installing === version.id ? <X size={12} /> : <Download size={12} />}
-                {installing === version.id ? "取消下载" : "安装"}
-              </button>
+              {isInstalled(version) && installing !== version.id ? (
+                <span className="installed-chip">
+                  <Check size={11} />
+                  已安装
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  disabled={installing !== null && installing !== version.id}
+                  onClick={() => {
+                    if (installing === version.id) {
+                      void api.cancelModrinthInstall().catch(() => {});
+                    } else {
+                      void install(version);
+                    }
+                  }}
+                >
+                  {installing === version.id ? <X size={12} /> : <Download size={12} />}
+                  {installing === version.id ? "取消下载" : "安装"}
+                </button>
+              )}
             </div>
           ))}
         </div>
