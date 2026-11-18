@@ -217,6 +217,7 @@ export interface ModInfo {
   modId: string | null;
   version: string | null;
   description: string | null;
+  icon?: string | null;
   authors: string[];
   loader: string;
   enabled: boolean;

@@ -439,6 +439,8 @@ pub struct ModInfo {
     pub mod_id: Option<String>,
     pub version: Option<String>,
     pub description: Option<String>,
+    /// Optional icon extracted from the mod JAR as a data URL.
+    pub icon: Option<String>,
     pub authors: Vec<String>,
     pub loader: String,
     pub enabled: bool,

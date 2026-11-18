@@ -451,14 +451,22 @@ export function ModsPage() {
                   <div className={cx("data-row mod-table", !mod.enabled && "is-disabled")} key={mod.fileName}>
                     <div className="mod-primary">
                       <span
-                        className="mod-tile"
-                        style={{
-                          background: `linear-gradient(135deg, ${modColor(mod.name)}, ${modColor(
-                            mod.modId ?? mod.name,
-                          )})`,
-                        }}
+                        className={cx("mod-tile", mod.icon && "has-image")}
+                        style={
+                          mod.icon
+                            ? undefined
+                            : {
+                                background: `linear-gradient(135deg, ${modColor(
+                                  mod.name,
+                                )}, ${modColor(mod.modId ?? mod.name)})`,
+                              }
+                        }
                       >
-                        {modInitial(mod.name)}
+                        {mod.icon ? (
+                          <img src={mod.icon} alt="" loading="lazy" />
+                        ) : (
+                          modInitial(mod.name)
+                        )}
                       </span>
                       <div className="mod-copy">
                         <div className="mod-title">

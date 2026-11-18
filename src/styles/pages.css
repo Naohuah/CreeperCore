@@ -5371,3 +5371,18 @@ body,
     gap: 2px;
   }
 }
+
+
+/* Real mod icons extracted from the JAR; colored initials remain the fallback. */
+.mod-tile.has-image {
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface-soft);
+}
+
+.mod-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

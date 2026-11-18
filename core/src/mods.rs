@@ -3,6 +3,7 @@
 use crate::model::{ModActionReport, ModInfo};
 use crate::util;
 use anyhow::{bail, Context, Result};
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use semver::{Version, VersionReq};
 use serde_json::Value as JsonValue;
 use std::collections::{HashMap, HashSet};
@@ -83,6 +84,7 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             mod_id: metadata.id,
             version: metadata.version,
             description: metadata.description,
+            icon: metadata.icon,
             authors: metadata.authors,
             loader: metadata.loader,
             enabled,
@@ -279,6 +281,8 @@ struct ModMetadata {
     provides: Vec<String>,
     breaks: Vec<(String, String)>,
     conflicts: Vec<(String, String)>,
+    icon_path: Option<String>,
+    icon: Option<String>,
 }
 
 impl ModMetadata {
@@ -305,6 +309,56 @@ fn fallback_name(file_name: &str) -> String {
     name.replace(['_', '-'], " ").trim().to_string()
 }
 
+fn parse_icon_path(value: Option<&JsonValue>) -> Option<String> {
+    match value {
+        Some(JsonValue::String(path)) => Some(path.clone()),
+        Some(JsonValue::Object(map)) => map
+            .values()
+            .filter_map(JsonValue::as_str)
+            .next()
+            .map(str::to_string),
+        _ => None,
+    }
+}
+
+fn read_mod_icon(path: &Path, declared: Option<&str>, id: Option<&str>) -> Option<String> {
+    let mut candidates: Vec<String> = declared
+        .into_iter()
+        .map(|path| path.trim_start_matches('/').to_string())
+        .collect();
+    candidates.extend(["icon.png".to_string(), "logo.png".to_string()]);
+    if let Some(id) = id {
+        candidates.push(format!("assets/{id}/icon.png"));
+    }
+    let file = std::fs::File::open(path).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
+    for name in candidates {
+        let Ok(mut entry) = archive.by_name(&name) else {
+            continue;
+        };
+        if entry.size() > 512 * 1024 {
+            continue;
+        }
+        let mut bytes = Vec::new();
+        if entry.read_to_end(&mut bytes).is_err() || bytes.is_empty() {
+            continue;
+        }
+        let mime = if name.to_ascii_lowercase().ends_with(".jpg")
+            || name.to_ascii_lowercase().ends_with(".jpeg")
+        {
+            "image/jpeg"
+        } else if name.to_ascii_lowercase().ends_with(".gif") {
+            "image/gif"
+        } else if name.to_ascii_lowercase().ends_with(".webp") {
+            "image/webp"
+        } else {
+            "image/png"
+        };
+        return Some(format!("data:{mime};base64,{}", STANDARD.encode(bytes)));
+    }
+    None
+}
+
 fn read_zip_entry(path: &Path, names: &[&str]) -> Result<Option<(String, Vec<u8>)>> {
     let file =
         std::fs::File::open(path).with_context(|| format!("无法打开模组：{}", path.display()))?;
@@ -328,6 +382,11 @@ fn inspect_jar(path: &Path) -> Result<ModMetadata> {
     metadata.provides.extend(nested_provided_ids(path));
     metadata.provides.sort();
     metadata.provides.dedup();
+    metadata.icon = read_mod_icon(
+        path,
+        metadata.icon_path.as_deref(),
+        metadata.id.as_deref(),
+    );
     Ok(metadata)
 }
 
@@ -454,6 +513,7 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
         .unwrap_or_default();
     let breaks = parse_relations(json.get("breaks"));
     let conflicts = parse_relations(json.get("conflicts"));
+    let icon_path = parse_icon_path(json.get("icon"));
     ModMetadata {
         id,
         name,
@@ -465,6 +525,8 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
         provides,
         breaks,
         conflicts,
+        icon_path,
+        icon: None,
     }
 }
 
@@ -522,6 +584,8 @@ fn parse_quilt(json: &JsonValue) -> Option<ModMetadata> {
         provides: Vec::new(),
         breaks: parse_relations(loader.get("breaks")),
         conflicts: parse_relations(loader.get("conflicts")),
+        icon_path: parse_icon_path(metadata.and_then(|m| m.get("icon"))),
+        icon: None,
     })
 }
 
@@ -594,6 +658,8 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
         provides: Vec::new(),
         breaks: Vec::new(),
         conflicts,
+        icon_path: get_str("logoFile"),
+        icon: None,
     }
 }
 
@@ -642,6 +708,8 @@ fn parse_mcmod(json: &JsonValue) -> ModMetadata {
         provides: Vec::new(),
         breaks: Vec::new(),
         conflicts: Vec::new(),
+        icon_path: item.get("logoFile").and_then(JsonValue::as_str).map(str::to_string),
+        icon: None,
     }
 }
 
@@ -797,6 +865,28 @@ mod tests {
         assert_eq!(sodium.conflicts.len(), 1);
         assert!(sodium.conflicts[0].contains("Iris"));
         assert!(sodium.conflicts[0].contains("1.11.7"));
+    }
+
+    #[test]
+    fn reads_fabric_icon_as_data_url() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path();
+        std::fs::create_dir_all(mods_dir(game)).unwrap();
+        let path = mods_dir(game).join("icon-mod.jar");
+        let file = std::fs::File::create(&path).unwrap();
+        let mut zip = zip::ZipWriter::new(file);
+        zip.start_file("fabric.mod.json", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(br#"{"id":"iconmod","name":"Icon Mod","version":"1.0","icon":"assets/icon.png"}"#)
+            .unwrap();
+        zip.start_file("assets/icon.png", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"fake-png-bytes").unwrap();
+        zip.finish().unwrap();
+
+        let mods = list_mods(game).unwrap();
+        let icon = mods[0].icon.as_deref().unwrap_or_default();
+        assert!(icon.starts_with("data:image/png;base64,"));
     }
 
     #[test]
