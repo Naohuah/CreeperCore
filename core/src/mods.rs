@@ -3,6 +3,7 @@
 use crate::model::{ModActionReport, ModInfo};
 use crate::util;
 use anyhow::{bail, Context, Result};
+use semver::{Version, VersionReq};
 use serde_json::Value as JsonValue;
 use std::collections::{HashMap, HashSet};
 use std::io::{Cursor, Read};
@@ -33,6 +34,7 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
     }
     let mut mods = Vec::new();
     let mut provided_ids = HashSet::new();
+    let mut provided_by: HashMap<String, usize> = HashMap::new();
     for entry in
         std::fs::read_dir(&dir).with_context(|| format!("无法读取模组目录：{}", dir.display()))?
     {
@@ -58,12 +60,19 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             Ok(meta) => (meta, None),
             Err(err) => (ModMetadata::fallback(&file_name), Some(err.to_string())),
         };
+        let mod_index = mods.len();
         if let Some(id) = &metadata.id {
-            provided_ids.insert(id.to_ascii_lowercase());
+            let lower = id.to_ascii_lowercase();
+            provided_ids.insert(lower.clone());
+            provided_by.insert(lower, mod_index);
         }
         for id in &metadata.provides {
-            provided_ids.insert(id.to_ascii_lowercase());
+            let lower = id.to_ascii_lowercase();
+            provided_ids.insert(lower.clone());
+            provided_by.insert(lower, mod_index);
         }
+        let break_specs = metadata.breaks.clone();
+        let conflict_specs = metadata.conflicts.clone();
         mods.push(ModInfo {
             file_name: file_name.clone(),
             path: path.to_string_lossy().to_string(),
@@ -80,6 +89,9 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             size,
             modified,
             missing_dependencies: metadata.dependencies,
+            conflicts: Vec::new(),
+            break_specs,
+            conflict_specs,
             duplicate: false,
             read_error,
         });
@@ -107,6 +119,46 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
         });
         item.missing_dependencies.sort();
         item.missing_dependencies.dedup();
+    }
+    let mut findings: Vec<(usize, String)> = Vec::new();
+    for (index, item) in mods.iter().enumerate() {
+        if !item.enabled {
+            continue;
+        }
+        for (target, range) in item.break_specs.iter().chain(item.conflict_specs.iter()) {
+            let target = target.to_ascii_lowercase();
+            if BUILTIN_DEPENDENCIES.contains(&target.as_str()) {
+                continue;
+            }
+            let Some(&other_index) = provided_by.get(&target) else {
+                continue;
+            };
+            if other_index == index {
+                continue;
+            }
+            let other = &mods[other_index];
+            if !other.enabled {
+                continue;
+            }
+            let version = other.version.as_deref().unwrap_or("未知版本");
+            if !version_matches(version, range) {
+                continue;
+            }
+            let requirement = if range.trim().is_empty() || range.trim() == "*" {
+                String::new()
+            } else {
+                format!("（要求 {} {}）", target, range)
+            };
+            findings.push((
+                index,
+                format!("与 {} {}{} 不兼容", other.name, version, requirement),
+            ));
+        }
+    }
+    for (index, message) in findings {
+        if !mods[index].conflicts.contains(&message) {
+            mods[index].conflicts.push(message);
+        }
     }
     mods.sort_by(|a, b| {
         b.enabled
@@ -225,6 +277,8 @@ struct ModMetadata {
     dependencies: Vec<String>,
     /// IDs exposed by this JAR and its nested JARs (Fabric API modules, JiJ libraries).
     provides: Vec<String>,
+    breaks: Vec<(String, String)>,
+    conflicts: Vec<(String, String)>,
 }
 
 impl ModMetadata {
@@ -398,6 +452,8 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
                 .collect()
         })
         .unwrap_or_default();
+    let breaks = parse_relations(json.get("breaks"));
+    let conflicts = parse_relations(json.get("conflicts"));
     ModMetadata {
         id,
         name,
@@ -407,6 +463,8 @@ fn parse_fabric(json: &JsonValue) -> ModMetadata {
         loader: "fabric".to_string(),
         dependencies,
         provides,
+        breaks,
+        conflicts,
     }
 }
 
@@ -462,6 +520,8 @@ fn parse_quilt(json: &JsonValue) -> Option<ModMetadata> {
         loader: "quilt".to_string(),
         dependencies,
         provides: Vec::new(),
+        breaks: parse_relations(loader.get("breaks")),
+        conflicts: parse_relations(loader.get("conflicts")),
     })
 }
 
@@ -486,6 +546,7 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
         })
         .unwrap_or_default();
     let mut dependencies = Vec::new();
+    let mut conflicts = Vec::new();
     if let Some(table) = value.get("dependencies").and_then(toml::Value::as_table) {
         for (_, entries) in table {
             if let Some(entries) = entries.as_array() {
@@ -494,11 +555,25 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
                         .get("mandatory")
                         .and_then(toml::Value::as_bool)
                         .unwrap_or(true);
-                    if !mandatory {
-                        continue;
-                    }
                     if let Some(dep) = entry.get("modId").and_then(toml::Value::as_str) {
-                        dependencies.push(dep.to_string());
+                        let range = entry
+                            .get("versionRange")
+                            .and_then(toml::Value::as_str)
+                            .unwrap_or("*")
+                            .to_string();
+                        let incompatible = entry
+                            .get("type")
+                            .and_then(toml::Value::as_str)
+                            .is_some_and(|kind| kind.eq_ignore_ascii_case("incompatible"))
+                            || entry
+                                .get("incompatible")
+                                .and_then(toml::Value::as_bool)
+                                .unwrap_or(false);
+                        if incompatible {
+                            conflicts.push((dep.to_string(), range));
+                        } else if mandatory {
+                            dependencies.push(dep.to_string());
+                        }
                     }
                 }
             }
@@ -517,6 +592,8 @@ fn parse_forge(value: &toml::Value, neo: bool) -> ModMetadata {
         },
         dependencies,
         provides: Vec::new(),
+        breaks: Vec::new(),
+        conflicts,
     }
 }
 
@@ -563,7 +640,45 @@ fn parse_mcmod(json: &JsonValue) -> ModMetadata {
         loader: "legacy".to_string(),
         dependencies,
         provides: Vec::new(),
+        breaks: Vec::new(),
+        conflicts: Vec::new(),
     }
+}
+
+fn version_matches(version: &str, range: &str) -> bool {
+    let range = range.trim();
+    if range.is_empty() || range == "*" {
+        return true;
+    }
+    let cleaned = version.trim().trim_start_matches('v');
+    let Ok(parsed) = Version::parse(cleaned) else {
+        // Unknown mod versions should surface as a possible conflict, not be hidden.
+        return true;
+    };
+    let Ok(requirement) = VersionReq::parse(range) else {
+        return true;
+    };
+    requirement.matches(&parsed)
+}
+
+fn parse_relations(value: Option<&JsonValue>) -> Vec<(String, String)> {
+    let Some(JsonValue::Object(map)) = value else {
+        return Vec::new();
+    };
+    map.iter()
+        .map(|(id, spec)| {
+            let range = match spec {
+                JsonValue::String(text) => text.clone(),
+                JsonValue::Array(items) => items
+                    .iter()
+                    .filter_map(JsonValue::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
+                _ => "*".to_string(),
+            };
+            (id.clone(), range)
+        })
+        .collect()
 }
 
 fn parse_authors(value: Option<&JsonValue>) -> Vec<String> {
@@ -659,6 +774,29 @@ mod tests {
             .missing_dependencies
             .iter()
             .any(|d| d == "fabric-api"));
+    }
+
+    #[test]
+    fn reports_declared_breaks_for_installed_versions() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path();
+        std::fs::create_dir_all(mods_dir(game)).unwrap();
+        make_jar(
+            &mods_dir(game),
+            "sodium.jar",
+            r#"{"id":"sodium","name":"Sodium","version":"0.9.3-beta.5+mc26.3","breaks":{"iris":"<1.12.0"}}"#,
+        );
+        make_jar(
+            &mods_dir(game),
+            "iris.jar",
+            r#"{"id":"iris","name":"Iris","version":"1.11.7+mc26.3"}"#,
+        );
+
+        let mods = list_mods(game).unwrap();
+        let sodium = mods.iter().find(|item| item.mod_id.as_deref() == Some("sodium")).unwrap();
+        assert_eq!(sodium.conflicts.len(), 1);
+        assert!(sodium.conflicts[0].contains("Iris"));
+        assert!(sodium.conflicts[0].contains("1.11.7"));
     }
 
     #[test]

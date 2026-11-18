@@ -445,6 +445,13 @@ pub struct ModInfo {
     pub size: u64,
     pub modified: u64,
     pub missing_dependencies: Vec<String>,
+    /// Human-readable incompatibilities declared by this mod (breaks/conflicts).
+    pub conflicts: Vec<String>,
+    /// Raw `(target mod id, version range)` pairs used while building the list.
+    #[serde(skip)]
+    pub break_specs: Vec<(String, String)>,
+    #[serde(skip)]
+    pub conflict_specs: Vec<(String, String)>,
     pub duplicate: bool,
     pub read_error: Option<String>,
 }

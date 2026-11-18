@@ -451,7 +451,7 @@ export function TileSettingsPage() {
             </div>
             <div className="tile-setting-about">
               <span>Creeper Core</span>
-              <strong>v0.1.1</strong>
+              <strong>v0.1.2</strong>
               <span>Windows 10 / 11 · 本地优先</span>
             </div>
             <div className="tile-setting-choice-row">

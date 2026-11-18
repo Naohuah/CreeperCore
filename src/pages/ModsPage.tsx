@@ -37,6 +37,7 @@ export function ModsPage() {
   const version = boot?.versions.find((item) => item.id === selectedId);
   const [mods, setMods] = useState<ModInfo[]>(boot?.mods ?? []);
   const [query, setQuery] = useState("");
+  const [showConflictHelp, setShowConflictHelp] = useState(false);
   const [filter, setFilter] = useState<ModFilter>("all");
   const [busyFile, setBusyFile] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
@@ -102,9 +103,13 @@ export function ModsPage() {
   };
 
   const enabled = mods.filter((mod) => mod.enabled);
-  const issueMods = mods.filter(
-    (mod) => mod.enabled && (mod.missingDependencies.length > 0 || mod.duplicate || mod.readError),
-  );
+  const hasIssue = (mod: ModInfo) =>
+    mod.missingDependencies.length > 0 ||
+    (mod.conflicts?.length ?? 0) > 0 ||
+    mod.duplicate ||
+    Boolean(mod.readError);
+  const issueMods = mods.filter((mod) => mod.enabled && hasIssue(mod));
+  const conflictMods = mods.filter((mod) => mod.enabled && (mod.conflicts?.length ?? 0) > 0);
   const disabledCount = mods.length - enabled.length;
   const totalSize = mods.reduce((sum, mod) => sum + mod.size, 0);
 
@@ -120,8 +125,7 @@ export function ModsPage() {
       }
       if (filter === "enabled") return mod.enabled;
       if (filter === "disabled") return !mod.enabled;
-      if (filter === "issues")
-        return mod.missingDependencies.length > 0 || mod.duplicate || Boolean(mod.readError);
+      if (filter === "issues") return hasIssue(mod);
       return true;
     });
   }, [mods, query, filter]);
@@ -313,16 +317,62 @@ export function ModsPage() {
                   {issueMods
                     .slice(0, 3)
                     .map((mod) =>
-                      mod.missingDependencies.length > 0
-                        ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
-                        : `${mod.name} 存在重复或读取问题`,
+                      mod.conflicts?.length
+                        ? `${mod.name}：${mod.conflicts[0]}`
+                        : mod.missingDependencies.length > 0
+                          ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
+                          : `${mod.name} 存在重复或读取问题`,
                     )
                     .join("；")}
                 </span>
               </div>
-              <button type="button" className="text-button" onClick={() => setFilter("issues")}>
-                只看有问题的
-              </button>
+              <div className="mod-issue-actions">
+                {conflictMods.length > 0 && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => setShowConflictHelp((open) => !open)}
+                  >
+                    {showConflictHelp ? "收起建议" : "查看兼容性建议"}
+                  </button>
+                )}
+                <button type="button" className="text-button" onClick={() => setFilter("issues")}>
+                  只看有问题的
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showConflictHelp && conflictMods.length > 0 && (
+            <div className="mod-conflict-help">
+              <div className="mod-conflict-help-head">
+                <AlertTriangle size={15} />
+                <div>
+                  <strong>模组兼容性处理建议</strong>
+                  <span>这些冲突来自模组自带的 breaks / conflicts 声明，已按当前安装版本匹配。</span>
+                </div>
+              </div>
+              <div className="mod-conflict-list">
+                {conflictMods.flatMap((mod) =>
+                  (mod.conflicts ?? []).map((message, index) => (
+                    <div className="mod-conflict-item" key={`${mod.fileName}-${index}`}>
+                      <strong>{mod.name}</strong>
+                      <span>{message}</span>
+                    </div>
+                  )),
+                )}
+              </div>
+              <p>
+                优先更新被声明不兼容的模组到更高版本；如果暂时没有兼容版本，再到“有问题”中禁用其中一个模组。
+              </p>
+              <div className="mod-conflict-actions">
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => openDownloads("mods")}>
+                  打开 Mod 下载
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFilter("issues")}>
+                  只看问题模组
+                </button>
+              </div>
             </div>
           )}
 
@@ -395,8 +445,7 @@ export function ModsPage() {
                 <span />
               </div>
               {filtered.map((mod) => {
-                const issue =
-                  mod.missingDependencies.length > 0 || mod.duplicate || Boolean(mod.readError);
+                const issue = hasIssue(mod);
                 const busy = busyFile === mod.fileName;
                 return (
                   <div className={cx("data-row mod-table", !mod.enabled && "is-disabled")} key={mod.fileName}>
@@ -427,11 +476,13 @@ export function ModsPage() {
                         {issue && (
                           <span className="mod-warning">
                             <AlertTriangle size={12} />
-                            {mod.readError
-                              ? "无法读取模组信息"
-                              : mod.missingDependencies.length > 0
-                                ? `缺少依赖：${mod.missingDependencies.join("、")}`
-                                : "存在重复的 mod ID"}
+                            {mod.conflicts?.length
+                              ? `兼容性：${mod.conflicts[0]}`
+                              : mod.readError
+                                ? "无法读取模组信息"
+                                : mod.missingDependencies.length > 0
+                                  ? `缺少依赖：${mod.missingDependencies.join("、")}`
+                                  : "存在重复的 mod ID"}
                           </span>
                         )}
                       </div>

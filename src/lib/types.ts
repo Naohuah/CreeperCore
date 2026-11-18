@@ -223,6 +223,8 @@ export interface ModInfo {
   size: number;
   modified: number;
   missingDependencies: string[];
+  /** Incompatibilities declared by the mod and matched against installed versions. */
+  conflicts?: string[];
   duplicate: boolean;
   readError: string | null;
 }

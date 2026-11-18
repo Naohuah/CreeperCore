@@ -83,7 +83,7 @@ export function Sidebar() {
             <span className="account-caret">›</span>
           </button>
         )}
-        <span className="sidebar-version">Creeper Core 0.1.1</span>
+        <span className="sidebar-version">Creeper Core 0.1.2</span>
       </div>
       {account && route !== "launch" && <SkinPreview account={account} />}
     </aside>
