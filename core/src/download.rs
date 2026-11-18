@@ -530,6 +530,7 @@ async fn download_one(
     Err(last_error.unwrap_or_else(|| anyhow!("下载失败：{}", job.label)))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn download_jobs(
     client: &reqwest::Client,
     jobs: Vec<DownloadJob>,

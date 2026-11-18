@@ -8,7 +8,7 @@ use crate::version::{self, LibraryKind, Platform};
 use anyhow::Result;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, Clone, Deserialize, Default)]
 struct AssetIndexProbe {
@@ -62,10 +62,10 @@ pub fn diagnose(input: DiagnoseInput<'_>) -> Result<DiagnosticReport> {
         let mut missing_libraries = 0usize;
         for library in &resolved.libraries {
             for file in version::library_files(library, &platform) {
-                if file.kind == LibraryKind::Native || file.kind == LibraryKind::Classpath {
-                    if !version::libraries_dir(input.root).join(&file.path).exists() {
-                        missing_libraries += 1;
-                    }
+                if (file.kind == LibraryKind::Native || file.kind == LibraryKind::Classpath)
+                    && !version::libraries_dir(input.root).join(&file.path).exists()
+                {
+                    missing_libraries += 1;
                 }
             }
         }
@@ -456,7 +456,7 @@ pub fn diagnose(input: DiagnoseInput<'_>) -> Result<DiagnosticReport> {
         70..=89 => ("attention", "有几处引信需要处理"),
         _ => ("danger", "先排除故障，再点燃 TNT"),
     };
-    items.sort_by(|a, b| severity_rank(&b.severity).cmp(&severity_rank(&a.severity)));
+    items.sort_by_key(|item| std::cmp::Reverse(severity_rank(&item.severity)));
     Ok(DiagnosticReport {
         version_id: input.version_id.to_string(),
         score: score as u32,
@@ -503,6 +503,6 @@ pub fn game_dir_label(path: &Path) -> String {
     path.to_string_lossy().to_string()
 }
 
-pub fn path_display(path: &PathBuf) -> String {
+pub fn path_display(path: &Path) -> String {
     path.to_string_lossy().to_string()
 }

@@ -347,7 +347,7 @@ fn fallback_name(file_name: &str) -> String {
         .trim_end_matches(".disabled")
         .trim_end_matches(".jar")
         .to_string();
-    if let Some(index) = name.rfind(|c: char| c == '-' || c == '+') {
+    if let Some(index) = name.rfind(['-', '+']) {
         let suffix = &name[index + 1..];
         if suffix.chars().next().is_some_and(|c| c.is_ascii_digit()) {
             name.truncate(index);

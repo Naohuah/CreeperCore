@@ -929,7 +929,6 @@ pub async fn translate_installed_mods(
     let project_pairs: Vec<(String, String)> = stream::iter(hashed.into_iter().map(
         |(file_name, hash)| {
             let client = client.clone();
-            let source = source;
             async move {
                 let response = client
                     .get(format!(
@@ -2687,6 +2686,7 @@ fn capture_tail(path: &Path, max_lines: usize) -> Result<String> {
     Ok(lines[start..].join("\n"))
 }
 
+#[allow(clippy::permissions_set_readonly_false)]
 fn clear_readonly(path: &Path) {
     if let Ok(metadata) = std::fs::metadata(path) {
         let mut permissions = metadata.permissions();

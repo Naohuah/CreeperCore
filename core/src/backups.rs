@@ -330,7 +330,7 @@ mod tests {
         assert!(report.safety_backup.is_some());
         delete_backup(&launcher_root, "1.21.1", &info.id).unwrap();
         // Deleting a backup removes only that archive; the automatic one remains.
-        assert!(list_backups(&launcher_root, "1.21.1").unwrap().len() >= 1);
+        assert!(!list_backups(&launcher_root, "1.21.1").unwrap().is_empty());
     }
 
     #[test]

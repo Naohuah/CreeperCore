@@ -320,6 +320,7 @@ async fn response_json<T: for<'de> Deserialize<'de>>(
     serde_json::from_str(&text).with_context(|| format!("{context}：响应格式无效"))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn search_kind(
     client: &Client,
     source: ContentSource,
@@ -1491,7 +1492,7 @@ pub async fn check_updates(
     .await;
 
     let mut updates = updates;
-    updates.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    updates.sort_by_key(|update| update.name.to_lowercase());
     Ok(updates)
 }
 

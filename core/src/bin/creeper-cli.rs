@@ -6,7 +6,7 @@ use creeper_core::launch;
 use creeper_core::model::*;
 use creeper_core::{auth, java, mods, version};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -243,7 +243,7 @@ async fn main() -> Result<()> {
 }
 
 fn select_java(
-    root: &PathBuf,
+    root: &Path,
     version_id: &str,
     explicit: Option<String>,
 ) -> Result<Option<JavaInfo>> {
@@ -258,7 +258,7 @@ fn select_java(
     Ok(java::select_best(&javas, required))
 }
 
-fn java_path_string(root: &PathBuf, version_id: &str) -> String {
+fn java_path_string(root: &Path, version_id: &str) -> String {
     select_java(root, version_id, None)
         .ok()
         .flatten()

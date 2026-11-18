@@ -294,15 +294,12 @@ pub fn validate_java_for_version(path: &Path, required: Option<u32>) -> Result<J
 }
 
 pub fn java_path_from_root(root: &Path) -> Option<PathBuf> {
-    for candidate in [
+    [
         root.join("bin").join(java_exe_name()),
         root.join("jre").join("bin").join(java_exe_name()),
-    ] {
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-    None
+    ]
+    .into_iter()
+    .find(|candidate| candidate.exists())
 }
 
 #[cfg(test)]

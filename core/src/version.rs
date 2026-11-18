@@ -191,7 +191,7 @@ pub fn scan_versions(root: &Path) -> Result<Vec<VersionSummary>> {
             }
         }
     }
-    result.sort_by(|a, b| b.last_modified.cmp(&a.last_modified));
+    result.sort_by_key(|item| std::cmp::Reverse(item.last_modified));
     Ok(result)
 }
 
@@ -765,7 +765,7 @@ mod tests {
         assert_eq!(resolved.jar_id, "1.20.1");
         assert_eq!(resolved.java_major, Some(17));
         assert_eq!(resolved.libraries.len(), 2);
-        assert!(resolved.arguments.unwrap().game.iter().count() == 2);
+        assert_eq!(resolved.arguments.unwrap().game.len(), 2);
         let summary = scan_versions(temp.path()).unwrap();
         assert_eq!(summary.len(), 2);
         let fabric = summary.iter().find(|v| v.loader == "fabric").unwrap();

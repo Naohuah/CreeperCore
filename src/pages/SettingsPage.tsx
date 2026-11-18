@@ -393,7 +393,7 @@ export function SettingsPage() {
           <div className="settings-control settings-control-inline">
             <div>
               <strong>显示皮肤角色</strong>
-              <span className="field-hint">角色会在启动页走动、停留和休息，不遮挡点击。</span>
+              <span className="field-hint">点击宠物摸摸；右上角调色板管理皮肤、披风和皮肤库。</span>
             </div>
             <Toggle
               checked={appearance.launchPet}

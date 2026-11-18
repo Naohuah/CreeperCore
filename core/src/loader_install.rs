@@ -77,14 +77,13 @@ fn parse_neoforge_versions(xml: &str) -> Vec<String> {
 }
 
 async fn download_installer(client: &Client, url: &str, cache_path: &Path) -> Result<PathBuf> {
-    if tokio::fs::try_exists(cache_path).await.unwrap_or(false) {
-        if tokio::fs::metadata(cache_path)
+    if tokio::fs::try_exists(cache_path).await.unwrap_or(false)
+        && tokio::fs::metadata(cache_path)
             .await
             .map(|meta| meta.len() > 1_000_000)
             .unwrap_or(false)
-        {
-            return Ok(cache_path.to_path_buf());
-        }
+    {
+        return Ok(cache_path.to_path_buf());
     }
     let response = client
         .get(url)

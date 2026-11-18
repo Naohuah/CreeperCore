@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Palette } from "lucide-react";
 import type { AccountProfile, PageId } from "../lib/types";
 import { readCape } from "../lib/skins";
 import { SKIN_CHANGED_EVENT } from "../lib/useAccountSkin";
@@ -35,6 +36,11 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
   const [cape, setCape] = useState(() => readCape(account));
   const [hopping, setHopping] = useState(false);
   const [hovering, setHovering] = useState(false);
+  const [petting, setPetting] = useState(0);
+  const [reacting, setReacting] = useState(false);
+  const reactionTimer = useRef(0);
+  const positionRef = useRef(0);
+  const directionRef = useRef(1);
 
   useEffect(() => {
     moodRef.current = mood;
@@ -48,9 +54,11 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
 
   useEffect(() => {
     let disposed = false;
+    let timer = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    void import("skinview3d").then(
+    const startViewer = () => {
+      void import("skinview3d").then(
       ({ SkinViewer, IdleAnimation, WalkingAnimation, WaveAnimation, CrouchAnimation }) => {
         if (disposed) return;
         const viewer = new SkinViewer({
@@ -77,8 +85,12 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
         setReady(true);
       },
     );
+    };
+    // Keep the 3D chunk off the critical startup path.
+    timer = window.setTimeout(startViewer, 450);
     return () => {
       disposed = true;
+      window.clearTimeout(timer);
       viewerRef.current?.dispose();
       viewerRef.current = null;
       classesRef.current = null;
@@ -171,35 +183,52 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
   useEffect(() => {
     const element = petRef.current;
     if (!element) return;
+    const applyPosition = () => {
+      element.style.transform = `translateX(${-positionRef.current}px) scaleX(${directionRef.current})`;
+    };
+    if (skinOpen || mood !== "walk") {
+      applyPosition();
+      return;
+    }
     let frame = 0;
     let last = performance.now();
-    let position = 0;
-    let direction = 1;
-
     const tick = (now: number) => {
       const delta = Math.min(64, now - last);
       last = now;
-      if (!skinOpen && !document.hidden && moodRef.current === "walk") {
-        position += direction * 0.006 * delta;
-        if (position >= 16) {
-          position = 16;
-          direction = -1;
-        } else if (position <= 0) {
-          position = 0;
-          direction = 1;
+      if (!document.hidden) {
+        positionRef.current += directionRef.current * 0.006 * delta;
+        if (positionRef.current >= 16) {
+          positionRef.current = 16;
+          directionRef.current = -1;
+        } else if (positionRef.current <= 0) {
+          positionRef.current = 0;
+          directionRef.current = 1;
         }
       }
-      element.style.transform = `translateX(${-position}px) scaleX(${direction})`;
+      applyPosition();
       frame = window.requestAnimationFrame(tick);
     };
+    applyPosition();
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [skinOpen]);
+  }, [mood, skinOpen]);
+
+  useEffect(() => {
+    return () => window.clearTimeout(reactionTimer.current);
+  }, []);
 
   useEffect(() => {
     const viewer = viewerRef.current;
     if (viewer) viewer.renderPaused = skinOpen;
   }, [skinOpen]);
+
+  const petIt = () => {
+    setMood("idle");
+    setPetting((value) => value + 1);
+    setReacting(true);
+    window.clearTimeout(reactionTimer.current);
+    reactionTimer.current = window.setTimeout(() => setReacting(false), 720);
+  };
 
   return (
     <>
@@ -208,29 +237,45 @@ export function LaunchPet({ account, skin, route }: LaunchPetProps) {
         type="button"
         className={`launch-pet mood-${mood}${hopping ? " is-hopping" : ""}${
           hovering ? " is-hovering" : ""
-        }`}
-        onClick={() => {
-          setMood("idle");
-          setSkinOpen(true);
-        }}
+        }${reacting ? " is-reacting" : ""}`}
+        onClick={petIt}
         onMouseEnter={() => {
           setHovering(true);
           if (mood !== "rest") setMood("idle");
         }}
         onMouseLeave={() => setHovering(false)}
-        title="管理皮肤、披风和皮肤库"
-        aria-label={`${account.username} 的皮肤桌宠，点击管理皮肤`}
+        title="摸摸宠物 · 右上角换皮肤"
+        aria-label={`${account.username} 的皮肤宠物，点击摸摸`}
       >
+        <span className="launch-pet-platform" aria-hidden="true" />
         <span className="launch-pet-shadow" aria-hidden="true" />
         <span className="launch-pet-canvas">
           <canvas ref={canvasRef} />
         </span>
-        {!skin && (
+        {(!ready || !skin) && (
           <span className="launch-pet-fallback" aria-hidden="true">
             <CreeperMark size={72} muted />
           </span>
         )}
         {mood === "rest" && <span className="launch-pet-rest">Z z</span>}
+        {reacting && (
+          <span className="launch-pet-hearts" aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+              <i key={`${petting}-${index}`} style={{ animationDelay: `${index * 90}ms` }}>
+                ♥
+              </i>
+            ))}
+          </span>
+        )}
+      </button>
+      <button
+        type="button"
+        className="launch-pet-manage"
+        onClick={() => setSkinOpen(true)}
+        title="皮肤、披风和皮肤库"
+        aria-label="管理皮肤、披风和皮肤库"
+      >
+        <Palette size={12} />
       </button>
       <SkinDialog
         open={skinOpen}
