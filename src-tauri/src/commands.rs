@@ -886,6 +886,127 @@ pub async fn translate_modrinth_summaries(
         .collect())
 }
 
+#[derive(Debug, Deserialize)]
+struct ModrinthVersionFile {
+    project_id: String,
+}
+
+#[tauri::command]
+pub async fn translate_installed_mods(
+    state: State<'_, AppState>,
+    version_id: String,
+) -> CmdResult<HashMap<String, String>> {
+    let config = state.config();
+    let source = community_source(&config);
+    let game_dir = config.game_dir_for(&version_id);
+    let mods_dir = mods::mods_dir(&game_dir);
+    let Ok(entries) = std::fs::read_dir(&mods_dir) else {
+        return Ok(HashMap::new());
+    };
+    let files: Vec<(String, PathBuf)> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let lower = name.to_ascii_lowercase();
+            if !lower.ends_with(".jar") && !lower.ends_with(".jar.disabled") {
+                return None;
+            }
+            Some((name, entry.path()))
+        })
+        .take(40)
+        .collect();
+    if files.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let client = state.http.clone();
+    let mut hashed = Vec::new();
+    for (file_name, path) in files {
+        if let Ok(hash) = creeper_core::util::sha1_file_async(&path).await {
+            hashed.push((file_name, hash));
+        }
+    }
+    let project_pairs: Vec<(String, String)> = stream::iter(hashed.into_iter().map(
+        |(file_name, hash)| {
+            let client = client.clone();
+            let source = source;
+            async move {
+                let response = client
+                    .get(format!(
+                        "{}/version_file/{}?algorithm=sha1",
+                        source.api_base(),
+                        hash
+                    ))
+                    .timeout(Duration::from_secs(10))
+                    .send()
+                    .await;
+                let project_id = match response {
+                    Ok(response) if response.status().is_success() => response
+                        .json::<ModrinthVersionFile>()
+                        .await
+                        .ok()
+                        .map(|value| value.project_id)
+                        .filter(|value| !value.is_empty()),
+                    _ => None,
+                };
+                (file_name, project_id)
+            }
+        },
+    ))
+    .buffer_unordered(6)
+    .filter_map(|(file_name, project_id)| async move { project_id.map(|id| (file_name, id)) })
+    .collect()
+    .await;
+
+    if project_pairs.is_empty() {
+        return Ok(HashMap::new());
+    }
+
+    let results: Vec<((String, String), Option<String>)> = stream::iter(project_pairs.into_iter().map(
+        |(file_name, project_id)| {
+            let client = client.clone();
+            async move {
+                if let Some(value) = translation_cache()
+                    .lock()
+                    .ok()
+                    .and_then(|cache| cache.get(&project_id).cloned())
+                {
+                    return ((file_name, project_id), Some(value));
+                }
+                let response = client
+                    .get("https://mod.mcimirror.top/translate/modrinth")
+                    .query(&[("project_id", project_id.as_str())])
+                    .timeout(Duration::from_secs(8))
+                    .send()
+                    .await;
+                let translated = match response {
+                    Ok(response) if response.status().is_success() => {
+                        match response.json::<McimTranslation>().await {
+                            Ok(value) => value.translated.filter(|text| !text.trim().is_empty()),
+                            Err(_) => None,
+                        }
+                    }
+                    _ => None,
+                };
+                if let Some(text) = &translated {
+                    if let Ok(mut cache) = translation_cache().lock() {
+                        cache.insert(project_id.clone(), text.clone());
+                    }
+                }
+                ((file_name, project_id), translated)
+            }
+        },
+    ))
+    .buffer_unordered(6)
+    .collect()
+    .await;
+
+    Ok(results
+        .into_iter()
+        .filter_map(|((file_name, _), text)| text.map(|text| (file_name, text)))
+        .collect())
+}
+
 #[tauri::command]
 pub async fn search_modrinth_content(
     state: State<'_, AppState>,

@@ -306,7 +306,7 @@ export function TileModsPage() {
                     <span>
                       {mod.version ? `v${mod.version}` : mod.modId ?? mod.fileName}
                     </span>
-                    <p>{mod.description || mod.fileName}</p>
+                    <p>{mod.descriptionZh || mod.description || mod.fileName}</p>
                     <small>{formatBytes(mod.size)} · {formatRelative(new Date(mod.modified).toISOString())}</small>
                     {issue && (
                       <em>

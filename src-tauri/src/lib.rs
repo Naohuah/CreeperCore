@@ -74,6 +74,7 @@ pub fn run() {
             commands::diagnose_game,
             commands::search_modrinth,
             commands::translate_modrinth_summaries,
+            commands::translate_installed_mods,
             commands::search_modrinth_content,
             commands::install_modrinth_content,
             commands::list_modrinth_versions,

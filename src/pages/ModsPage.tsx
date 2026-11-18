@@ -78,6 +78,30 @@ export function ModsPage() {
     setUpdates([]);
   }, [selectedId]);
 
+  const modsKey = mods.map((mod) => mod.fileName).join("|");
+  useEffect(() => {
+    if (!selectedId || mods.length === 0) return;
+    let cancelled = false;
+    void api
+      .translateInstalledMods(selectedId)
+      .then((translations) => {
+        if (cancelled || Object.keys(translations).length === 0) return;
+        setMods((items) =>
+          items.map((mod) =>
+            translations[mod.fileName]
+              ? { ...mod, descriptionZh: translations[mod.fileName] }
+              : mod,
+          ),
+        );
+      })
+      .catch(() => {
+        // Offline or translation service unavailable: keep the original description.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, modsKey]);
+
   const checkUpdates = async () => {
     if (!selectedId || checkingUpdates) return;
     setCheckingUpdates(true);
@@ -497,8 +521,8 @@ export function ModsPage() {
                           {mod.version && <span>v{mod.version}</span>}
                           {mod.duplicate && <span className="tag tag-danger">重复</span>}
                         </div>
-                        <span className="mod-description">
-                          {mod.description || mod.fileName}
+                        <span className="mod-description" title={mod.description ?? undefined}>
+                          {mod.descriptionZh || mod.description || mod.fileName}
                         </span>
                         <span className="mod-meta">
                           {mod.modId ?? "未知 ID"} · {formatBytes(mod.size)} ·{" "}

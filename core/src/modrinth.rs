@@ -37,7 +37,7 @@ impl ContentSource {
         }
     }
 
-    fn api_base(self) -> &'static str {
+    pub fn api_base(self) -> &'static str {
         match self {
             Self::Official => API_BASE,
             Self::Mcim => MCIM_API_BASE,

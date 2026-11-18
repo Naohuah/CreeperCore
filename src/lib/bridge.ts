@@ -205,6 +205,8 @@ export const api = {
     }),
   translateModrinthSummaries: (projectIds: string[]) =>
     invokeCommand<Record<string, string>>("translate_modrinth_summaries", { projectIds }),
+  translateInstalledMods: (versionId: string) =>
+    invokeCommand<Record<string, string>>("translate_installed_mods", { versionId }),
   listModrinthVersions: (versionId: string, projectId: string) =>
     invokeCommand<ModrinthVersionInfo[]>("list_modrinth_versions", {
       versionId,
