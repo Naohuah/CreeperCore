@@ -1,9 +1,7 @@
 {
   "name": "creeper-core-launcher",
   "private": true,
-  "version": "0.1.0",
-  "description": "Creeper Core - a portable Minecraft launcher built with Tauri, Rust and React.",
-  "license": "MIT",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",

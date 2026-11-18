@@ -6,6 +6,7 @@ export function Titlebar() {
   const running = useAppStore((s) => s.game.running);
   const installRunning = useAppStore((s) => s.install?.running ?? false);
   const askConfirm = useAppStore((s) => s.askConfirm);
+  const minimal = useAppStore((s) => s.appearance.theme === "minimal");
 
   const handleClose = async () => {
     if (installRunning) {
@@ -39,24 +40,26 @@ export function Titlebar() {
               <path d="M2 5h6" stroke="currentColor" strokeWidth="1.2" />
             </svg>
           </button>
-          <button
-            type="button"
-            className="window-button"
-            aria-label="最大化"
-            onClick={() => void toggleMaximizeWindow()}
-          >
-            <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
-              <rect
-                x="2"
-                y="2"
-                width="6"
-                height="6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.1"
-              />
-            </svg>
-          </button>
+          {!minimal && (
+            <button
+              type="button"
+              className="window-button"
+              aria-label="最大化"
+              onClick={() => void toggleMaximizeWindow()}
+            >
+              <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+                <rect
+                  x="2"
+                  y="2"
+                  width="6"
+                  height="6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.1"
+                />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             className="window-button window-close"

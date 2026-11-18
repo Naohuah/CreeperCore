@@ -6,6 +6,7 @@
 
 use crate::{util, version};
 use anyhow::{anyhow, bail, Context, Result};
+use futures_util::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -63,6 +64,8 @@ pub struct ModrinthHit {
     pub description: String,
     pub author: String,
     pub icon_url: Option<String>,
+    /// The featured gallery screenshot, used as the card cover when present.
+    pub gallery_url: Option<String>,
     pub downloads: u64,
     pub follows: u64,
     pub categories: Vec<String>,
@@ -79,6 +82,17 @@ pub struct ModrinthInstallReport {
     pub installed: Vec<String>,
     pub skipped: Vec<String>,
     pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModUpdateInfo {
+    pub file_name: String,
+    pub name: String,
+    pub current_version: String,
+    pub latest_version: String,
+    pub latest_version_id: String,
+    pub project_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -121,6 +135,53 @@ struct SearchHit {
     client_side: Option<String>,
     #[serde(default)]
     server_side: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ApiGalleryImage {
+    url: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    featured: bool,
+}
+
+fn gallery_rank(image: &ApiGalleryImage) -> i32 {
+    let title = image.title.to_ascii_lowercase();
+    let bad = [
+        "f3", "config", "setting", "option", "debug", "log", "code", "error", "example", "gui", "screen",
+    ];
+    if bad.iter().any(|word| title.contains(word)) {
+        return -100;
+    }
+    let mut score = if image.featured { 10 } else { 0 };
+    let good = [
+        "landscape",
+        "shader",
+        "sunset",
+        "mountain",
+        "world",
+        "biome",
+        "gameplay",
+        "render",
+        "lighting",
+        "overview",
+        "screenshot",
+        "mod menu",
+    ];
+    for word in good {
+        if title.contains(word) {
+            score += 5;
+        }
+    }
+    score
+}
+
+#[derive(Debug, Deserialize)]
+struct ApiProjectGallery {
+    id: String,
+    #[serde(default)]
+    gallery: Vec<ApiGalleryImage>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -299,31 +360,70 @@ async fn search_kind(
         .context("无法连接 Modrinth 搜索服务")?;
     let page: SearchResponse =
         response_json(response, "Modrinth 搜索失败").await?;
+    let mut hits: Vec<ModrinthHit> = page
+        .hits
+        .into_iter()
+        .map(|hit| ModrinthHit {
+            project_id: hit.project_id,
+            slug: hit.slug,
+            title: hit.title,
+            description: hit.description,
+            author: hit.author,
+            icon_url: hit.icon_url,
+            gallery_url: None,
+            downloads: hit.downloads,
+            follows: hit.follows,
+            categories: hit.categories,
+            versions: hit.versions,
+            latest_version: hit.latest_version,
+            date_modified: hit.date_modified,
+            client_side: hit.client_side,
+            server_side: hit.server_side,
+        })
+        .collect();
+    let _ = enrich_gallery_urls(client, source, &mut hits).await;
     Ok(ModrinthSearchPage {
-        hits: page
-            .hits
-            .into_iter()
-            .map(|hit| ModrinthHit {
-                project_id: hit.project_id,
-                slug: hit.slug,
-                title: hit.title,
-                description: hit.description,
-                author: hit.author,
-                icon_url: hit.icon_url,
-                downloads: hit.downloads,
-                follows: hit.follows,
-                categories: hit.categories,
-                versions: hit.versions,
-                latest_version: hit.latest_version,
-                date_modified: hit.date_modified,
-                client_side: hit.client_side,
-                server_side: hit.server_side,
-            })
-            .collect(),
+        hits,
         offset: page.offset,
         limit: page.limit,
         total_hits: page.total_hits,
     })
+}
+
+async fn enrich_gallery_urls(
+    client: &Client,
+    source: ContentSource,
+    hits: &mut [ModrinthHit],
+) -> Result<()> {
+    if hits.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<&str> = hits.iter().map(|hit| hit.project_id.as_str()).collect();
+    let ids = serde_json::to_string(&ids)?;
+    let response = client
+        .get(format!("{}/projects", source.api_base()))
+        .query(&[("ids", ids.as_str())])
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await
+        .context("could not load Modrinth project gallery")?;
+    let projects: Vec<ApiProjectGallery> =
+        response_json(response, "Modrinth project gallery unavailable").await?;
+    let gallery_by_id: HashMap<String, String> = projects
+        .into_iter()
+        .filter_map(|project| {
+            let image = project
+                .gallery
+                .iter()
+                .max_by_key(|image| gallery_rank(image))
+                .filter(|image| gallery_rank(image) >= 0)?;
+            Some((project.id, image.url.clone()))
+        })
+        .collect();
+    for hit in hits {
+        hit.gallery_url = gallery_by_id.get(&hit.project_id).cloned();
+    }
+    Ok(())
 }
 
 pub async fn search(
@@ -690,15 +790,15 @@ async fn install_version_tree(
         warnings: Vec::new(),
     };
     let mut queue = VecDeque::from([root]);
+    let mut resolved = Vec::new();
     let mut seen_versions = HashSet::new();
     let mut seen_projects = HashSet::from([project_id.to_string()]);
 
+    // Resolve the required dependency graph first. The metadata requests stay
+    // ordered, but the actual file downloads are run concurrently below.
     while let Some(version) = queue.pop_front() {
         if !seen_versions.insert(version.id.clone()) {
             continue;
-        }
-        if let Err(err) = install_version(client, &version, mods_dir, &mut report).await {
-            report.warnings.push(format!("{}：{err}", version.name));
         }
 
         for dependency in &version.dependencies {
@@ -748,6 +848,32 @@ async fn install_version_tree(
             if seen_projects.insert(dependency_version.project_id.clone()) {
                 queue.push_back(dependency_version);
             }
+        }
+        resolved.push(version);
+    }
+
+    // Download the root mod and all of its required dependencies together.
+    // Four workers avoid hammering small mirrors while making dependency-heavy
+    // installs noticeably faster than the old one-file-at-a-time path.
+    let downloads = futures_util::stream::iter(resolved.into_iter().map(|version| async move {
+        let mut local = ModrinthInstallReport {
+            installed: Vec::new(),
+            skipped: Vec::new(),
+            warnings: Vec::new(),
+        };
+        let result = install_version(client, &version, mods_dir, &mut local).await;
+        (version.name, result, local)
+    }))
+    .buffer_unordered(4)
+    .collect::<Vec<_>>()
+    .await;
+
+    for (name, result, local) in downloads {
+        report.installed.extend(local.installed);
+        report.skipped.extend(local.skipped);
+        report.warnings.extend(local.warnings);
+        if let Err(err) = result {
+            report.warnings.push(format!("{name}：{err}"));
         }
     }
     Ok(report)
@@ -1274,6 +1400,99 @@ pub async fn install_latest_modpack(
 /// Reject absolute paths and path traversal for a mod file destination.
 pub fn mods_directory(game_dir: &Path) -> PathBuf {
     game_dir.join("mods")
+}
+
+/// Look up installed jars by SHA-1 on Modrinth and return newer compatible
+/// versions. This deliberately does not modify the mods directory.
+pub async fn check_updates(
+    client: &Client,
+    source: ContentSource,
+    mods_dir: &Path,
+    game_version: &str,
+    loader: &str,
+) -> Result<Vec<ModUpdateInfo>> {
+    let installed = crate::mods::list_mods(
+        mods_dir
+            .parent()
+            .ok_or_else(|| anyhow!("模组目录无效"))?,
+    )?;
+    let mut by_hash: HashMap<String, crate::model::ModInfo> = HashMap::new();
+    for item in installed {
+        let path = Path::new(&item.path);
+        if !path.is_file() {
+            continue;
+        }
+        let bytes = match tokio::fs::read(path).await {
+            Ok(bytes) if bytes.len() as u64 <= MAX_FILE_BYTES => bytes,
+            _ => continue,
+        };
+        by_hash.insert(hex::encode(Sha1::digest(&bytes)), item);
+    }
+    if by_hash.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let hashes: Vec<String> = by_hash.keys().cloned().collect();
+    let mut current_versions: HashMap<String, ApiVersion> = HashMap::new();
+    for chunk in hashes.chunks(100) {
+        let response = client
+            .post(format!("{}/version_files", source.api_base()))
+            .json(&json!({
+                "hashes": chunk,
+                "algorithm": "sha1",
+            }))
+            .timeout(Duration::from_secs(25))
+            .send()
+            .await
+            .context("无法检查模组更新")?;
+        let page: HashMap<String, ApiVersion> =
+            response_json(response, "模组更新检查失败").await?;
+        current_versions.extend(page);
+    }
+
+    let candidates: Vec<(crate::model::ModInfo, ApiVersion)> = current_versions
+        .into_iter()
+        .filter_map(|(hash, version)| {
+            by_hash
+                .get(&hash)
+                .cloned()
+                .map(|info| (info, version))
+        })
+        .collect();
+
+    let updates = futures_util::stream::iter(candidates.into_iter().map(
+        |(info, current)| async move {
+            let versions = fetch_versions(
+                client,
+                source,
+                &current.project_id,
+                game_version,
+                loader,
+            )
+            .await
+            .ok()?;
+            let latest = versions.into_iter().next()?;
+            if latest.id == current.id {
+                return None;
+            }
+            Some(ModUpdateInfo {
+                file_name: info.file_name,
+                name: info.name,
+                current_version: current.version_number,
+                latest_version: latest.version_number,
+                latest_version_id: latest.id,
+                project_id: current.project_id,
+            })
+        },
+    ))
+    .buffer_unordered(4)
+    .filter_map(|value| async move { value })
+    .collect::<Vec<_>>()
+    .await;
+
+    let mut updates = updates;
+    updates.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    Ok(updates)
 }
 
 #[cfg(test)]

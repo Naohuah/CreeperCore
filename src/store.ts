@@ -131,7 +131,7 @@ interface AppStore {
   ) => Promise<void>;
   cancelInstall: () => Promise<void>;
   repair: (versionId?: string) => Promise<void>;
-  launch: (versionId?: string) => Promise<void>;
+  launch: (versionId?: string, quickPlayWorld?: string) => Promise<void>;
   stopGame: () => Promise<void>;
   showOverlay: () => void;
   hideOverlay: () => void;
@@ -401,7 +401,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  launch: async (versionId) => {
+  launch: async (versionId, quickPlayWorld) => {
     const boot = get().boot;
     if (!boot) return;
     const target = versionId ?? boot.config.selectedVersion;
@@ -433,7 +433,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       },
     }));
     try {
-      const result = await api.launchGame(target);
+      const result = await api.launchGame(target, quickPlayWorld);
       set((state) => ({
         game: {
           ...state.game,

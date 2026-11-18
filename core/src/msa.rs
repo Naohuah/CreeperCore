@@ -133,6 +133,7 @@ pub struct MsaIdentity {
     /// Unix epoch seconds for the Minecraft access token.
     pub expires_at: i64,
     pub skin_data_url: Option<String>,
+    pub xuid: Option<String>,
 }
 
 pub enum DevicePoll {
@@ -315,6 +316,7 @@ async fn complete_chain(
         refresh_token: refresh_token.to_string(),
         expires_at: chrono::Utc::now().timestamp() + expires_in as i64,
         skin_data_url,
+        xuid: xsts.xuid.clone(),
     })
 }
 
@@ -349,6 +351,7 @@ async fn xbox_user_auth(client: &Client, microsoft_access_token: &str) -> Result
 struct XstsToken {
     token: String,
     uhs: String,
+    xuid: Option<String>,
 }
 
 async fn xsts_authorize(client: &Client, xbox_token: &str) -> Result<XstsToken> {
@@ -408,16 +411,21 @@ async fn xsts_authorize(client: &Client, xbox_token: &str) -> Result<XstsToken> 
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| anyhow!("XSTS 没有返回 token"))?;
-    let uhs = value
+    let xui = value
         .get("DisplayClaims")
         .and_then(|claims| claims.get("xui"))
         .and_then(Value::as_array)
-        .and_then(|items| items.first())
+        .and_then(|items| items.first());
+    let uhs = xui
         .and_then(|item| item.get("uhs"))
         .and_then(Value::as_str)
         .map(str::to_string)
         .ok_or_else(|| anyhow!("XSTS 没有返回用户哈希"))?;
-    Ok(XstsToken { token, uhs })
+    let xuid = xui
+        .and_then(|item| item.get("xid"))
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    Ok(XstsToken { token, uhs, xuid })
 }
 
 async fn login_with_xbox(client: &Client, xsts: &XstsToken) -> Result<Value> {

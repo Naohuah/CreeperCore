@@ -163,7 +163,7 @@ export function BackupsPage() {
       />
 
       {!selectedId ? (
-        <section className="panel">
+        <section className="panel empty-fill-panel">
           <EmptyState
             art={<CreeperMark size={56} />}
             title="先选择一个版本"

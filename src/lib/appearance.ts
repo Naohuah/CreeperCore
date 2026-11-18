@@ -1,9 +1,20 @@
 export type AccentKey = "green" | "blue" | "pink" | "orange" | "purple";
+export type LauncherTheme = "clean" | "minimal" | "tiles";
+export type TileWallpaperMode = "default" | "custom";
+export type WallpaperFit = "cover" | "contain";
 
 export interface Appearance {
+  /** clean = sidebar layout; minimal = icon rail only; tiles = Cover Wall. */
+  theme: LauncherTheme;
   background: string | null;
+  /** cover crops to fill the shell; contain preserves the whole image. */
+  backgroundFit: WallpaperFit;
   accent: AccentKey;
   dim: number;
+  /** Cover Wall wallpapers: project-shipped defaults, or one custom image. */
+  tileWallpaperMode: TileWallpaperMode;
+  tileWallpaperRandom: boolean;
+  tileWallpaperCustom: string | null;
 }
 
 export interface AccentPreset {
@@ -25,9 +36,14 @@ export const ACCENTS: AccentPreset[] = [
 const STORAGE_KEY = "creeper-core-appearance";
 
 export const DEFAULT_APPEARANCE: Appearance = {
+  theme: "clean",
   background: null,
+  backgroundFit: "cover",
   accent: "green",
   dim: 0.48,
+  tileWallpaperMode: "default",
+  tileWallpaperRandom: false,
+  tileWallpaperCustom: null,
 };
 
 export function accentPreset(key: AccentKey): AccentPreset {
@@ -39,19 +55,43 @@ export function readAppearance(): Appearance {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_APPEARANCE;
     const value = JSON.parse(raw) as Partial<Appearance>;
+    const fitMigrationKey = "creeper-core-wallpaper-fit-v3";
+    if (!window.localStorage.getItem(fitMigrationKey)) {
+      value.backgroundFit = "cover";
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...value, backgroundFit: "cover" }),
+      );
+      window.localStorage.setItem(fitMigrationKey, "1");
+    }
     const accent = ACCENTS.some((preset) => preset.key === value.accent)
       ? (value.accent as AccentKey)
       : "green";
     return {
+      theme:
+        value.theme === "tiles"
+          ? "tiles"
+          : value.theme === "minimal"
+            ? "minimal"
+            : "clean",
       background:
         typeof value.background === "string" && value.background.startsWith("data:image/")
           ? value.background
           : null,
+      backgroundFit: value.backgroundFit === "contain" ? "contain" : "cover",
       accent,
       dim:
         typeof value.dim === "number" && Number.isFinite(value.dim)
           ? Math.max(0, Math.min(0.8, value.dim))
           : DEFAULT_APPEARANCE.dim,
+      // Older builds stored the project default as "official".
+      tileWallpaperMode: value.tileWallpaperMode === "custom" ? "custom" : "default",
+      tileWallpaperRandom: value.tileWallpaperRandom === true,
+      tileWallpaperCustom:
+        typeof value.tileWallpaperCustom === "string" &&
+        value.tileWallpaperCustom.startsWith("data:image/")
+          ? value.tileWallpaperCustom
+          : null,
     };
   } catch {
     return DEFAULT_APPEARANCE;
@@ -62,9 +102,44 @@ export function applyAppearance(appearance: Appearance): void {
   if (typeof document === "undefined") return;
   const preset = accentPreset(appearance.accent);
   const root = document.documentElement;
+  root.dataset.launcherTheme = appearance.theme;
   root.style.setProperty("--green", preset.color);
   root.style.setProperty("--green-dark", preset.dark);
   root.style.setProperty("--green-soft", preset.soft);
+  root.style.setProperty(
+    "--green-line",
+    `color-mix(in srgb, ${preset.color} 30%, #ffffff)`,
+  );
+  root.style.setProperty("--accent", preset.color);
+  root.style.setProperty("--accent-soft", preset.soft);
+
+  // The clean shell is a light surface, so the theme colour has to reach the
+  // paper, cards, dividers and muted fills too. Otherwise only two buttons
+  // change and the theme still reads as the old green.
+  root.style.setProperty(
+    "--bg",
+    `color-mix(in srgb, ${preset.color} 5%, #f3f5f1)`,
+  );
+  root.style.setProperty(
+    "--surface",
+    `color-mix(in srgb, ${preset.color} 2.5%, #ffffff)`,
+  );
+  root.style.setProperty(
+    "--surface-soft",
+    `color-mix(in srgb, ${preset.color} 6%, #f8faf7)`,
+  );
+  root.style.setProperty(
+    "--surface-muted",
+    `color-mix(in srgb, ${preset.color} 9%, #eef2ec)`,
+  );
+  root.style.setProperty(
+    "--border",
+    `color-mix(in srgb, ${preset.color} 14%, #dfe5dc)`,
+  );
+  root.style.setProperty(
+    "--border-strong",
+    `color-mix(in srgb, ${preset.color} 24%, #cbd5c8)`,
+  );
 }
 
 export function saveAppearance(appearance: Appearance): void {

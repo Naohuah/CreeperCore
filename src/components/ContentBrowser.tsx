@@ -341,6 +341,18 @@ export function ContentBrowser({
           <>
             {hits.map((hit) => (
               <div className="modrinth-row" key={hit.projectId}>
+                {(hit.galleryUrl || hit.iconUrl) && (
+                  <img
+                    className={`modrinth-gallery-image${hit.galleryUrl ? "" : " is-icon"}`}
+                    src={hit.galleryUrl ?? hit.iconUrl ?? ""}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
                 <span className="modrinth-icon">
                   <span className="modrinth-icon-fallback">{initial(hit.title)}</span>
                   {hit.iconUrl && (

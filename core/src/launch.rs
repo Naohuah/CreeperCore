@@ -142,8 +142,22 @@ pub fn build_launch_plan(
         if microsoft_account { "msa" } else { "legacy" }.to_string(),
     );
     placeholders.insert("user_properties".to_string(), "{}".to_string());
-    placeholders.insert("clientid".to_string(), String::new());
-    placeholders.insert("auth_xuid".to_string(), String::new());
+    placeholders.insert(
+        "clientid".to_string(),
+        if microsoft_account {
+            crate::msa::CLIENT_ID.to_string()
+        } else {
+            String::new()
+        },
+    );
+    placeholders.insert(
+        "auth_xuid".to_string(),
+        if microsoft_account {
+            account.xuid.clone().unwrap_or_default()
+        } else {
+            String::new()
+        },
+    );
     placeholders.insert("version_name".to_string(), resolved.id.clone());
     placeholders.insert("version_type".to_string(), resolved.version_type.clone());
     placeholders.insert(
@@ -194,6 +208,17 @@ pub fn build_launch_plan(
         game_arguments.push("--userType".to_string());
         game_arguments.push(if microsoft_account { "msa" } else { "legacy" }.to_string());
     }
+    if microsoft_account && !game_arguments.iter().any(|arg| arg == "--clientId") {
+        game_arguments.push("--clientId".to_string());
+        game_arguments.push(crate::msa::CLIENT_ID.to_string());
+    }
+    if microsoft_account
+        && account.xuid.as_deref().map(|value| !value.is_empty()).unwrap_or(false)
+        && !game_arguments.iter().any(|arg| arg == "--xuid")
+    {
+        game_arguments.push("--xuid".to_string());
+        game_arguments.push(account.xuid.clone().unwrap_or_default());
+    }
     if settings.width > 0
         && settings.height > 0
         && !game_arguments.iter().any(|arg| arg == "--width")
@@ -205,6 +230,10 @@ pub fn build_launch_plan(
     }
     if settings.fullscreen && !game_arguments.iter().any(|arg| arg == "--fullscreen") {
         game_arguments.push("--fullscreen".to_string());
+    }
+    if let Some(world) = settings.quick_play_world.as_deref() {
+        game_arguments.push("--quickPlaySingleplayer".to_string());
+        game_arguments.push(world.to_string());
     }
     game_arguments.extend(util::parse_user_args(&settings.extra_game_args));
 

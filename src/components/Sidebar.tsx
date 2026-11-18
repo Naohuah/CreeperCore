@@ -64,26 +64,28 @@ export function Sidebar() {
       </nav>
 
       <div className="sidebar-bottom">
-        <button
-          type="button"
-          className="account-card"
-          onClick={() => setAccountDialogOpen(true)}
-          aria-label="切换玩家账户"
-        >
-          {skin ? (
-            <SkinHead skin={skin} size={28} label={account?.username ?? "玩家"} />
-          ) : (
-            <CreeperMark size={28} />
-          )}
-          <span className="account-copy">
-            <strong>{account?.username ?? "未选择账户"}</strong>
-            <small>{account ? accountKindLabel(account.kind) : "未选择"}</small>
-          </span>
-          <span className="account-caret">›</span>
-        </button>
-        <span className="sidebar-version">Creeper Core 0.1.0</span>
+        {route !== "launch" && (
+          <button
+            type="button"
+            className="account-card"
+            onClick={() => setAccountDialogOpen(true)}
+            aria-label="切换玩家账户"
+          >
+            {skin ? (
+              <SkinHead skin={skin} size={28} label={account?.username ?? "玩家"} />
+            ) : (
+              <CreeperMark size={28} />
+            )}
+            <span className="account-copy">
+              <strong>{account?.username ?? "未选择账户"}</strong>
+              <small>{account ? accountKindLabel(account.kind) : "未选择"}</small>
+            </span>
+            <span className="account-caret">›</span>
+          </button>
+        )}
+        <span className="sidebar-version">Creeper Core 0.1.1</span>
       </div>
-      {account && <SkinPreview account={account} />}
+      {account && route !== "launch" && <SkinPreview account={account} />}
     </aside>
   );
 }

@@ -28,6 +28,7 @@ export interface ModrinthHit {
   description: string;
   author: string;
   iconUrl?: string | null;
+  galleryUrl?: string | null;
   downloads: number;
   follows: number;
   categories: string[];
@@ -111,6 +112,11 @@ export interface VersionSettingsUpdate {
   javaPath: string | null;
   jvmArgs: string | null;
   isolate: boolean | null;
+}
+
+export interface InstanceCover {
+  versionId: string;
+  dataUrl: string;
 }
 
 export interface InstanceEntry {
@@ -219,6 +225,15 @@ export interface ModInfo {
   missingDependencies: string[];
   duplicate: boolean;
   readError: string | null;
+}
+
+export interface ModUpdateInfo {
+  fileName: string;
+  name: string;
+  currentVersion: string;
+  latestVersion: string;
+  latestVersionId: string;
+  projectId: string;
 }
 
 export interface BackupInfo {

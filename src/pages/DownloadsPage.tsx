@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowUpRight,
+  Check,
   ChevronRight,
   Download,
   Loader2,
+  Play,
   RefreshCw,
   Search,
   X,
@@ -24,12 +25,14 @@ type LoaderMode = "vanilla" | "fabric" | "forge" | "neoforge";
 export function DownloadsPage() {
   const boot = useAppStore((s) => s.boot);
   const install = useAppStore((s) => s.install);
+  const game = useAppStore((s) => s.game);
   const contentTask = useAppStore((s) => s.contentTask);
   const cancelInstall = useAppStore((s) => s.cancelInstall);
   const startInstall = useAppStore((s) => s.startInstall);
   const navigate = useAppStore((s) => s.navigate);
   const toast = useAppStore((s) => s.toast);
   const selectedInstalled = useAppStore((s) => s.boot?.config.selectedVersion);
+  const launcherTheme = useAppStore((s) => s.appearance.theme);
   const communitySource = useAppStore(
     (s) => s.boot?.config.communitySource ?? "official",
   );
@@ -102,6 +105,12 @@ export function DownloadsPage() {
 
   return (
     <div className="page downloads-page">
+      {launcherTheme === "minimal" && (
+        <div className="minimal-inline-heading">
+          <h1>下载</h1>
+          <p>安装游戏版本、Mod、整合包和资源。</p>
+        </div>
+      )}
       <div className="download-topbar">
         <div className="segmented download-tabs">
           <button
@@ -171,6 +180,14 @@ export function DownloadsPage() {
           )}
         </div>
       </div>
+
+      {game.running && (
+        <div className="download-running-note">
+          <span>游戏正在运行</span>
+          新安装的 Mod、光影和资源包会写入磁盘，但需要下次启动 Minecraft 才会生效。
+          整合包会创建独立实例，不影响当前进程。
+        </div>
+      )}
 
       {(install?.running || contentTask) && (
         <div className="download-task">
@@ -326,7 +343,14 @@ export function DownloadsPage() {
               const installedId = matchedInstalled(remote);
               const current = installedId && installedId === selectedInstalled;
               return (
-                <div className="data-row remote-table" key={remote.id}>
+                <div
+                  className={cx(
+                    "data-row remote-table",
+                    current && "is-current",
+                    installedId && "is-installed",
+                  )}
+                  key={remote.id}
+                >
                   <div className="remote-version-name">
                     <strong>{remote.id}</strong>
                     {remote.type !== "release" && (
@@ -340,26 +364,26 @@ export function DownloadsPage() {
                         {current ? "当前版本" : "已安装"}
                       </StatusPill>
                     ) : (
-                      <span className="cell-muted">未安装</span>
+                      <span className="version-status-missing">未安装</span>
                     )}
                   </span>
                   <div className="row-actions">
                     {installedId ? (
                       <button
                         type="button"
-                        className="text-button"
+                        className={cx("version-row-action", current && "is-primary")}
                         onClick={() => {
                           if (current) navigate("launch");
                           else void useAppStore.getState().selectVersion(installedId);
                         }}
                       >
+                        {current ? <Play size={12} fill="currentColor" /> : <Check size={12} />}
                         {current ? "去启动" : "设为当前"}
-                        <ArrowUpRight size={12} />
                       </button>
                     ) : (
                       <button
                         type="button"
-                        className="row-install"
+                        className="version-row-action is-install"
                         disabled={busy}
                         onClick={() => void installRemote(remote)}
                       >

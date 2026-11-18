@@ -718,6 +718,10 @@
   cursor: default;
 }
 
+.modrinth-gallery-image {
+  display: none;
+}
+
 .modrinth-row.is-clickable {
   cursor: pointer;
 }
@@ -1909,10 +1913,27 @@
   overflow: hidden;
   border-radius: 12px;
   background:
-    radial-gradient(circle at 16% 8%, #f2faed 0, transparent 38%),
-    radial-gradient(circle at 88% 18%, #e9f4ff 0, transparent 40%),
-    radial-gradient(circle at 50% 110%, #e9f4e8 0, transparent 55%),
-    linear-gradient(155deg, #f8fbf5 0%, #eef5ef 55%, #e8f0ea 100%);
+    radial-gradient(
+      circle at 16% 8%,
+      color-mix(in srgb, var(--green) 9%, #ffffff) 0,
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 88% 18%,
+      color-mix(in srgb, var(--green) 5%, #ffffff) 0,
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 50% 110%,
+      color-mix(in srgb, var(--green) 12%, #ffffff) 0,
+      transparent 55%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--green) 3%, #f8fbf5) 0%,
+      color-mix(in srgb, var(--green) 6%, #eef5ef) 55%,
+      color-mix(in srgb, var(--green) 9%, #e8f0ea) 100%
+    );
 }
 
 .launch-page-simple::after {
@@ -2377,6 +2398,10 @@
   pointer-events: none;
 }
 
+.app.has-wallpaper::after {
+  display: none;
+}
+
 .app.has-wallpaper > * {
   position: relative;
   z-index: 1;
@@ -2433,7 +2458,7 @@
 }
 
 .app.has-wallpaper .nav-item.is-active {
-  background: rgb(255 255 255 / 16%);
+  background: color-mix(in srgb, var(--green) 48%, transparent);
   color: #fff;
 }
 
@@ -2523,4 +2548,2714 @@
 .app.has-wallpaper .scrollbar,
 .app.has-wallpaper ::-webkit-scrollbar-thumb {
   background: rgb(255 255 255 / 20%);
+}
+
+
+/* Content can be downloaded while a game is running; it takes effect on next launch. */
+.download-running-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border: 1px solid #eadbbd;
+  border-radius: 8px;
+  background: #fcf7eb;
+  color: #7d673b;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.download-running-note > span {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f3e5c5;
+  color: #7b5a20;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+
+.launch-hero-resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 230px;
+  margin-top: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--text-2);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.launch-hero-resume:hover {
+  border-color: var(--green-line);
+  color: var(--green-dark);
+  background: var(--green-soft);
+}
+
+.launch-hero-resume > span {
+  overflow: hidden;
+  max-width: 115px;
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.launch-page.has-background .launch-hero-resume {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(13 18 15 / 56%);
+  color: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.launch-page.has-background .launch-hero-resume > span {
+  color: rgb(255 255 255 / 48%);
+}
+
+
+/* Compact default launch page: keep the same hierarchy in less space. */
+.launch-page-simple {
+  padding-bottom: 58px;
+}
+
+.launch-page-simple .launch-hero-avatar {
+  width: 78px;
+  height: 78px;
+  margin-bottom: 10px;
+}
+
+.launch-page-simple .launch-hero h1 {
+  font-size: 21px;
+}
+
+.launch-page-simple .launch-hero-kind {
+  font-size: 9.5px;
+}
+
+.launch-page-simple .launch-hero-button {
+  width: 172px;
+  height: 38px;
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+.launch-page-simple .launch-hero-version {
+  margin-top: 7px;
+  font-size: 9.5px;
+}
+
+.launch-page-simple .launch-status {
+  margin-top: 10px;
+  font-size: 9px;
+}
+
+.launch-hero-resume {
+  margin-top: 6px;
+  font-size: 9px;
+}
+
+.launch-bottom {
+  bottom: 14px;
+  width: min(360px, calc(100% - 40px));
+  gap: 6px;
+}
+
+.launch-bottom-button {
+  height: 40px;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 10px;
+}
+
+.launch-bottom-button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.launch-bottom-button strong {
+  font-size: 9.5px;
+}
+
+.launch-bottom-button small {
+  font-size: 7.5px;
+}
+
+@media (max-height: 620px) {
+  .launch-page-simple {
+    padding-bottom: 48px;
+  }
+
+  .launch-page-simple .launch-hero-avatar {
+    width: 66px;
+    height: 66px;
+  }
+
+  .launch-page-simple .launch-hero-button {
+    margin-top: 12px;
+  }
+}
+
+
+/* Modrinth update check result */
+.mod-update-alert {
+  align-items: flex-start;
+}
+
+.mod-update-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.mod-update-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.mod-update-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid rgb(43 91 49 / 10%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 48%);
+}
+
+.mod-update-row > span {
+  overflow: hidden;
+  min-width: 110px;
+  flex: 1;
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-update-row > small {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.mod-update-row > .btn {
+  flex: 0 0 auto;
+}
+
+
+/* Default launch page: two balanced columns instead of a narrow center strip. */
+.launch-hero-layout {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 30px;
+  align-items: center;
+}
+
+.launch-hero-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+}
+
+.launch-hero-side {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding-left: 24px;
+  border-left: 1px solid var(--border);
+}
+
+.launch-side-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.launch-side-label {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.launch-side-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+}
+
+.launch-side-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.launch-side-facts dt {
+  color: var(--text-3);
+  font-size: 9.5px;
+}
+
+.launch-side-facts dd {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.launch-side-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.launch-side-actions button {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 9.5px;
+  text-align: left;
+}
+
+.launch-side-actions button:hover {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.launch-side-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 8.5px;
+}
+
+.launch-side-stats strong {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-weight: 650;
+}
+
+/* Small windows keep the original single-column launch page. */
+.app.is-minimal .launch-hero-layout,
+.app.has-wallpaper:not(.is-minimal) .launch-hero-layout {
+  display: block;
+}
+
+.app.is-minimal .launch-hero-side,
+.app.has-wallpaper:not(.is-minimal) .launch-hero-side {
+  display: none;
+}
+
+
+.launch-side-label {
+  font-size: 9.5px;
+}
+
+.launch-side-facts dt,
+.launch-side-facts dd {
+  font-size: 10px;
+}
+
+.launch-side-actions button {
+  font-size: 10px;
+}
+
+.launch-side-stats {
+  font-size: 9.5px;
+}
+
+
+/* Remote game version rows: real actions, not text links. */
+.app:not(.is-minimal) .data-row.remote-table {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 118px 118px 132px;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+
+.app:not(.is-minimal) .data-row.remote-table:hover {
+  background: color-mix(in srgb, var(--green-soft) 42%, var(--surface));
+}
+
+.app:not(.is-minimal) .data-row.remote-table.is-current {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--green) 10%, transparent), transparent 42%),
+    color-mix(in srgb, var(--green-soft) 52%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.app:not(.is-minimal) .data-row.remote-table.is-installed:not(.is-current) {
+  background: color-mix(in srgb, var(--surface-soft) 55%, transparent);
+}
+
+.app:not(.is-minimal) .remote-version-name strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.app:not(.is-minimal) .remote-table .cell-muted {
+  color: var(--text-3);
+  font-size: 10.5px;
+}
+
+.version-status-missing {
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-soft);
+  color: var(--text-3);
+  font-size: 9.5px;
+}
+
+.version-row-action {
+  display: inline-flex;
+  min-width: 90px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+.version-row-action:hover {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.version-row-action.is-install {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.version-row-action.is-install:hover {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green-soft) 60%, #ffffff);
+}
+
+.version-row-action.is-primary {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--green) 24%, transparent);
+}
+
+.version-row-action.is-primary:hover {
+  border-color: var(--green-dark);
+  background: var(--green-dark);
+  color: #fff;
+}
+
+.version-row-action:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+
+/* Default launch dashboard: modular cards instead of one oversized empty frame. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-layout {
+  width: 100%;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple::after {
+  display: none;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero {
+  width: 100%;
+  padding: 0;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-layout {
+  gap: 14px;
+  align-items: stretch;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-main {
+  min-height: 382px;
+  justify-content: center;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background:
+    radial-gradient(80% 90% at 50% 0%, color-mix(in srgb, var(--green-soft) 48%, transparent), transparent 72%),
+    var(--surface);
+  box-shadow: 0 10px 30px rgb(34 58 36 / 7%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-side {
+  min-height: 382px;
+  padding: 22px 20px;
+  border: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(34 58 36 / 6%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom {
+  position: static;
+  width: 100%;
+  margin-top: 12px;
+  transform: none;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom-button {
+  height: 46px;
+  border-color: var(--border);
+  background: var(--surface);
+  box-shadow: 0 5px 16px rgb(34 58 36 / 5%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom-button:hover {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+}
+
+
+.launch-side-world {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  text-align: left;
+}
+
+.launch-side-world:hover:not(:disabled) {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+}
+
+.launch-side-world:disabled {
+  cursor: default;
+  opacity: 0.68;
+}
+
+.launch-side-world-icon {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.launch-side-world > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.launch-side-world strong {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.launch-side-world small {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* Restore the original centered clean launch composition. */
+.app-shell {
+  grid-template-columns: 156px minmax(0, 1fr);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100vh - 94px);
+  min-height: 470px;
+  padding: 0 24px 72px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 16% 8%, color-mix(in srgb, var(--green) 9%, #ffffff) 0, transparent 38%),
+    radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--green) 5%, #ffffff) 0, transparent 40%),
+    radial-gradient(circle at 50% 110%, color-mix(in srgb, var(--green) 12%, #ffffff) 0, transparent 55%),
+    linear-gradient(155deg, color-mix(in srgb, var(--green) 3%, #f8fbf5) 0%, color-mix(in srgb, var(--green) 6%, #eef5ef) 55%, color-mix(in srgb, var(--green) 9%, #e8f0ea) 100%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple::after {
+  display: block;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero {
+  width: auto;
+  padding: 0;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-layout {
+  display: block;
+  width: 100%;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-main {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-side {
+  display: none;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom {
+  position: absolute;
+  right: auto;
+  bottom: 14px;
+  left: 50%;
+  width: min(360px, calc(100% - 40px));
+  margin: 0;
+  gap: 6px;
+  transform: translateX(-50%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom-button {
+  height: 42px;
+  border-color: rgb(255 255 255 / 68%);
+  background: rgb(255 255 255 / 55%);
+  box-shadow: 0 8px 22px rgb(47 84 47 / 7%);
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom-button:hover {
+  border-color: rgb(255 255 255 / 90%);
+  background: rgb(255 255 255 / 72%);
+}
+
+.nav-shortcut {
+  display: none;
+}
+
+
+/* At 520px height the original 470px min panel would clip its rounded bottom. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  height: calc(100vh - 94px);
+  min-height: 0;
+}
+
+
+/* Center the launch panel on its content instead of stretching two empty side columns. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  width: min(460px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  width: 100%;
+  margin: 0;
+}
+
+
+/* Remove the large frame behind the clean launch content. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple::after {
+  display: none;
+}
+
+
+/* Default shell at 620px content width: full narrow-screen layout pass. */
+@media (max-width: 800px) {
+  .app:not(.is-minimal) .page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+
+  .app:not(.is-minimal) .page-actions {
+    width: 100%;
+  }
+
+  .app:not(.is-minimal) .page-action-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn {
+    width: 100%;
+    min-width: 0;
+    height: 30px;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 6px;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  .app:not(.is-minimal) .page-heading h1 {
+    font-size: 22px;
+  }
+
+  .app:not(.is-minimal) .page-heading p {
+    max-width: 100%;
+    font-size: 10.5px;
+    line-height: 1.55;
+  }
+
+  .app:not(.is-minimal) .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .app:not(.is-minimal) .toolbar .search-box {
+    width: 100%;
+  }
+
+  .app:not(.is-minimal) .filter-pills {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+
+  .app:not(.is-minimal) .filter-pill {
+    height: 27px;
+    flex: 0 0 auto;
+    padding: 0 7px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  .app:not(.is-minimal) .path-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 9px;
+  }
+
+  .app:not(.is-minimal) .path-bar code {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app:not(.is-minimal) .context-bar {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .app:not(.is-minimal) .context-main,
+  .app:not(.is-minimal) .context-stats {
+    width: 100%;
+  }
+
+  .app:not(.is-minimal) .data-head {
+    display: none;
+  }
+
+  .app:not(.is-minimal) .data-row.version-table {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-primary {
+    grid-column: 1 / -1;
+  }
+
+  .app:not(.is-minimal) .version-table > div:nth-child(2) {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .app:not(.is-minimal) .version-table > .cell-muted {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-state {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px;
+    margin-top: 3px;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions .btn {
+    height: 28px;
+    flex: 0 0 auto;
+  }
+
+  .app:not(.is-minimal) .data-row.mod-table {
+    display: flex;
+    min-height: 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .app:not(.is-minimal) .mod-table > .mod-primary {
+    width: 100%;
+  }
+
+  .app:not(.is-minimal) .mod-table > .row-actions {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .app:not(.is-minimal) .data-row.remote-table {
+    display: grid;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px;
+  }
+
+  .app:not(.is-minimal) .remote-table > .remote-version-name {
+    grid-column: 1;
+  }
+
+  .app:not(.is-minimal) .remote-table > .cell-muted {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .app:not(.is-minimal) .remote-table > span:nth-child(3) {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .app:not(.is-minimal) .remote-table > .row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    margin: 3px 0 0;
+  }
+
+  .app:not(.is-minimal) .version-row-action {
+    min-width: 0;
+    height: 28px;
+    flex: 0 0 auto;
+  }
+
+  .app:not(.is-minimal) .download-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .app:not(.is-minimal) .download-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .app:not(.is-minimal) .download-tabs button {
+    height: 27px;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 9.5px;
+  }
+
+  .app:not(.is-minimal) .download-filter {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .app:not(.is-minimal) .settings-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 9px 0;
+  }
+
+  .app:not(.is-minimal) .settings-label {
+    padding: 0;
+    font-size: 10.5px;
+  }
+
+  .app:not(.is-minimal) .settings-control-inline {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .app:not(.is-minimal) .settings-select {
+    width: 100%;
+  }
+
+  .app:not(.is-minimal) .settings-section {
+    padding: 11px;
+  }
+
+  .app:not(.is-minimal) .theme-options {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    gap: 5px;
+  }
+
+  .app:not(.is-minimal) .theme-option {
+    min-height: 52px;
+    padding: 7px 8px;
+  }
+
+  .app:not(.is-minimal) .theme-option-copy small {
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .app:not(.is-minimal) .empty-fill-panel {
+    min-height: 180px;
+  }
+}
+
+
+@media (max-width: 800px) {
+  /* Tight two-line version rows: name/status, loader/Java, actions. */
+  .app:not(.is-minimal) .data-row.version-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "version state"
+      "loader java"
+      "actions actions";
+    row-gap: 3px;
+    column-gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-primary {
+    grid-area: version;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-state {
+    grid-area: state;
+    justify-self: end;
+  }
+
+  .app:not(.is-minimal) .version-table > div:nth-child(2) {
+    grid-area: loader;
+  }
+
+  .app:not(.is-minimal) .version-table > .cell-muted {
+    grid-area: java;
+    justify-self: end;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions {
+    grid-area: actions;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+    justify-content: flex-start;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions .btn {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  /* Tight download rows: name/date, status/action. */
+  .app:not(.is-minimal) .data-row.remote-table {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name date"
+      "status action";
+    row-gap: 3px;
+    column-gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .app:not(.is-minimal) .remote-table > .remote-version-name {
+    grid-area: name;
+  }
+
+  .app:not(.is-minimal) .remote-table > .cell-muted {
+    grid-area: date;
+    text-align: right;
+  }
+
+  .app:not(.is-minimal) .remote-table > span:nth-child(3) {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .app:not(.is-minimal) .remote-table > .row-actions {
+    grid-area: action;
+    justify-content: flex-end;
+    margin: 0;
+  }
+
+  .app:not(.is-minimal) .remote-table .version-row-action {
+    height: 27px;
+    font-size: 9.5px;
+  }
+
+  /* Mods also stay compact: primary line, toggle/actions line. */
+  .app:not(.is-minimal) .data-row.mod-table {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+    padding: 9px 10px;
+  }
+
+  .app:not(.is-minimal) .mod-table > .mod-primary {
+    grid-column: 1 / -1;
+  }
+
+  .app:not(.is-minimal) .mod-table > .mod-toggle {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .app:not(.is-minimal) .mod-table > .row-actions {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    justify-content: flex-end;
+    align-self: center;
+  }
+}
+
+
+.launch-hero-account-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.launch-hero-account-link:hover {
+  color: var(--green-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app.has-wallpaper .launch-hero-account-link {
+  color: rgb(255 255 255 / 86%);
+}
+
+.app.has-wallpaper .launch-hero-account-link:hover {
+  color: #fff;
+}
+
+
+/* Keep the clean launch composition as one vertically centered group. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-page-simple {
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 20px 14px;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero {
+  width: 100%;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-layout {
+  display: flex;
+  justify-content: center;
+}
+
+.app:not(.is-minimal):not(.has-wallpaper) .launch-bottom {
+  position: static;
+  width: min(340px, 100%);
+  margin: 0 auto;
+  transform: none;
+}
+
+
+/* The bottom version card already carries the version; avoid a second copy under the button. */
+.app:not(.is-minimal):not(.has-wallpaper) .launch-hero-version {
+  display: none;
+}
+
+
+@media (max-width: 800px) {
+  /* Keep the download source attached to the tab block instead of an orphan row. */
+  .app:not(.is-minimal) .download-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .app:not(.is-minimal) .download-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .app:not(.is-minimal) .download-tabs button {
+    height: 26px;
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 8.5px;
+  }
+
+  .app:not(.is-minimal) .download-source {
+    display: flex;
+    width: 56px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+
+  .app:not(.is-minimal) .download-source .source-chip {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 7.5px;
+    line-height: 1;
+  }
+
+  .app:not(.is-minimal) .download-source .btn {
+    width: 24px;
+    height: 22px;
+    min-width: 24px;
+    padding: 0;
+  }
+}
+
+
+@media (max-width: 800px) {
+  /* Compact action bar: one row for every page, not a 2x2 grid. */
+  .app:not(.is-minimal) .page-action-row {
+    display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn {
+    width: auto;
+    min-width: 0;
+    height: 28px;
+    flex: 1 1 auto;
+    gap: 3px;
+    padding: 0 6px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn:last-child:nth-child(odd) {
+  }
+
+  /* Version row: title/status on top, loader/Java and actions share the second line. */
+  .app:not(.is-minimal) .data-row.version-table {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "version version version state"
+      "loader java . actions";
+    gap: 3px 7px;
+    padding: 8px 10px;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-primary {
+    grid-area: version;
+  }
+
+  .app:not(.is-minimal) .version-table > .version-state {
+    grid-area: state;
+    justify-self: end;
+  }
+
+  .app:not(.is-minimal) .version-table > div:nth-child(2) {
+    grid-area: loader;
+  }
+
+  .app:not(.is-minimal) .version-table > .cell-muted {
+    grid-area: java;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions {
+    grid-area: actions;
+    flex-wrap: nowrap;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions .btn {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .app:not(.is-minimal) .page-actions {
+    width: 100%;
+  }
+
+  /* Settings keeps save on the title row. */
+  .app:not(.is-minimal) .settings-page .page-header {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .app:not(.is-minimal) .settings-page .page-actions {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .app:not(.is-minimal) .settings-page .page-action-row {
+    width: auto;
+  }
+
+  .app:not(.is-minimal) .settings-page .page-action-row .btn {
+    flex: 0 0 auto;
+    padding: 0 8px;
+  }
+}
+
+
+@media (max-width: 800px) {
+  .app:not(.is-minimal) .page-action-row {
+    justify-content: flex-end;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn {
+    flex: 0 0 auto;
+    padding: 0 10px;
+  }
+
+  .app:not(.is-minimal) .version-table > .cell-muted {
+    display: block;
+  }
+}
+
+
+/* Custom wallpaper now applies to every page, so every default surface needs a readable glass treatment. */
+.app.has-wallpaper:not(.is-minimal) .main,
+.app.has-wallpaper:not(.is-minimal) .page-stage,
+.app.has-wallpaper:not(.is-minimal) .page,
+.app.has-wallpaper:not(.is-minimal) .page-stack {
+  background: transparent;
+}
+
+.app.has-wallpaper:not(.is-minimal) .page-heading h1 {
+  color: #fff;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 60%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .page-heading p {
+  color: rgb(255 255 255 / 72%);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 55%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .panel,
+.app.has-wallpaper:not(.is-minimal) .settings-section,
+.app.has-wallpaper:not(.is-minimal) .path-bar,
+.app.has-wallpaper:not(.is-minimal) .download-filter,
+.app.has-wallpaper:not(.is-minimal) .context-bar {
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(8 14 10 / 62%);
+  color: #fff;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 16%);
+  backdrop-filter: blur(18px) saturate(1.08);
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-head {
+  border-color: rgb(255 255 255 / 10%);
+  background: rgb(0 0 0 / 18%);
+  color: rgb(255 255 255 / 52%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-row,
+.app.has-wallpaper:not(.is-minimal) .version-row {
+  border-color: rgb(255 255 255 / 10%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-row:hover,
+.app.has-wallpaper:not(.is-minimal) .version-row:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-row.is-current,
+.app.has-wallpaper:not(.is-minimal) .version-row.is-current {
+  background: rgb(63 143 67 / 14%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .cell-muted,
+.app.has-wallpaper:not(.is-minimal) .version-row-copy > span,
+.app.has-wallpaper:not(.is-minimal) .version-state,
+.app.has-wallpaper:not(.is-minimal) .settings-label,
+.app.has-wallpaper:not(.is-minimal) .field-hint,
+.app.has-wallpaper:not(.is-minimal) .settings-hint,
+.app.has-wallpaper:not(.is-minimal) .empty-state p,
+.app.has-wallpaper:not(.is-minimal) .backup-meta,
+.app.has-wallpaper:not(.is-minimal) .download-meta {
+  color: rgb(255 255 255 / 56%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-copy strong,
+.app.has-wallpaper:not(.is-minimal) .settings-section h2,
+.app.has-wallpaper:not(.is-minimal) .settings-row strong,
+.app.has-wallpaper:not(.is-minimal) .empty-state h3,
+.app.has-wallpaper:not(.is-minimal) .panel h2,
+.app.has-wallpaper:not(.is-minimal) .panel h3,
+.app.has-wallpaper:not(.is-minimal) .path-bar span {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .path-bar code,
+.app.has-wallpaper:not(.is-minimal) .settings-row code,
+.app.has-wallpaper:not(.is-minimal) .field-hint code {
+  color: rgb(255 255 255 / 66%);
+}
+
+.app.has-wallpaper:not(.is-minimal) input,
+.app.has-wallpaper:not(.is-minimal) textarea,
+.app.has-wallpaper:not(.is-minimal) select,
+.app.has-wallpaper:not(.is-minimal) .code-input {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(0 0 0 / 26%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) input::placeholder,
+.app.has-wallpaper:not(.is-minimal) textarea::placeholder {
+  color: rgb(255 255 255 / 42%);
+}
+
+.app.has-wallpaper:not(.is-minimal) select option {
+  background: #182019;
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .search-box {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(0 0 0 / 24%);
+  color: rgb(255 255 255 / 56%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .search-box input {
+  background: transparent;
+}
+
+.app.has-wallpaper:not(.is-minimal) .segmented {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(0 0 0 / 24%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .segmented button {
+  color: rgb(255 255 255 / 60%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .segmented button.is-active {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pill {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 6%);
+  color: rgb(255 255 255 / 66%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pill.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .btn-ghost,
+.app.has-wallpaper:not(.is-minimal) .btn-secondary {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 7%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .btn-ghost:hover,
+.app.has-wallpaper:not(.is-minimal) .btn-secondary:hover {
+  border-color: rgb(255 255 255 / 28%);
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-action {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 7%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-action:hover {
+  border-color: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-action.is-primary,
+.app.has-wallpaper:not(.is-minimal) .version-row-action.is-install {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-source .source-chip {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-source {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(0 0 0 / 22%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .empty-art,
+.app.has-wallpaper:not(.is-minimal) .empty-state {
+  color: rgb(255 255 255 / 62%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .settings-footer {
+  border-color: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 55%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .theme-option {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .theme-option.is-active {
+  border-color: var(--green);
+  background: rgb(63 143 67 / 18%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .theme-option small {
+  color: rgb(255 255 255 / 52%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .section-head {
+  border-color: rgb(255 255 255 / 10%);
+}
+
+
+/* Wallpaper mode: controls and row text that still inherited light-theme colors. */
+.app.has-wallpaper:not(.is-minimal) .filter-pills {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(0 0 0 / 26%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pills .filter-pill {
+  border-color: transparent;
+  background: transparent;
+  color: rgb(255 255 255 / 66%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pills .filter-pill.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(0 0 0 / 12%);
+  color: rgb(255 255 255 / 64%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button.is-active {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(255 255 255 / 17%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-row,
+.app.has-wallpaper:not(.is-minimal) .data-row .remote-version-name,
+.app.has-wallpaper:not(.is-minimal) .data-row .remote-version-name strong,
+.app.has-wallpaper:not(.is-minimal) .version-primary,
+.app.has-wallpaper:not(.is-minimal) .version-primary strong,
+.app.has-wallpaper:not(.is-minimal) .version-primary span,
+.app.has-wallpaper:not(.is-minimal) .mod-primary,
+.app.has-wallpaper:not(.is-minimal) .mod-primary strong,
+.app.has-wallpaper:not(.is-minimal) .mod-primary span {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .data-row .cell-muted,
+.app.has-wallpaper:not(.is-minimal) .data-row .version-status-missing,
+.app.has-wallpaper:not(.is-minimal) .mod-primary small {
+  color: rgb(255 255 255 / 62%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .path-text,
+.app.has-wallpaper:not(.is-minimal) .settings-control code,
+.app.has-wallpaper:not(.is-minimal) .code-input {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(0 0 0 / 26%);
+  color: rgb(255 255 255 / 68%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .settings-row,
+.app.has-wallpaper:not(.is-minimal) .settings-control,
+.app.has-wallpaper:not(.is-minimal) .settings-account {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .settings-control strong,
+.app.has-wallpaper:not(.is-minimal) .settings-account strong {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-source .source-chip {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-copy strong,
+.app.has-wallpaper:not(.is-minimal) .version-row-copy span {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-row-copy span {
+  color: rgb(255 255 255 / 58%);
+}
+
+
+/* Wallpaper mode: tab strip, version avatars and missing-status pills. */
+.app.has-wallpaper:not(.is-minimal) .download-tabs {
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(6 12 8 / 74%);
+  box-shadow: none;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button {
+  border-color: rgb(255 255 255 / 10%);
+  background: transparent;
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .remote-version-name,
+.app.has-wallpaper:not(.is-minimal) .remote-version-name strong {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-status-missing {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 72%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-avatar {
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: rgb(63 143 67 / 28%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-avatar.is-fabric {
+  background: rgb(85 137 187 / 30%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-avatar.is-forge {
+  background: rgb(126 100 165 / 30%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .version-avatar.is-neoforge {
+  background: rgb(164 132 80 / 30%);
+}
+
+
+/* Minimal is a different language: no cards, thin rules, text controls. */
+.app.is-minimal .panel,
+.app.is-minimal .data-panel,
+.app.is-minimal .settings-section,
+.app.is-minimal .download-filter,
+.app.is-minimal .context-bar,
+.app.is-minimal .empty-fill-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app.is-minimal .page {
+  background: transparent;
+}
+
+.app.is-minimal .download-filter {
+  padding: 6px 0;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app.is-minimal .download-tabs {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app.is-minimal .download-tabs button {
+  height: 27px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.app.is-minimal .download-tabs button.is-active {
+  border-bottom-color: var(--green);
+  background: transparent;
+  color: var(--green-dark);
+}
+
+.app.is-minimal .download-source {
+  justify-content: flex-end;
+  height: 18px;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.app.is-minimal .download-source .source-chip {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
+.app.is-minimal .download-source .btn {
+  width: 20px;
+  height: 18px;
+  min-width: 20px;
+  padding: 0;
+}
+
+.app.is-minimal .filter-pills {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app.is-minimal .filter-pill {
+  height: 25px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.app.is-minimal .filter-pill.is-active {
+  border-bottom-color: var(--green);
+  background: transparent;
+  color: var(--green-dark);
+}
+
+.app.is-minimal .segmented {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app.is-minimal .segmented button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.app.is-minimal .segmented button.is-active {
+  border-bottom-color: var(--green);
+  background: transparent;
+  color: var(--green-dark);
+}
+
+.app.is-minimal .search-box {
+  height: 28px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.app.is-minimal .search-box input {
+  padding-left: 0;
+}
+
+.app.is-minimal .data-head {
+  display: none;
+}
+
+.app.is-minimal .data-row,
+.app.is-minimal .version-row {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.app.is-minimal .data-row:hover,
+.app.is-minimal .version-row:hover {
+  background: color-mix(in srgb, var(--green) 5%, transparent);
+}
+
+.app.is-minimal .data-row.is-current,
+.app.is-minimal .version-row.is-current {
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+}
+
+.app.is-minimal .context-bar {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.app.is-minimal .path-bar {
+  display: none;
+}
+
+.app.is-minimal .settings-section {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.app.is-minimal .settings-section:first-of-type {
+  border-top: 0;
+}
+
+.app.is-minimal .section-head {
+  padding-bottom: 5px;
+}
+
+.app.is-minimal .settings-row {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+}
+
+.app.is-minimal .settings-row:last-child {
+  border-bottom: 0;
+}
+
+.app.is-minimal .settings-footer {
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+
+.app.is-minimal .empty-state {
+  background: transparent;
+}
+
+.app.is-minimal .btn-secondary,
+.app.is-minimal .btn-ghost {
+  border-color: var(--border);
+  background: transparent;
+}
+
+.app.is-minimal .version-avatar {
+  border-radius: 5px;
+}
+
+/* Wallpaper: keep the same flat language, but make every surface transparent. */
+.app.is-minimal.has-wallpaper .page-stage,
+.app.is-minimal.has-wallpaper .page,
+.app.is-minimal.has-wallpaper .page-stack,
+.app.is-minimal.has-wallpaper .minimal-page {
+  background: transparent;
+}
+
+.app.is-minimal.has-wallpaper .minimal-page::before {
+  display: none;
+}
+
+.app.is-minimal.has-wallpaper .page-heading h1 {
+  color: #fff;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 76%);
+}
+
+.app.is-minimal.has-wallpaper .page-heading p,
+.app.is-minimal.has-wallpaper .minimal-inline-heading p {
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.is-minimal.has-wallpaper .panel,
+.app.is-minimal.has-wallpaper .data-panel,
+.app.is-minimal.has-wallpaper .settings-section,
+.app.is-minimal.has-wallpaper .download-filter,
+.app.is-minimal.has-wallpaper .context-bar {
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .data-row,
+.app.is-minimal.has-wallpaper .version-row,
+.app.is-minimal.has-wallpaper .settings-row,
+.app.is-minimal.has-wallpaper .settings-footer {
+  border-color: rgb(255 255 255 / 15%);
+}
+
+.app.is-minimal.has-wallpaper .data-row.is-current,
+.app.is-minimal.has-wallpaper .version-row.is-current {
+  background: rgb(63 143 67 / 16%);
+}
+
+.app.is-minimal.has-wallpaper .version-row-copy strong,
+.app.is-minimal.has-wallpaper .version-primary,
+.app.is-minimal.has-wallpaper .version-primary strong,
+.app.is-minimal.has-wallpaper .remote-version-name,
+.app.is-minimal.has-wallpaper .remote-version-name strong,
+.app.is-minimal.has-wallpaper .settings-section h2,
+.app.is-minimal.has-wallpaper .settings-row strong,
+.app.is-minimal.has-wallpaper .section-head h2,
+.app.is-minimal.has-wallpaper .empty-state h3 {
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .cell-muted,
+.app.is-minimal.has-wallpaper .version-row-copy > span,
+.app.is-minimal.has-wallpaper .settings-label,
+.app.is-minimal.has-wallpaper .field-hint,
+.app.is-minimal.has-wallpaper .empty-state p,
+.app.is-minimal.has-wallpaper .download-source .source-chip {
+  color: rgb(255 255 255 / 62%);
+}
+
+.app.is-minimal.has-wallpaper .download-tabs button,
+.app.is-minimal.has-wallpaper .filter-pill,
+.app.is-minimal.has-wallpaper .segmented button {
+  color: rgb(255 255 255 / 64%);
+}
+
+.app.is-minimal.has-wallpaper .download-tabs button.is-active,
+.app.is-minimal.has-wallpaper .filter-pill.is-active,
+.app.is-minimal.has-wallpaper .segmented button.is-active {
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .download-tabs button.is-active,
+.app.is-minimal.has-wallpaper .filter-pill.is-active,
+.app.is-minimal.has-wallpaper .segmented button.is-active {
+  border-bottom-color: var(--green);
+}
+
+.app.is-minimal.has-wallpaper .search-box {
+  border-bottom-color: rgb(255 255 255 / 24%);
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .search-box input {
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .search-box input::placeholder {
+  color: rgb(255 255 255 / 48%);
+}
+
+.app.is-minimal.has-wallpaper .settings-row,
+.app.is-minimal.has-wallpaper .settings-control,
+.app.is-minimal.has-wallpaper .settings-account {
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper input,
+.app.is-minimal.has-wallpaper select,
+.app.is-minimal.has-wallpaper textarea,
+.app.is-minimal.has-wallpaper .path-text,
+.app.is-minimal.has-wallpaper .settings-control code {
+  border-color: rgb(255 255 255 / 20%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper input::placeholder {
+  color: rgb(255 255 255 / 42%);
+}
+
+.app.is-minimal.has-wallpaper .btn-secondary,
+.app.is-minimal.has-wallpaper .btn-ghost {
+  border-color: rgb(255 255 255 / 22%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .version-avatar {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(0 0 0 / 24%);
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .version-status-missing {
+  border-color: rgb(255 255 255 / 20%);
+  background: transparent;
+  color: rgb(255 255 255 / 68%);
+}
+
+.app.is-minimal.has-wallpaper .theme-option {
+  border-color: rgb(255 255 255 / 18%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .theme-option small {
+  color: rgb(255 255 255 / 58%);
+}
+
+.app.is-minimal.has-wallpaper .empty-state,
+.app.is-minimal.has-wallpaper .download-source {
+  color: rgb(255 255 255 / 64%);
+}
+
+
+/* Minimal header is one line, not a stacked default header. */
+@media (max-width: 700px) {
+  .app.is-minimal .page-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 28px;
+    margin-bottom: 5px;
+  }
+
+  .app.is-minimal .page-heading {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .app.is-minimal .page-heading h1 {
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app.is-minimal .page-actions {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .app.is-minimal .page-action-row {
+    width: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+
+  .app.is-minimal .page-action-row .btn {
+    width: auto;
+    height: 25px;
+    flex: 0 0 auto;
+    padding: 0 5px;
+    font-size: 8px;
+  }
+
+  .app.is-minimal .page-action-row .btn svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .app.is-minimal .page-heading p {
+    display: none;
+  }
+
+  .app.is-minimal .download-source {
+    display: none;
+  }
+
+  .app.is-minimal input,
+  .app.is-minimal select,
+  .app.is-minimal textarea {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app.is-minimal .settings-control .path-text,
+  .app.is-minimal .settings-control code {
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .app.is-minimal .settings-control {
+    gap: 5px;
+  }
+
+  .app.is-minimal .settings-section h2 {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+
+  .app.is-minimal .settings-label {
+    font-size: 9px;
+    letter-spacing: 0.02em;
+  }
+}
+
+.app.is-minimal.has-wallpaper .page-action-row .btn {
+  border-color: rgb(255 255 255 / 22%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .page-action-row .btn-primary {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper input,
+.app.is-minimal.has-wallpaper select,
+.app.is-minimal.has-wallpaper textarea,
+.app.is-minimal.has-wallpaper .settings-control .path-text,
+.app.is-minimal.has-wallpaper .settings-control code {
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+}
+
+
+/* Minimal wallpaper: action glyphs and tab labels need light-on-glass contrast. */
+.app.is-minimal.has-wallpaper .version-row-actions .btn,
+.app.is-minimal.has-wallpaper .row-actions .btn,
+.app.is-minimal.has-wallpaper .section-head .btn,
+.app.is-minimal.has-wallpaper .section-head .icon-button,
+.app.is-minimal.has-wallpaper .settings-control .btn {
+  border-color: rgb(255 255 255 / 22%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .version-row-actions .btn svg,
+.app.is-minimal.has-wallpaper .row-actions .btn svg,
+.app.is-minimal.has-wallpaper .section-head .btn svg,
+.app.is-minimal.has-wallpaper .section-head .icon-button svg,
+.app.is-minimal.has-wallpaper .settings-control .btn svg {
+  color: currentColor;
+}
+
+.app.is-minimal.has-wallpaper .version-row-actions .btn-primary,
+.app.is-minimal.has-wallpaper .version-row-actions .btn-primary:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .download-tabs button,
+.app.is-minimal.has-wallpaper .filter-pill,
+.app.is-minimal.has-wallpaper .segmented button,
+.app.is-minimal.has-wallpaper .page-action-row .btn,
+.app.is-minimal.has-wallpaper .data-row,
+.app.is-minimal.has-wallpaper .version-row,
+.app.is-minimal.has-wallpaper .settings-section,
+.app.is-minimal.has-wallpaper .settings-row {
+  text-shadow: 0 1px 8px rgb(0 0 0 / 45%);
+}
+
+
+/* Center the launch group in the whole window, not only in the content column. */
+.app:not(.is-minimal) .launch-page-simple {
+  transform: translateX(-78px);
+}
+
+@media (max-width: 760px) {
+  .app:not(.is-minimal) .launch-page-simple {
+    transform: translateX(-34px);
+  }
+}
+
+/* The avatar is the identity; it does not need a white plate behind it. */
+.app:not(.is-minimal) .launch-page-simple .launch-hero-avatar {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+
+/* Minimal rows use their own grid; never inherit the table flex layout. */
+@media (max-width: 700px) {
+  .app.is-minimal .data-row.version-table {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "version state"
+      "loader actions";
+    column-gap: 8px;
+    row-gap: 3px;
+    align-items: center;
+    padding: 7px 0;
+  }
+
+  .app.is-minimal .version-table > .version-primary {
+    grid-area: version;
+  }
+
+  .app.is-minimal .version-table > .version-state {
+    grid-area: state;
+    justify-self: end;
+  }
+
+  .app.is-minimal .version-table > div:nth-child(2) {
+    grid-area: loader;
+    justify-self: start;
+  }
+
+  .app.is-minimal .version-table > .cell-muted {
+    display: none;
+  }
+
+  .app.is-minimal .version-table > .row-actions {
+    grid-area: actions;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .app.is-minimal .data-row.remote-table {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name date"
+      "status action";
+    column-gap: 8px;
+    row-gap: 3px;
+    align-items: center;
+    padding: 7px 0;
+  }
+
+  .app.is-minimal .remote-table > .remote-version-name {
+    grid-area: name;
+  }
+
+  .app.is-minimal .remote-table > .cell-muted {
+    grid-area: date;
+    justify-self: end;
+  }
+
+  .app.is-minimal .remote-table > span:nth-child(3) {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .app.is-minimal .remote-table > .row-actions {
+    grid-area: action;
+    justify-self: end;
+  }
+
+  .app.is-minimal .data-row.mod-table {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 0;
+  }
+
+  .app.is-minimal .mod-table > .mod-primary {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .app.is-minimal .mod-table > .mod-toggle {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .app.is-minimal .mod-table > .row-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .app.is-minimal .version-primary .version-avatar {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+  }
+
+  .app.is-minimal .version-primary strong {
+    font-size: 11px;
+  }
+
+  .app.is-minimal .version-primary span,
+  .app.is-minimal .remote-version-name strong {
+    font-size: 9px;
+  }
+
+  .app.is-minimal .version-table > .row-actions .btn {
+    height: 24px;
+    padding: 0 6px;
+    font-size: 8.5px;
+  }
+}
+
+
+/* The radial launch vignette reads as a black circle over custom wallpapers. */
+.app.is-minimal.has-wallpaper .launch-hero::before,
+.app.has-wallpaper:not(.is-minimal) .launch-hero::before {
+  display: none;
+}
+
+/* Minimal wallpaper: remaining light chips and glyph-only buttons. */
+.app.is-minimal.has-wallpaper .version-row-actions .icon-button,
+.app.is-minimal.has-wallpaper .row-actions .icon-button,
+.app.is-minimal.has-wallpaper .section-head .icon-button,
+.app.is-minimal.has-wallpaper .icon-button {
+  border-color: rgb(255 255 255 / 20%);
+  background: transparent;
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .version-row-actions .icon-button svg,
+.app.is-minimal.has-wallpaper .row-actions .icon-button svg,
+.app.is-minimal.has-wallpaper .section-head .icon-button svg,
+.app.is-minimal.has-wallpaper .icon-button svg {
+  color: currentColor;
+}
+
+.app.is-minimal.has-wallpaper .status-pill {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(0 0 0 / 28%);
+  color: #fff;
+}
+
+.app.is-minimal.has-wallpaper .loader-badge,
+.app.is-minimal.has-wallpaper .tag {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(0 0 0 / 22%);
+  color: rgb(255 255 255 / 82%);
+}
+
+.app.is-minimal.has-wallpaper .download-tabs button,
+.app.is-minimal.has-wallpaper .filter-pill,
+.app.is-minimal.has-wallpaper .segmented button {
+  color: rgb(255 255 255 / 78%);
+}
+
+
+/* Full-wallpaper cover: keep the whole image and fill letterbox space with a blurred copy. */
+.app.has-wallpaper {
+  background-color: #0a0f0c;
+  background-image: none !important;
+}
+
+.app.has-wallpaper::before {
+  display: block;
+  z-index: 0;
+  inset: -20px;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: var(--wallpaper-image);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  filter: blur(30px) saturate(0.95) brightness(0.78);
+  transform: scale(1.06);
+  opacity: 0.92;
+  content: "";
+}
+
+.app.has-wallpaper::after {
+  display: block;
+  z-index: 0;
+  inset: 0;
+  border-radius: 0;
+  background-image:
+    linear-gradient(rgb(6 10 8 / var(--wallpaper-dim, 0.48)), rgb(6 10 8 / var(--wallpaper-dim, 0.48))),
+    var(--wallpaper-image);
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  background-size: cover, contain;
+  content: "";
+  pointer-events: none;
+}
+
+.app.has-wallpaper[data-wallpaper-fit="cover"]::before {
+  display: none;
+}
+
+.app.has-wallpaper[data-wallpaper-fit="cover"]::after {
+  background-size: cover, cover;
+}
+
+.app.has-wallpaper > * {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* The sharp, contained image must sit above the blurred fill. */
+.app.has-wallpaper::before {
+  z-index: 0;
+}
+
+.app.has-wallpaper::after {
+  z-index: 1;
+}
+
+.app.has-wallpaper > * {
+  z-index: 2;
+}
+
+
+/* The sharp wallpaper layer must be an actual full-window positioned layer. */
+.app.has-wallpaper::after {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: 1;
+}
+
+
+/* Minimal launch is centered against the whole 470px window, not the rail-offset content column. */
+.app.is-minimal .launch-page-simple {
+  transform: translateX(-23px);
+}
+
+
+/* Full-bleed is the adaptive default; no blurred letterbox layers. */
+.app.has-wallpaper {
+  background-color: #0b0f0c;
+  background-image: var(--wallpaper-image) !important;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+.app.has-wallpaper::before {
+  display: block;
+  z-index: 0;
+  inset: 0;
+  border-radius: 0;
+  background: rgb(8 12 10 / var(--wallpaper-dim, 0.48));
+  filter: none;
+  transform: none;
+  opacity: 1;
+  content: "";
+  pointer-events: none;
+}
+
+.app.has-wallpaper::after {
+  display: none !important;
+}
+
+.app.has-wallpaper > * {
+  position: relative;
+  z-index: 1;
+}
+
+
+/* Mod version selector: a real component, not a text link. */
+.row-install {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px 0 6px;
+  border: 1px solid var(--green-line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--green-soft) 72%, #ffffff));
+  color: var(--green-dark);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgb(34 58 36 / 5%);
+  cursor: pointer;
+  transition: border-color 130ms ease, background 130ms ease, box-shadow 130ms ease, transform 130ms ease;
+}
+
+.row-install-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.row-install-chevron {
+  flex: 0 0 auto;
+  opacity: 0.5;
+  transition: transform 130ms ease, opacity 130ms ease;
+}
+
+.row-install:hover {
+  border-color: var(--green);
+  background: #fff;
+  box-shadow: 0 5px 14px rgb(34 78 38 / 10%);
+  color: var(--green-dark);
+}
+
+.row-install:hover .row-install-chevron {
+  transform: translateX(2px);
+  opacity: 1;
+}
+
+.row-install:hover .row-install-icon {
+  background: var(--green);
+  color: #fff;
+}
+
+.row-install:active {
+  transform: translateY(1px);
+}
+
+.row-install:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.row-install:disabled {
+  border-color: var(--border);
+  background: var(--surface-soft);
+  color: var(--text-3);
+  box-shadow: none;
+}
+
+.app.has-wallpaper:not(.is-minimal) .row-install {
+  border-color: rgb(255 255 255 / 24%);
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  box-shadow: none;
+}
+
+.app.has-wallpaper:not(.is-minimal) .row-install-icon {
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .row-install:hover {
+  border-color: rgb(255 255 255 / 42%);
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .row-install:hover .row-install-icon {
+  background: var(--green);
+  color: #fff;
+}
+
+@media (max-width: 700px) {
+  .app.is-minimal .row-install {
+    height: 26px;
+    gap: 4px;
+    padding: 0 3px 0 5px;
+    border-radius: 6px;
+    font-size: 8.5px;
+  }
+
+  .app.is-minimal .row-install-icon {
+    width: 17px;
+    height: 17px;
+    flex-basis: 17px;
+  }
+}
+
+
+/* Readability pass: crisp Windows UI text and a single, legible download tab row. */
+:root {
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+body,
+.app {
+  -webkit-font-smoothing: auto;
+  text-rendering: auto;
+}
+
+@media (max-width: 800px) {
+  .app:not(.is-minimal) .download-topbar {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .app:not(.is-minimal) .download-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .app:not(.is-minimal) .download-tabs button {
+    height: 34px;
+    min-width: 0;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-3);
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .app:not(.is-minimal) .download-tabs button.is-active {
+    border-bottom-color: var(--green);
+    background: transparent;
+    color: var(--green-dark);
+    font-weight: 650;
+  }
+
+  .app:not(.is-minimal) .download-source {
+    width: 58px;
+    height: 34px;
+    min-height: 0;
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px;
+  }
+
+  .app:not(.is-minimal) .download-source .source-chip {
+    font-size: 7px;
+    letter-spacing: 0.04em;
+  }
+
+  .app:not(.is-minimal) .download-source .btn {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+  }
+
+  .app:not(.is-minimal) .filter-pill {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+    font-weight: 500;
+  }
+
+  .app:not(.is-minimal) .toolbar .search-box input,
+  .app:not(.is-minimal) .download-filter .search-box input {
+    font-size: 10.5px;
+  }
+
+  .app:not(.is-minimal) .download-filter .segmented button {
+    font-size: 10px;
+  }
+
+  .app:not(.is-minimal) .page-heading p {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .app:not(.is-minimal) .page-action-row .btn {
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .app:not(.is-minimal) .version-table > .row-actions .btn {
+    font-size: 9.5px;
+  }
+
+  .app:not(.is-minimal) .version-row-action {
+    font-size: 9.5px;
+  }
+
+  .app:not(.is-minimal) .version-primary strong,
+  .app:not(.is-minimal) .remote-version-name strong,
+  .app:not(.is-minimal) .modrinth-title strong {
+    font-size: 12.5px;
+  }
+
+  .app:not(.is-minimal) .version-primary span,
+  .app:not(.is-minimal) .modrinth-row p {
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+
+  .app:not(.is-minimal) .modrinth-row-meta,
+  .app:not(.is-minimal) .download-count {
+    font-size: 10px;
+  }
+
+  .app:not(.is-minimal) .settings-label {
+    font-size: 10.5px;
+  }
+
+  .app:not(.is-minimal) .settings-section h2 {
+    font-size: 13px;
+  }
+}
+
+/* Wallpaper variant of the new tab strip. */
+.app.has-wallpaper:not(.is-minimal) .download-tabs {
+  border-bottom-color: rgb(255 255 255 / 18%);
+  background: transparent;
+  box-shadow: none;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button {
+  border-bottom-color: transparent;
+  background: transparent;
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-tabs button.is-active {
+  border-bottom-color: var(--green);
+  background: transparent;
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-source {
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(0 0 0 / 22%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .download-source .source-chip {
+  color: rgb(255 255 255 / 68%);
+}
+
+
+/* Beta badges for the two newer layouts. */
+.theme-beta {
+  display: inline-flex;
+  height: 13px;
+  align-items: center;
+  margin-left: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--green-line);
+  border-radius: 3px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.app.has-wallpaper:not(.is-minimal) .theme-beta,
+.app.is-minimal.has-wallpaper .theme-beta {
+  border-color: rgb(255 255 255 / 26%);
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.route-loading {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--text-3);
+  font-size: 11px;
 }

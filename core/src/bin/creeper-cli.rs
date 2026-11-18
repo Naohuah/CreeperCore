@@ -22,7 +22,9 @@ fn print_progress() -> ProgressFn {
     let last = Arc::new(Mutex::new((String::new(), 0u32)));
     Arc::new(move |progress: InstallProgress| {
         let percent = progress.percent.floor() as u32;
-        let mut guard = last.lock().unwrap();
+        let Ok(mut guard) = last.lock() else {
+            return;
+        };
         if guard.0 != progress.phase || percent >= guard.1 + 5 || progress.percent >= 100.0 {
             eprintln!(
                 "[{:>5.1}%] {:<10} {}",
@@ -172,6 +174,7 @@ async fn main() -> Result<()> {
                 fullscreen: false,
                 demo: false,
                 extra_game_args: String::new(),
+                quick_play_world: None,
             };
             let plan = launch::build_launch_plan(&root, &version_id, &root, &account, &settings)?;
             println!("java: {}", plan.java_path);
@@ -200,6 +203,7 @@ async fn main() -> Result<()> {
                 fullscreen: false,
                 demo: false,
                 extra_game_args: String::new(),
+                quick_play_world: None,
             };
             let plan = launch::build_launch_plan(&root, &version_id, &root, &account, &settings)?;
             println!("launching {} with {}", version_id, plan.java_path);

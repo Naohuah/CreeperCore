@@ -49,6 +49,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_bootstrap,
+            commands::set_launcher_window_mode,
             commands::select_version,
             commands::get_version_detail,
             commands::scan_java,
@@ -78,6 +79,8 @@ pub fn run() {
             commands::list_modrinth_versions,
             commands::install_modrinth_version,
             commands::install_modrinth,
+            commands::check_mod_updates,
+            commands::update_modrinth_mod,
             commands::cancel_modrinth_install,
             commands::search_modrinth_modpacks,
             commands::install_modrinth_modpack,
@@ -96,6 +99,7 @@ pub fn run() {
             commands::read_latest_log,
             commands::delete_version,
             commands::list_instance_entries,
+            commands::instance_covers,
             commands::save_version_settings,
             commands::open_external,
             commands::open_path,

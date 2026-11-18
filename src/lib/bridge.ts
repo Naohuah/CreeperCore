@@ -9,6 +9,7 @@ import type {
   InstallOutcome,
   InstallProgress,
   InstallReport,
+  InstanceCover,
   InstanceEntry,
   JavaScanResult,
   LaunchGameResult,
@@ -16,6 +17,7 @@ import type {
   ModActionReport,
   ModInfo,
   ModpackInstallResult,
+  ModUpdateInfo,
   ModrinthHit,
   MsaPollResponse,
   MsaProfileInfo,
@@ -107,6 +109,11 @@ export async function pickJavaFile(defaultPath?: string): Promise<string | null>
   return typeof selected === "string" ? selected : null;
 }
 
+export async function setLauncherWindowMode(minimal: boolean): Promise<void> {
+  if (!isTauri()) return;
+  await invokeCommand<void>("set_launcher_window_mode", { minimal });
+}
+
 export async function minimizeWindow(): Promise<void> {
   if (!isTauri()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -145,6 +152,7 @@ export const api = {
       versionId,
       kind,
     }),
+  instanceCovers: () => invokeCommand<InstanceCover[]>("instance_covers"),
   createAccount: (username: string) =>
     invokeCommand<AppConfig>("create_account", { username }),
   saveLocalSkin: (accountId: string, dataUrl: string) =>
@@ -205,6 +213,18 @@ export const api = {
   listModrinthProjects: (projectIds: string[]) =>
     invokeCommand<ModrinthProjectSummary[]>("list_modrinth_projects", {
       projectIds,
+    }),
+  checkModUpdates: (versionId: string) =>
+    invokeCommand<ModUpdateInfo[]>("check_mod_updates", { versionId }),
+  updateModrinthMod: (
+    versionId: string,
+    oldFileName: string,
+    modVersionId: string,
+  ) =>
+    invokeCommand<ModrinthInstallReport>("update_modrinth_mod", {
+      versionId,
+      oldFileName,
+      modVersionId,
     }),
   installModrinthVersion: (versionId: string, modVersionId: string) =>
     invokeCommand<ModrinthInstallReport>("install_modrinth_version", {
@@ -278,8 +298,11 @@ export const api = {
     invokeCommand<RestoreReport>("restore_backup", { versionId, backupId }),
   deleteBackup: (versionId: string, backupId: string) =>
     invokeCommand<void>("delete_backup", { versionId, backupId }),
-  launchGame: (versionId: string) =>
-    invokeCommand<LaunchGameResult>("launch_game", { versionId }),
+  launchGame: (versionId: string, quickPlayWorld?: string) =>
+    invokeCommand<LaunchGameResult>("launch_game", {
+      versionId,
+      quickPlayWorld: quickPlayWorld ?? null,
+    }),
   stopGame: () => invokeCommand<void>("stop_game"),
   getGameStatus: () =>
     invokeCommand<{ pid: number; versionId: string } | null>("get_game_status"),

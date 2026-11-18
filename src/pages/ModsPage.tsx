@@ -23,7 +23,7 @@ import {
 } from "../lib/format";
 import { CreeperMark } from "../components/CreeperMark";
 import { EmptyState, LoaderBadge, PageHeader, Toggle } from "../components/Ui";
-import type { ModInfo } from "../lib/types";
+import type { ModInfo, ModUpdateInfo } from "../lib/types";
 
 type ModFilter = "all" | "enabled" | "disabled" | "issues";
 
@@ -40,6 +40,9 @@ export function ModsPage() {
   const [filter, setFilter] = useState<ModFilter>("all");
   const [busyFile, setBusyFile] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [updates, setUpdates] = useState<ModUpdateInfo[]>([]);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updatingFile, setUpdatingFile] = useState<string | null>(null);
 
   useEffect(() => {
     setMods(boot?.mods ?? []);
@@ -57,6 +60,46 @@ export function ModsPage() {
   useEffect(() => {
     if (selectedId) void loadMods();
   }, [selectedId, loadMods]);
+
+  useEffect(() => {
+    setUpdates([]);
+  }, [selectedId]);
+
+  const checkUpdates = async () => {
+    if (!selectedId || checkingUpdates) return;
+    setCheckingUpdates(true);
+    try {
+      const result = await api.checkModUpdates(selectedId);
+      setUpdates(result);
+      toast(
+        result.length > 0 ? "info" : "success",
+        result.length > 0 ? `发现 ${result.length} 个模组可更新` : "模组已是最新",
+      );
+    } catch (error) {
+      toast("error", "检查更新失败", errorMessage(error));
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const installUpdate = async (update: ModUpdateInfo) => {
+    if (!selectedId || updatingFile) return;
+    setUpdatingFile(update.fileName);
+    try {
+      await api.updateModrinthMod(
+        selectedId,
+        update.fileName,
+        update.latestVersionId,
+      );
+      setUpdates((items) => items.filter((item) => item.fileName !== update.fileName));
+      await loadMods();
+      toast("success", "模组已更新", `${update.name} ${update.latestVersion} · 下次启动生效`);
+    } catch (error) {
+      toast("error", "更新模组失败", errorMessage(error));
+    } finally {
+      setUpdatingFile(null);
+    }
+  };
 
   const enabled = mods.filter((mod) => mod.enabled);
   const issueMods = mods.filter(
@@ -177,6 +220,15 @@ export function ModsPage() {
             <button
               type="button"
               className="btn btn-secondary"
+              onClick={() => void checkUpdates()}
+              disabled={!selectedId || checkingUpdates || updatingFile !== null}
+            >
+              <RefreshCw size={15} className={checkingUpdates ? "spin" : undefined} />
+              {checkingUpdates ? "检查中…" : "检查更新"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
               onClick={() => openDownloads("mods")}
             >
               <DownloadCloud size={15} />
@@ -223,6 +275,34 @@ export function ModsPage() {
               <span>{formatBytes(totalSize)}</span>
             </div>
           </div>
+
+          {updates.length > 0 && (
+            <div className="inline-alert info mod-update-alert">
+              <RefreshCw size={16} />
+              <div className="mod-update-copy">
+                <strong>{updates.length} 个模组可以更新</strong>
+                <span>更新会替换旧文件，进入游戏前生效；正在运行的游戏不受影响。</span>
+                <div className="mod-update-list">
+                  {updates.map((update) => (
+                    <div className="mod-update-row" key={update.fileName}>
+                      <span title={update.fileName}>{update.name}</span>
+                      <small>
+                        {update.currentVersion || "当前版本"} → {update.latestVersion}
+                      </small>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={updatingFile !== null}
+                        onClick={() => void installUpdate(update)}
+                      >
+                        {updatingFile === update.fileName ? "更新中…" : "更新"}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {issueMods.length > 0 && (
             <div className="inline-alert warn">
@@ -279,7 +359,7 @@ export function ModsPage() {
           </div>
 
           {mods.length === 0 ? (
-            <section className="panel">
+            <section className="panel mods-empty-panel empty-fill-panel">
               <EmptyState
                 art={<Package size={30} />}
                 title="还没有安装模组"
@@ -303,7 +383,7 @@ export function ModsPage() {
               />
             </section>
           ) : filtered.length === 0 ? (
-            <section className="panel">
+            <section className="panel mods-empty-panel empty-fill-panel">
               <EmptyState art={<Search size={28} />} title="没有匹配的模组" description="换一个搜索词或筛选条件。" />
             </section>
           ) : (

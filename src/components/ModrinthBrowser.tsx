@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Download,
+  Layers3,
   Loader2,
   RefreshCw,
   Search,
@@ -20,6 +21,8 @@ interface ModrinthBrowserProps {
   versions: VersionSummary[];
   currentId?: string | null;
   onNeedGameVersions: () => void;
+  /** Decorative gallery art belongs to the Cover Wall tile layout only. */
+  showCovers?: boolean;
 }
 
 function compactNumber(value: number): string {
@@ -36,6 +39,7 @@ export function ModrinthBrowser({
   versions,
   currentId,
   onNeedGameVersions,
+  showCovers = false,
 }: ModrinthBrowserProps) {
   const toast = useAppStore((s) => s.toast);
   const modded = versions.filter((version) => MODDED_LOADERS.has(version.loader));
@@ -229,6 +233,18 @@ export function ModrinthBrowser({
                   }
                 }}
               >
+                {showCovers && (hit.galleryUrl || hit.iconUrl) && (
+                  <img
+                    className={`modrinth-gallery-image${hit.galleryUrl ? "" : " is-icon"}`}
+                    src={hit.galleryUrl ?? hit.iconUrl ?? ""}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(event) => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
                 <span className="modrinth-icon">
                   <span className="modrinth-icon-fallback">{initial(hit.title)}</span>
                   {hit.iconUrl && (
@@ -275,13 +291,17 @@ export function ModrinthBrowser({
                   <button
                     type="button"
                     className="row-install"
+                    title="选择要安装的版本"
                     onClick={(event) => {
                       event.stopPropagation();
                       setDetailHit(hit);
                     }}
                   >
-                    <ChevronRight size={13} />
-                    选择版本
+                    <span className="row-install-icon">
+                      <Layers3 size={12} />
+                    </span>
+                    <span>选择版本</span>
+                    <ChevronRight size={12} className="row-install-chevron" />
                   </button>
                 </div>
               </div>

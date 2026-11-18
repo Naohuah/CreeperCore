@@ -342,6 +342,9 @@ pub struct AccountProfile {
     /// Unix epoch seconds for the Minecraft access token.
     #[serde(default)]
     pub expires_at: Option<i64>,
+    /// Xbox Live user id, used by official-style `--xuid` launch args.
+    #[serde(default)]
+    pub xuid: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -387,6 +390,9 @@ pub struct LaunchSettings {
     pub fullscreen: bool,
     pub demo: bool,
     pub extra_game_args: String,
+    /// World folder name under gameDir/saves. Forwarded as
+    /// --quickPlaySingleplayer so modern clients can skip the title screen.
+    pub quick_play_world: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

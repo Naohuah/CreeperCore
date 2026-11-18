@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   Archive,
   Box,
@@ -62,9 +62,10 @@ interface InstanceDialogProps {
   open: boolean;
   versionId: string;
   onClose: () => void;
+  coverUrl?: string;
 }
 
-export function InstanceDialog({ open, versionId, onClose }: InstanceDialogProps) {
+export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceDialogProps) {
   const boot = useAppStore((s) => s.boot);
   const refresh = useAppStore((s) => s.refresh);
   const navigate = useAppStore((s) => s.navigate);
@@ -250,6 +251,14 @@ export function InstanceDialog({ open, versionId, onClose }: InstanceDialogProps
       size="lg"
       className="instance-modal"
     >
+      {coverUrl && (
+        <div
+          className="instance-cover"
+          style={{ viewTransitionName: `instance-cover-${versionId}` } as CSSProperties}
+        >
+          <img src={coverUrl} alt="" />
+        </div>
+      )}
       <div className="instance-layout">
         <nav className="instance-nav">
           {TABS.map((item) => {

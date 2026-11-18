@@ -119,11 +119,15 @@ fn candidate_paths(game_root: &Path, configured: Option<&str>) -> Vec<(PathBuf, 
     if let Some(configured) = configured.filter(|value| !value.trim().is_empty()) {
         push(PathBuf::from(configured), "手动选择");
     }
-    if let Some(home) = std::env::var_os("JAVA_HOME") {
-        push(
-            PathBuf::from(home).join("bin").join(java_exe_name()),
-            "JAVA_HOME",
-        );
+    for (env_name, source) in [
+        ("JAVA_HOME", "JAVA_HOME"),
+        ("JDK_HOME", "JDK_HOME"),
+        ("GRAALVM_HOME", "GRAALVM_HOME"),
+        ("ZULU_HOME", "ZULU_HOME"),
+    ] {
+        if let Some(home) = std::env::var_os(env_name) {
+            push(PathBuf::from(home).join("bin").join(java_exe_name()), source);
+        }
     }
 
     // Minecraft's own runtime is the most version-correct choice.
@@ -154,6 +158,7 @@ fn candidate_paths(game_root: &Path, configured: Option<&str>) -> Vec<(PathBuf, 
     let program_files = std::env::var_os("ProgramFiles").map(PathBuf::from);
     let program_files_x86 = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from);
     let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let user_profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
     let mut vendor_roots = Vec::new();
     for base in [program_files, program_files_x86].into_iter().flatten() {
         for vendor in [
@@ -162,6 +167,8 @@ fn candidate_paths(game_root: &Path, configured: Option<&str>) -> Vec<(PathBuf, 
             "Eclipse Foundation",
             "Microsoft",
             "Zulu",
+            "Azul",
+            "Azul Systems",
             "BellSoft",
             "Amazon Corretto",
             "Semeru",
@@ -170,24 +177,52 @@ fn candidate_paths(game_root: &Path, configured: Option<&str>) -> Vec<(PathBuf, 
             vendor_roots.push(base.join(vendor));
         }
     }
-    if let Some(base) = local_app_data {
-        for vendor in ["Programs\\Eclipse Adoptium", "Programs\\Microsoft\\jdk"] {
+    if let Some(base) = &local_app_data {
+        for vendor in [
+            "Programs\\Zulu",
+            "Programs\\Azul",
+            "Programs\\GraalVM",
+            "Programs\\Eclipse Adoptium",
+            "Programs\\Microsoft\\jdk",
+            "Programs\\BellSoft",
+        ] {
             vendor_roots.push(base.join(vendor));
+        }
+    }
+    if let Some(base) = &user_profile {
+        // IntelliJ, Gradle, SDKMAN and Scoop all install JDKs outside Program
+        // Files. Zulu and GraalVM are commonly found in these locations.
+        for path in [
+            ".jdks",
+            ".gradle\\jdks",
+            ".sdkman\\candidates\\java",
+            "scoop\\apps\\zulu-jdk\\current",
+            "scoop\\apps\\graalvm\\current",
+            "scoop\\apps\\graalvm-jdk\\current",
+        ] {
+            vendor_roots.push(base.join(path));
         }
     }
     for root in vendor_roots {
         if !root.exists() {
             continue;
         }
-        if root.join("bin").join(java_exe_name()).exists() {
-            push(root.join("bin").join(java_exe_name()), "系统安装");
+        let direct = root.join("bin").join(java_exe_name());
+        if direct.exists() {
+            push(direct, "系统安装");
         }
-        if let Ok(entries) = std::fs::read_dir(&root) {
-            for entry in entries.filter_map(|e| e.ok()) {
-                let path = entry.path().join("bin").join(java_exe_name());
-                if path.exists() {
-                    push(path, "系统安装");
-                }
+        // Installers nest runtimes at different depths: Zulu uses
+        // Zulu\zulu-21, while some Gradle/Scoop layouts add another folder.
+        for entry in walkdir::WalkDir::new(&root)
+            .max_depth(3)
+            .follow_links(false)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            if entry.path().file_name().and_then(|name| name.to_str())
+                == Some(java_exe_name())
+            {
+                push(entry.path().to_path_buf(), "系统安装");
             }
         }
     }

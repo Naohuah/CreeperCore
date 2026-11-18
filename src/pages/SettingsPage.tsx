@@ -3,6 +3,9 @@ import {
   Check,
   FolderOpen,
   Image as ImageIcon,
+  LayoutGrid,
+  Minus,
+  PanelLeft,
   Save,
   RefreshCw,
   Settings2,
@@ -308,6 +311,84 @@ export function SettingsPage() {
           <h2>外观</h2>
         </div>
         <div className="settings-row">
+          <span className="settings-label">界面主题</span>
+          <div className="settings-control">
+            <div className="theme-options">
+              <button
+                type="button"
+                className={cx(
+                  "theme-option",
+                  appearance.theme === "clean" && "is-active",
+                )}
+                onClick={() => setAppearance({ theme: "clean" })}
+              >
+                <span className="theme-option-preview is-clean">
+                  <span />
+                  <span />
+                </span>
+                <span className="theme-option-copy">
+                  <strong>
+                    <PanelLeft size={13} />
+                    清爽
+                  </strong>
+                  <small>默认布局，侧边栏 + 页面</small>
+                </span>
+                {appearance.theme === "clean" && <Check size={14} />}
+              </button>
+              <button
+                type="button"
+                className={cx(
+                  "theme-option",
+                  appearance.theme === "minimal" && "is-active",
+                )}
+                onClick={() => setAppearance({ theme: "minimal" })}
+              >
+                <span className="theme-option-preview is-minimal">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="theme-option-copy">
+                  <strong>
+                    <Minus size={13} />
+                    极简
+                    <span className="theme-beta">BETA</span>
+                  </strong>
+                  <small>隐藏侧栏，只留图标导航和启动核心</small>
+                </span>
+                {appearance.theme === "minimal" && <Check size={14} />}
+              </button>
+              <button
+                type="button"
+                className={cx(
+                  "theme-option",
+                  appearance.theme === "tiles" && "is-active",
+                )}
+                onClick={() => setAppearance({ theme: "tiles" })}
+              >
+                <span className="theme-option-preview is-tiles">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="theme-option-copy">
+                  <strong>
+                    <LayoutGrid size={13} />
+                    封面墙
+                    <span className="theme-beta">BETA</span>
+                  </strong>
+                  <small>独立的实例海报墙 + 实例 Focus</small>
+                </span>
+                {appearance.theme === "tiles" && <Check size={14} />}
+              </button>
+            </div>
+            <span className="field-hint">
+              清爽是默认主题；极简会隐藏侧栏和启动页底部卡片；封面墙是独立壳层。
+            </span>
+          </div>
+        </div>
+        <div className="settings-row">
           <span className="settings-label">启动页背景</span>
           <div className="settings-control">
             <div className="appearance-background">
@@ -344,8 +425,31 @@ export function SettingsPage() {
                 )}
               </div>
             </div>
+            {appearance.background && (
+              <div className="appearance-fit-row">
+                <div className="segmented segmented-sm appearance-fit-options">
+                  <button
+                    type="button"
+                    className={cx(appearance.backgroundFit === "cover" && "is-active")}
+                    onClick={() => setAppearance({ backgroundFit: "cover" })}
+                  >
+                    填充裁切
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(appearance.backgroundFit === "contain" && "is-active")}
+                    onClick={() => setAppearance({ backgroundFit: "contain" })}
+                  >
+                    完整显示
+                  </button>
+                </div>
+                <span className="field-hint">
+                  填充裁切会铺满窗口；完整显示会保留整张图片，不裁切。
+                </span>
+              </div>
+            )}
             <span className="field-hint">
-              会压缩后保存在本机，仅用于启动页；图片不会上传。
+              会压缩后保存在本机，用于启动页和极简模式；图片不会上传。
             </span>
           </div>
         </div>
@@ -367,7 +471,7 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="settings-label">强调色</span>
+          <span className="settings-label">主题色</span>
           <div className="settings-control">
             <div className="accent-row">
               {ACCENTS.map((preset) => (
@@ -387,6 +491,9 @@ export function SettingsPage() {
                 </button>
               ))}
             </div>
+            <span className="field-hint">
+              主按钮、侧栏选中、链接、开关和输入焦点会一起变色
+            </span>
           </div>
         </div>
         <input

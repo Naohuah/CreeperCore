@@ -279,6 +279,37 @@ fn mark_recommended(javas: &mut [JavaInfo], selected: &Option<JavaInfo>) {
 }
 
 #[tauri::command]
+pub fn set_launcher_window_mode(app: AppHandle, minimal: bool) -> CmdResult<()> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "主窗口不存在".to_string())?;
+    let _ = window.unmaximize();
+    window
+        .set_resizable(!minimal)
+        .map_err(|err| err.to_string())?;
+    window
+        .set_maximizable(!minimal)
+        .map_err(|err| err.to_string())?;
+    if minimal {
+        window
+            .set_min_size(Some(tauri::LogicalSize::new(470.0, 420.0)))
+            .map_err(|err| err.to_string())?;
+        window
+            .set_size(tauri::LogicalSize::new(470.0, 420.0))
+            .map_err(|err| err.to_string())?;
+    } else {
+        window
+            .set_min_size(Some(tauri::LogicalSize::new(720.0, 500.0)))
+            .map_err(|err| err.to_string())?;
+        window
+            .set_size(tauri::LogicalSize::new(785.0, 550.0))
+            .map_err(|err| err.to_string())?;
+    }
+    let _ = window.center();
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn get_bootstrap(app: AppHandle, state: State<'_, AppState>) -> CmdResult<BootstrapData> {
     let mut config = state.config();
     let root = config.root();
@@ -892,9 +923,6 @@ pub async fn install_modrinth_content(
     let config = state.config();
     let (game_dir, game_version) = content_target(&config, &version_id)?;
     let destination = content_folder(&game_dir, &project_type)?;
-    if state.game_status().is_some() {
-        return Err("游戏运行时不能修改资源文件".to_string());
-    }
     run_modrinth_task(modrinth::install_content_latest(
         &state.http,
         community_source(&config),
@@ -932,9 +960,6 @@ pub async fn install_modrinth_version(
 ) -> CmdResult<modrinth::ModrinthInstallReport> {
     let config = state.config();
     let (mods_dir, game_version, loader) = modrinth_target(&config, &version_id)?;
-    if state.game_status().is_some() {
-        return Err("游戏运行时不能修改模组".to_string());
-    }
     run_modrinth_task(modrinth::install_selected(
         &state.http,
         community_source(&config),
@@ -947,6 +972,80 @@ pub async fn install_modrinth_version(
 }
 
 #[tauri::command]
+pub async fn check_mod_updates(
+    state: State<'_, AppState>,
+    version_id: String,
+) -> CmdResult<Vec<modrinth::ModUpdateInfo>> {
+    let config = state.config();
+    let (mods_dir, game_version, loader) = modrinth_target(&config, &version_id)?;
+    run_modrinth_task(modrinth::check_updates(
+        &state.http,
+        community_source(&config),
+        &mods_dir,
+        &game_version,
+        &loader,
+    ))
+    .await
+}
+
+#[tauri::command]
+pub async fn update_modrinth_mod(
+    state: State<'_, AppState>,
+    version_id: String,
+    old_file_name: String,
+    mod_version_id: String,
+) -> CmdResult<modrinth::ModrinthInstallReport> {
+    let config = state.config();
+    let (mods_dir, game_version, loader) = modrinth_target(&config, &version_id)?;
+    if old_file_name.is_empty()
+        || old_file_name.contains(['/', '\\'])
+        || old_file_name == "."
+        || old_file_name == ".."
+    {
+        return Err("模组文件名无效".to_string());
+    }
+    let old_path = mods_dir.join(&old_file_name);
+    if !old_path.is_file() {
+        return Err("旧模组文件不存在".to_string());
+    }
+    let backup = mods_dir.join(format!("{old_file_name}.creeper-backup"));
+    if backup.exists() {
+        return Err("更新备份已存在，请先清理模组目录".to_string());
+    }
+    std::fs::rename(&old_path, &backup).map_err(|err| format!("暂存旧模组失败：{err}"))?;
+
+    let result = run_modrinth_task(modrinth::install_selected(
+        &state.http,
+        community_source(&config),
+        &mod_version_id,
+        &mods_dir,
+        &game_version,
+        &loader,
+    ))
+    .await;
+
+    match result {
+        Ok(report) if !report.installed.is_empty() => {
+            let _ = std::fs::remove_file(&backup);
+            Ok(report)
+        }
+        Ok(report) => {
+            let _ = std::fs::rename(&backup, &old_path);
+            let detail = report
+                .warnings
+                .first()
+                .cloned()
+                .unwrap_or_else(|| "没有下载新的模组文件".to_string());
+            Err(format!("更新未完成：{detail}"))
+        }
+        Err(err) => {
+            let _ = std::fs::rename(&backup, &old_path);
+            Err(err)
+        }
+    }
+}
+
+#[tauri::command]
 pub async fn install_modrinth(
     state: State<'_, AppState>,
     version_id: String,
@@ -954,9 +1053,6 @@ pub async fn install_modrinth(
 ) -> CmdResult<modrinth::ModrinthInstallReport> {
     let config = state.config();
     let (mods_dir, game_version, loader) = modrinth_target(&config, &version_id)?;
-    if state.game_status().is_some() {
-        return Err("游戏运行时不能修改模组".to_string());
-    }
     run_modrinth_task(modrinth::install_latest(
         &state.http,
         community_source(&config),
@@ -1005,9 +1101,6 @@ pub async fn install_modrinth_modpack(
     if !loader.eq_ignore_ascii_case("fabric") {
         return Err("整合包目前只支持 Fabric 基础版本".to_string());
     }
-    if state.game_status().is_some() {
-        return Err("游戏运行时不能安装整合包".to_string());
-    }
     let result = run_modrinth_task(modrinth::install_latest_modpack(
         &state.http,
         community_source(&config),
@@ -1049,6 +1142,7 @@ fn save_msa_identity(
         account.access_token = Some(identity.access_token.clone());
         account.refresh_token = Some(identity.refresh_token.clone());
         account.expires_at = Some(identity.expires_at);
+        account.xuid = identity.xuid.clone();
         account.last_used = Some(auth::now_iso());
         account.clone()
     } else {
@@ -1063,6 +1157,7 @@ fn save_msa_identity(
             access_token: Some(identity.access_token.clone()),
             refresh_token: Some(identity.refresh_token.clone()),
             expires_at: Some(identity.expires_at),
+            xuid: identity.xuid.clone(),
         };
         config.accounts.push(account.clone());
         account
@@ -1180,6 +1275,7 @@ async fn msa_access_token(state: &AppState, account_id: &str) -> CmdResult<Strin
             account.access_token = Some(identity.access_token.clone());
             account.refresh_token = Some(identity.refresh_token);
             account.expires_at = Some(identity.expires_at);
+            account.xuid = identity.xuid.clone();
             account.last_used = Some(auth::now_iso());
         }
         state.save_config(&config).map_err(|err| err.to_string())?;
@@ -1433,6 +1529,7 @@ pub async fn msa_refresh_account(
         account.access_token = Some(identity.access_token);
         account.refresh_token = Some(identity.refresh_token);
         account.expires_at = Some(identity.expires_at);
+        account.xuid = identity.xuid.clone();
         account.last_used = Some(auth::now_iso());
     }
     state.save_config(&config).map_err(|err| err.to_string())?;
@@ -1913,6 +2010,7 @@ pub async fn launch_game(
     app: AppHandle,
     state: State<'_, AppState>,
     version_id: String,
+    quick_play_world: Option<String>,
 ) -> CmdResult<LaunchGameResult> {
     if state
         .game
@@ -1922,57 +2020,100 @@ pub async fn launch_game(
     {
         return Err("游戏已经在运行".to_string());
     }
+    let launch_started = Instant::now();
     let mut config = state.config();
     let mut account = config
         .active_account()
         .cloned()
         .ok_or_else(|| "请先创建并选择一个玩家档案".to_string())?;
+    let mut warnings = Vec::new();
     if account.kind.eq_ignore_ascii_case("msa") {
         let expires = account.expires_at.unwrap_or(0);
-        if account.access_token.as_deref().unwrap_or_default().is_empty()
-            || expires <= chrono::Utc::now().timestamp() + 120
+        let expired = account.access_token.as_deref().unwrap_or_default().is_empty()
+            || expires <= chrono::Utc::now().timestamp() + 120;
+        if let Some(refresh) = account
+            .refresh_token
+            .clone()
+            .filter(|value| !value.is_empty())
         {
-            let refresh = account
-                .refresh_token
-                .clone()
-                .filter(|value| !value.is_empty())
-                .ok_or_else(|| {
-                    "Microsoft 登录已失效，请在玩家档案中重新登录".to_string()
-                })?;
-            let identity = msa::refresh_session(&state.http, &refresh)
-                .await
-                .map_err(|err| format!("Microsoft 登录刷新失败：{err}"))?;
-            account.username = identity.username.clone();
-            account.uuid = identity.uuid.clone();
-            account.access_token = Some(identity.access_token);
-            account.refresh_token = Some(identity.refresh_token);
-            account.expires_at = Some(identity.expires_at);
-            account.last_used = Some(auth::now_iso());
-            if let Some(saved) = config
-                .accounts
-                .iter_mut()
-                .find(|item| item.id == account.id)
-            {
-                *saved = account.clone();
+            // Refresh before every launch. A cached token can still be
+            // rejected by Minecraft services after account/profile changes;
+            // using the current refresh token avoids most in-game identity
+            // failures. If refresh is temporarily unavailable, retain a token
+            // that has not expired yet and surface a warning.
+            match msa::refresh_session(&state.http, &refresh).await {
+                Ok(identity) => {
+                    account.username = identity.username.clone();
+                    account.uuid = identity.uuid.clone();
+                    account.access_token = Some(identity.access_token);
+                    account.refresh_token = Some(identity.refresh_token);
+                    account.expires_at = Some(identity.expires_at);
+                    account.xuid = identity.xuid.clone();
+                    account.last_used = Some(auth::now_iso());
+                    if let Some(saved) = config
+                        .accounts
+                        .iter_mut()
+                        .find(|item| item.id == account.id)
+                    {
+                        *saved = account.clone();
+                    }
+                    state.save_config(&config).map_err(|err| err.to_string())?;
+                }
+                Err(err) if expired => {
+                    return Err(format!(
+                        "Microsoft 登录已失效，请在玩家档案中重新登录：{err}"
+                    ));
+                }
+                Err(err) => warnings.push(format!(
+                    "Microsoft 登录刷新失败，继续使用本地令牌；若进入游戏后提示身份验证失败，请重新登录：{err}"
+                )),
             }
-            state.save_config(&config).map_err(|err| err.to_string())?;
+        } else if expired {
+            return Err("Microsoft 登录已失效，请在玩家档案中重新登录".to_string());
         }
     }
+    let auth_elapsed = launch_started.elapsed();
+    let java_started = Instant::now();
     let required = java_required(&config.root(), Some(&version_id));
-    let javas = tauri::async_runtime::spawn_blocking({
-        let root = config.root();
-        let configured = config.java_for(&version_id);
-        move || java::discover_java(&root, configured.as_deref())
-    })
-    .await
-    .map_err(|err| err.to_string())?;
-    let selected_java = choose_java(&config, &javas, Some(&version_id), required)
+    let configured_java = config.java_for(&version_id);
+    // A configured Java is already validated by settings. Probe just that one
+    // executable on the launch path instead of scanning and spawning every JDK
+    // on the machine again.
+    let mut selected_java = configured_java.as_deref().and_then(|path| {
+        java::validate_java_for_version(Path::new(path), required).ok()
+    });
+    if selected_java.is_none() {
+        let javas = tauri::async_runtime::spawn_blocking({
+            let root = config.root();
+            let configured = configured_java.clone();
+            move || java::discover_java(&root, configured.as_deref())
+        })
+        .await
+        .map_err(|err| err.to_string())?;
+        selected_java = choose_java(&config, &javas, Some(&version_id), required);
+    }
+    let selected_java = selected_java
         .ok_or_else(|| "没有找到可用的 Java，请先在设置中指定".to_string())?;
+    let java_elapsed = java_started.elapsed();
     if config.java_path.is_none() {
         config.java_path = Some(selected_java.path.clone());
         let _ = state.save_config(&config);
     }
     let memory = config.memory_for(&version_id);
+    let game_dir = config.game_dir_for(&version_id);
+    let quick_play_world = if let Some(world) = quick_play_world {
+        if world.is_empty()
+            || world == "."
+            || world == ".."
+            || world.contains(['/', '\\'])
+            || !game_dir.join("saves").join(&world).is_dir()
+        {
+            return Err("指定存档不存在".to_string());
+        }
+        Some(world)
+    } else {
+        None
+    };
     let settings = LaunchSettings {
         memory_mb: memory,
         java_path: selected_java.path.clone(),
@@ -1982,9 +2123,8 @@ pub async fn launch_game(
         fullscreen: config.fullscreen,
         demo: false,
         extra_game_args: String::new(),
+        quick_play_world,
     };
-    let game_dir = config.game_dir_for(&version_id);
-    let mut warnings = Vec::new();
 
     let skin_data_dir = state
         .config_path
@@ -2035,21 +2175,28 @@ pub async fn launch_game(
         }
     }
 
+    let plan_started = Instant::now();
     let mut plan =
         launch::build_launch_plan(&config.root(), &version_id, &game_dir, &account, &settings)
             .map_err(|err| err.to_string())?;
+    let plan_elapsed = plan_started.elapsed();
+    let prep_elapsed = launch_started.elapsed();
     warnings.append(&mut plan.warnings);
     if let Some(parent) = Path::new(&plan.log_path).parent() {
         std::fs::create_dir_all(parent).map_err(|err| format!("无法创建日志目录：{err}"))?;
     }
     let header = format!(
-        "==== Creeper Core {} | {} | Java {} | {} MB ====\n游戏目录：{}\n启动时间：{}\n\n",
+        "==== Creeper Core {} | {} | Java {} | {} MB ====\n游戏目录：{}\n启动时间：{}\n阶段耗时：会话 {}ms · Java {}ms · 启动计划 {}ms · 总准备 {}ms\n\n",
         LAUNCHER_VERSION,
         version_id,
         selected_java.major,
         memory,
         game_dir.display(),
-        chrono::Local::now().to_rfc3339()
+        chrono::Local::now().to_rfc3339(),
+        auth_elapsed.as_millis(),
+        java_elapsed.as_millis(),
+        plan_elapsed.as_millis(),
+        prep_elapsed.as_millis()
     );
     std::fs::write(&plan.log_path, header.as_bytes())
         .map_err(|err| format!("无法写入日志文件：{err}"))?;
@@ -2511,6 +2658,97 @@ pub async fn delete_version(state: State<'_, AppState>, version_id: String) -> C
         })
         .map_err(|err| err.to_string())?;
     Ok(())
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceCover {
+    pub version_id: String,
+    pub data_url: String,
+}
+
+#[tauri::command]
+pub async fn instance_covers(state: State<'_, AppState>) -> CmdResult<Vec<InstanceCover>> {
+    use base64::Engine as _;
+
+    let config = state.config();
+    let versions = version::scan_versions(&config.root()).map_err(|err| err.to_string())?;
+    let mut covers = Vec::new();
+    for summary in versions {
+        let game_dir = config.game_dir_for(&summary.id);
+        let saves = game_dir.join("saves");
+        let screenshots = game_dir.join("screenshots");
+        let mut latest: Option<(std::time::SystemTime, PathBuf)> = None;
+
+        // A F2 screenshot is the best cover when the player has one.
+        if let Ok(entries) = std::fs::read_dir(&screenshots) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let extension = path
+                    .extension()
+                    .and_then(|value| value.to_str())
+                    .map(|value| value.to_ascii_lowercase())
+                    .unwrap_or_default();
+                if !matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
+                    continue;
+                }
+                let Ok(modified) = path.metadata().and_then(|meta| meta.modified()) else {
+                    continue;
+                };
+                if latest
+                    .as_ref()
+                    .map(|(time, _)| modified > *time)
+                    .unwrap_or(true)
+                {
+                    latest = Some((modified, path));
+                }
+            }
+        }
+
+        // Fall back to the 64x64 world icon.
+        if let Ok(entries) = std::fs::read_dir(&saves) {
+            for entry in entries.flatten() {
+                let icon = entry.path().join("icon.png");
+                if !icon.is_file() {
+                    continue;
+                }
+                let Ok(modified) = icon.metadata().and_then(|meta| meta.modified()) else {
+                    continue;
+                };
+                if latest
+                    .as_ref()
+                    .map(|(time, _)| modified > *time)
+                    .unwrap_or(true)
+                {
+                    latest = Some((modified, icon));
+                }
+            }
+        }
+
+        let Some((_, image)) = latest else {
+            continue;
+        };
+        let Ok(bytes) = std::fs::read(&image) else {
+            continue;
+        };
+        let mime = match image
+            .extension()
+            .and_then(|value| value.to_str())
+            .map(|value| value.to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("jpg" | "jpeg") => "image/jpeg",
+            _ => "image/png",
+        };
+        covers.push(InstanceCover {
+            version_id: summary.id,
+            data_url: format!(
+                "data:{mime};base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            ),
+        });
+    }
+    Ok(covers)
 }
 
 #[derive(Debug, Serialize)]

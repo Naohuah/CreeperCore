@@ -1,8 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type JSX } from "react";
+import { lazy, Suspense, useEffect, useRef, type CSSProperties, type JSX } from "react";
+
 import { cx } from "./lib/format";
 import { useAppStore } from "./store";
 import { Titlebar } from "./components/Titlebar";
 import { Sidebar } from "./components/Sidebar";
+import { MinimalRail } from "./components/MinimalRail";
 import { Toasts } from "./components/Toasts";
 import { AccountDialog } from "./components/AccountDialog";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -10,6 +12,7 @@ import { InstallDock } from "./components/InstallDock";
 import { GamePill, LaunchOverlay } from "./components/LaunchOverlay";
 import { BootError, Splash } from "./components/Splash";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { setLauncherWindowMode } from "./lib/bridge";
 import { LaunchPage } from "./pages/LaunchPage";
 import { VersionsPage } from "./pages/VersionsPage";
 import { DownloadsPage } from "./pages/DownloadsPage";
@@ -17,6 +20,10 @@ import { ModsPage } from "./pages/ModsPage";
 import { BackupsPage } from "./pages/BackupsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { PageId } from "./lib/types";
+
+const CoverWallShell = lazy(() =>
+  import("./components/CoverWallShell").then((module) => ({ default: module.CoverWallShell })),
+);
 
 const PAGE_COMPONENT: Record<PageId, () => JSX.Element | null> = {
   launch: LaunchPage,
@@ -57,6 +64,7 @@ export default function App() {
   const showOverlay = useAppStore((s) => s.showOverlay);
   const appearance = useAppStore((s) => s.appearance);
   const mainRef = useRef<HTMLElement>(null);
+  const windowModeRef = useRef<string | null>(null);
 
   useEffect(() => {
     void initialize();
@@ -93,6 +101,19 @@ export default function App() {
   }, [route]);
 
   useEffect(() => {
+    if (!boot) return;
+    const theme = appearance.theme;
+    if (windowModeRef.current === null) {
+      windowModeRef.current = theme;
+      if (theme === "minimal") void setLauncherWindowMode(true);
+      return;
+    }
+    if (windowModeRef.current === theme) return;
+    windowModeRef.current = theme;
+    void setLauncherWindowMode(theme === "minimal");
+  }, [boot, appearance.theme]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
@@ -127,24 +148,46 @@ export default function App() {
   }
   if (!boot) return <Splash />;
 
-  const Page = PAGE_COMPONENT[route];
-  const wallpaper = route === "launch" ? appearance.background : null;
+  const isTiles = appearance.theme === "tiles";
+  const isMinimal = appearance.theme === "minimal";
+  const isTileHome = isTiles;
+  const Page = isTiles ? CoverWallShell : PAGE_COMPONENT[route];
+  const wallpaper = !isTiles ? appearance.background : null;
   const appStyle = wallpaper
     ? ({
         backgroundImage: `url(${wallpaper})`,
+        backgroundSize: appearance.backgroundFit,
+        backgroundPosition: "center center",
+        backgroundRepeat: "no-repeat",
         "--wallpaper-dim": appearance.dim,
+        "--wallpaper-image": `url(${wallpaper})`,
       } as CSSProperties)
     : undefined;
 
   return (
-    <div className={cx("app", wallpaper && "has-wallpaper")} style={appStyle}>
+    <div
+      className={cx(
+        "app",
+        wallpaper && "has-wallpaper",
+        isTileHome && "is-tile-home",
+        isMinimal && "is-minimal",
+      )}
+      style={appStyle}
+      data-wallpaper-fit={wallpaper ? appearance.backgroundFit : undefined}
+    >
       <Titlebar />
-      <div className="app-shell">
-        <Sidebar />
+      <div className={cx("app-shell", isTiles && "is-tiles", isMinimal && "is-minimal")}>
+        {!isTiles && !isMinimal && <Sidebar />}
+        {isMinimal && <MinimalRail />}
         <main className="main" ref={mainRef}>
-          <div className="page-stage" key={route}>
-            <ErrorBoundary resetKey={route}>
-              <Page />
+          <div
+            className={cx("page-stage", isTiles && "tile-home-stage")}
+            key={isTiles ? "cover-wall" : route}
+          >
+            <ErrorBoundary resetKey={isTiles ? "cover-wall" : route}>
+              <Suspense fallback={<div className="route-loading">正在载入…</div>}>
+                <Page />
+              </Suspense>
             </ErrorBoundary>
           </div>
         </main>

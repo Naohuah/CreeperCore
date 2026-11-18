@@ -366,6 +366,7 @@ mod tests {
             access_token: None,
             refresh_token: None,
             expires_at: None,
+            xuid: None,
         }];
         config.active_account_id = Some("local-miner".to_string());
         config.normalize();
@@ -406,6 +407,7 @@ mod tests {
             access_token: Some("token".to_string()),
             refresh_token: None,
             expires_at: None,
+            xuid: None,
         }];
         config.active_account_id = Some("old-authlib".to_string());
         config.normalize();

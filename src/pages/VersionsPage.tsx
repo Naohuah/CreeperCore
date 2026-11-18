@@ -156,7 +156,7 @@ export function VersionsPage() {
       </div>
 
       {versions.length === 0 ? (
-        <section className="panel">
+        <section className="panel empty-fill-panel">
           <EmptyState
             art={<CreeperMark size={56} />}
             title="还没有安装任何版本"
@@ -170,7 +170,7 @@ export function VersionsPage() {
           />
         </section>
       ) : filtered.length === 0 ? (
-        <section className="panel">
+        <section className="panel empty-fill-panel">
           <EmptyState
             art={<Search size={28} />}
             title="没有匹配的版本"
