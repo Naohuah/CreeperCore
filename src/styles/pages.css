@@ -5648,3 +5648,137 @@ body,
 .app.has-wallpaper .window-button {
   color: rgb(255 255 255 / 88%);
 }
+
+
+/* Borderless wallpaper chrome: icons and labels float over the art, with
+   shadows for contrast instead of opaque cards and outlines. */
+.app.has-wallpaper .titlebar-brand {
+  height: 38px;
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.app.has-wallpaper .titlebar-brand .creeper-mark,
+.app.has-wallpaper .titlebar-brand > svg {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 60%));
+}
+
+.app.has-wallpaper .brand-name {
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 72%), 0 2px 10px rgb(0 0 0 / 45%);
+}
+
+.app.has-wallpaper .window-controls {
+  height: 38px;
+  margin: 0 7px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  backdrop-filter: none;
+}
+
+.app.has-wallpaper .window-button {
+  width: 38px;
+  color: #fff;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 80%));
+}
+
+.app.has-wallpaper .window-button:hover {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+.app.has-wallpaper .window-close:hover {
+  background: var(--red);
+  filter: none;
+}
+
+.app.has-wallpaper .sidebar-nav {
+  gap: 2px;
+  padding: 0 8px;
+}
+
+.app.has-wallpaper .nav-item {
+  position: relative;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 75%), 0 2px 10px rgb(0 0 0 / 42%);
+  backdrop-filter: none;
+}
+
+.app.has-wallpaper .nav-item:hover {
+  border: 0;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.app.has-wallpaper .nav-item.is-active {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 80%), 0 2px 12px rgb(0 0 0 / 50%);
+}
+
+.app.has-wallpaper .nav-item.is-active::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--green);
+  box-shadow: 0 0 8px rgb(63 143 67 / 55%);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.app.has-wallpaper .nav-item.is-active svg,
+.app.has-wallpaper .nav-item.is-active span {
+  color: #fff;
+}
+
+.app.has-wallpaper .nav-item svg {
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 66%));
+}
+
+.app.has-wallpaper .sidebar-version {
+  color: rgb(255 255 255 / 72%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 76%), 0 2px 10px rgb(0 0 0 / 42%);
+}
+
+.app.has-wallpaper .launch-bottom-button {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 72%), 0 2px 12px rgb(0 0 0 / 46%);
+  backdrop-filter: none;
+}
+
+.app.has-wallpaper .launch-bottom-button:hover {
+  border: 0;
+  background: rgb(255 255 255 / 10%);
+}
+
+.app.has-wallpaper .launch-bottom-button > svg {
+  color: #fff;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 66%));
+}
+
+.app.has-wallpaper .launch-bottom-button small {
+  color: rgb(255 255 255 / 72%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+}
