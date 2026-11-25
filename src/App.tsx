@@ -208,6 +208,7 @@ export default function App() {
     <div
       className={cx(
         "app",
+        route === "launch" && "is-launch-route",
         wallpaper && "has-wallpaper",
         isTileHome && "is-tile-home",
         isMinimal && "is-minimal",

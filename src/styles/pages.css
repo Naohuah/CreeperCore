@@ -5943,3 +5943,375 @@ body,
   border-color: rgb(255 255 255 / 22%);
   background: rgb(8 12 10 / 28%);
 }
+
+
+/* Content surfaces stay legible over any wallpaper; chrome stays adaptive. */
+.app.has-wallpaper .page-header h1 {
+  color: var(--wall-ink);
+  text-shadow: none;
+}
+
+.app.has-wallpaper .page-header p,
+.app.has-wallpaper .page-header .section-hint {
+  color: var(--wall-muted);
+  text-shadow: none;
+}
+
+.app.has-wallpaper .page-header .btn-secondary,
+.app.has-wallpaper .page-header .btn-ghost {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 12 10 / 52%);
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+
+.app.has-wallpaper .page-header .text-button {
+  color: var(--wall-ink);
+  text-shadow: none;
+}
+
+.app.has-wallpaper .panel,
+.app.has-wallpaper .settings-section {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(13 19 15 / 84%);
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+  backdrop-filter: blur(18px) saturate(1.04);
+}
+
+.app.has-wallpaper .panel .section-head,
+.app.has-wallpaper .panel .section-head h2,
+.app.has-wallpaper .panel .section-head span,
+.app.has-wallpaper .panel .data-head,
+.app.has-wallpaper .panel h1,
+.app.has-wallpaper .panel h2,
+.app.has-wallpaper .panel h3,
+.app.has-wallpaper .panel strong,
+.app.has-wallpaper .settings-section .settings-label,
+.app.has-wallpaper .settings-section .settings-control strong,
+.app.has-wallpaper .settings-section .section-head,
+.app.has-wallpaper .settings-section .section-head h2 {
+  color: #fff;
+}
+
+.app.has-wallpaper .panel p,
+.app.has-wallpaper .panel small,
+.app.has-wallpaper .panel .field-hint,
+.app.has-wallpaper .panel .section-hint,
+.app.has-wallpaper .panel .mod-description,
+.app.has-wallpaper .panel .mod-meta,
+.app.has-wallpaper .settings-section .field-hint,
+.app.has-wallpaper .settings-section .section-hint,
+.app.has-wallpaper .settings-section p,
+.app.has-wallpaper .settings-section small {
+  color: rgb(255 255 255 / 62%);
+}
+
+.app.has-wallpaper .theme-option {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+
+.app.has-wallpaper .theme-option strong {
+  color: #fff;
+}
+
+.app.has-wallpaper .theme-option small {
+  color: rgb(255 255 255 / 62%);
+}
+
+.app.has-wallpaper .theme-option:hover {
+  border-color: rgb(255 255 255 / 24%);
+  background: rgb(255 255 255 / 10%);
+}
+
+.app.has-wallpaper .theme-option.is-active {
+  border-color: color-mix(in srgb, var(--green) 65%, white);
+  background: color-mix(in srgb, var(--green) 24%, transparent);
+}
+
+.app.has-wallpaper .panel input:not([type="range"]):not([type="checkbox"]),
+.app.has-wallpaper .panel select,
+.app.has-wallpaper .panel textarea,
+.app.has-wallpaper .settings-section input:not([type="range"]):not([type="checkbox"]),
+.app.has-wallpaper .settings-section select,
+.app.has-wallpaper .settings-section textarea {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 7%);
+  color: #fff;
+}
+
+.app.has-wallpaper .panel input::placeholder,
+.app.has-wallpaper .panel textarea::placeholder,
+.app.has-wallpaper .settings-section input::placeholder,
+.app.has-wallpaper .settings-section textarea::placeholder {
+  color: rgb(255 255 255 / 38%);
+}
+
+.app.has-wallpaper .panel .segmented {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(0 0 0 / 18%);
+}
+
+.app.has-wallpaper .panel .segmented button {
+  color: rgb(255 255 255 / 66%);
+}
+
+.app.has-wallpaper .panel .segmented button.is-active {
+  background: rgb(255 255 255 / 15%);
+  color: #fff;
+}
+
+.app.has-wallpaper .panel .empty-state,
+.app.has-wallpaper .panel .empty-state p,
+.app.has-wallpaper .panel .empty-state h3 {
+  color: #fff;
+}
+
+.app.has-wallpaper .panel .empty-state p {
+  color: rgb(255 255 255 / 62%);
+}
+
+
+/* Management pages need a readable surface for dense tables and forms.
+   The launch page, titlebar and sidebar stay fully transparent. */
+.app.has-wallpaper:not(.is-launch-route):not(.is-tile-home) .main {
+  background: linear-gradient(180deg, rgb(8 13 10 / 58%), rgb(8 13 10 / 42%));
+  backdrop-filter: blur(4px) saturate(0.98);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .page-heading h1,
+.app.has-wallpaper:not(.is-launch-route) .page-header h1 {
+  color: #fff !important;
+  text-shadow: none !important;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .page-heading p,
+.app.has-wallpaper:not(.is-launch-route) .page-header p {
+  color: rgb(255 255 255 / 68%) !important;
+  text-shadow: none !important;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .settings-label,
+.app.has-wallpaper:not(.is-launch-route) .settings-row strong,
+.app.has-wallpaper:not(.is-launch-route) .settings-section .settings-label {
+  color: rgb(255 255 255 / 88%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .field-hint,
+.app.has-wallpaper:not(.is-launch-route) .settings-hint,
+.app.has-wallpaper:not(.is-launch-route) .cell-muted,
+.app.has-wallpaper:not(.is-launch-route) .version-row-copy > span,
+.app.has-wallpaper:not(.is-launch-route) .version-state,
+.app.has-wallpaper:not(.is-launch-route) .empty-state p,
+.app.has-wallpaper:not(.is-launch-route) .backup-meta,
+.app.has-wallpaper:not(.is-launch-route) .download-meta {
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .data-head {
+  color: rgb(255 255 255 / 66%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(0 0 0 / 36%);
+  color: rgb(255 255 255 / 84%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box input {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box input::placeholder {
+  color: rgb(255 255 255 / 56%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .filter-pill {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 78%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .segmented button {
+  color: rgb(255 255 255 / 74%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .segmented button.is-active {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .panel,
+.app.has-wallpaper:not(.is-launch-route) .settings-section {
+  background: rgb(10 16 12 / 68%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .panel p,
+.app.has-wallpaper:not(.is-launch-route) .panel small,
+.app.has-wallpaper:not(.is-launch-route) .settings-section p,
+.app.has-wallpaper:not(.is-launch-route) .settings-section small {
+  color: rgb(255 255 255 / 70%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .empty-state h3 {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .empty-state p {
+  color: rgb(255 255 255 / 70%);
+}
+
+
+/* Secondary management text must survive the frosted page layer too. */
+.app.has-wallpaper:not(.is-launch-route) .result-count,
+.app.has-wallpaper:not(.is-launch-route) .toolbar-hint,
+.app.has-wallpaper:not(.is-launch-route) .page-note,
+.app.has-wallpaper:not(.is-launch-route) .context-stats,
+.app.has-wallpaper:not(.is-launch-route) .page-footer,
+.app.has-wallpaper:not(.is-launch-route) .version-row-date,
+.app.has-wallpaper:not(.is-launch-route) .remote-version-date {
+  color: rgb(255 255 255 / 72%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .filter-pill {
+  color: rgb(255 255 255 / 80%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .filter-pill.is-active {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .icon-button,
+.app.has-wallpaper:not(.is-launch-route) .row-actions .icon-button {
+  color: rgb(255 255 255 / 68%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .icon-button:hover,
+.app.has-wallpaper:not(.is-launch-route) .row-actions .icon-button:hover {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .mod-meta,
+.app.has-wallpaper:not(.is-launch-route) .mod-description {
+  color: rgb(255 255 255 / 72%);
+}
+
+
+/* Remove the full-page veil: readability comes from local dark surfaces,
+   while page headings and footnotes adapt to the wallpaper. */
+.app.has-wallpaper:not(.is-launch-route):not(.is-tile-home) .main {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .page-heading h1,
+.app.has-wallpaper:not(.is-launch-route) .page-header h1 {
+  color: var(--wall-ink) !important;
+  text-shadow: none !important;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .page-heading p,
+.app.has-wallpaper:not(.is-launch-route) .page-header p {
+  color: var(--wall-muted) !important;
+  text-shadow: none !important;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .result-count,
+.app.has-wallpaper:not(.is-launch-route) .toolbar-hint,
+.app.has-wallpaper:not(.is-launch-route) .page-note,
+.app.has-wallpaper:not(.is-launch-route) .page-footer {
+  color: var(--wall-muted) !important;
+  text-shadow: none;
+}
+
+.app.has-wallpaper:not(.is-minimal) .panel,
+.app.has-wallpaper:not(.is-minimal) .settings-section {
+  border-color: rgb(255 255 255 / 15%);
+  background: rgb(10 16 12 / 86%);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 16%);
+  backdrop-filter: blur(18px) saturate(1.06);
+}
+
+.app.has-wallpaper:not(.is-minimal) .context-bar,
+.app.has-wallpaper:not(.is-minimal) .path-bar {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(8 13 10 / 68%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(8 13 10 / 62%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box input {
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .search-box input::placeholder {
+  color: rgb(255 255 255 / 68%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .segmented {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 13 10 / 58%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .segmented button {
+  color: rgb(255 255 255 / 82%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .segmented button.is-active {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .filter-pill {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 13 10 / 42%);
+  color: rgb(255 255 255 / 82%);
+}
+
+.app.has-wallpaper:not(.is-launch-route) .filter-pill.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .context-stats,
+.app.has-wallpaper:not(.is-launch-route) .backup-meta {
+  color: rgb(255 255 255 / 72%);
+}
+
+
+/* The filter strip is a toolbar, not part of the page background. */
+.app.has-wallpaper:not(.is-minimal) .filter-pills {
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 8px;
+  background: rgb(8 13 10 / 56%);
+  padding: 3px;
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pills .filter-pill {
+  border-color: transparent;
+  background: transparent;
+  color: rgb(255 255 255 / 82%);
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pills .filter-pill:hover {
+  border-color: transparent;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-minimal) .filter-pills .filter-pill.is-active {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.app.has-wallpaper:not(.is-launch-route) .result-count,
+.app.has-wallpaper:not(.is-launch-route) .page-note {
+  color: color-mix(in srgb, var(--wall-ink) 78%, transparent) !important;
+}
