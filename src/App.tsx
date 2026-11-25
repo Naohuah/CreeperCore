@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type CSSProperties, type JSX } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type JSX } from "react";
 
 import { cx } from "./lib/format";
 import { useAppStore } from "./store";
@@ -63,6 +63,7 @@ export default function App() {
   const launch = useAppStore((s) => s.launch);
   const showOverlay = useAppStore((s) => s.showOverlay);
   const appearance = useAppStore((s) => s.appearance);
+  const [wallpaperTone, setWallpaperTone] = useState<"light" | "dark">("dark");
   const mainRef = useRef<HTMLElement>(null);
   const windowModeRef = useRef<string | null>(null);
 
@@ -94,6 +95,44 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  useEffect(() => {
+    const source = appearance.theme === "tiles" ? null : appearance.background;
+    if (!source) {
+      setWallpaperTone("dark");
+      return;
+    }
+    let active = true;
+    const image = new Image();
+    image.onload = () => {
+      if (!active) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 32;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return;
+      context.drawImage(image, 0, 0, 32, 32);
+      const pixels = context.getImageData(0, 0, 32, 32).data;
+      let total = 0;
+      let count = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if (pixels[index + 3] < 32) continue;
+        total +=
+          pixels[index] * 0.2126 +
+          pixels[index + 1] * 0.7152 +
+          pixels[index + 2] * 0.0722;
+        count += 1;
+      }
+      setWallpaperTone(count > 0 && total / count / 255 > 0.6 ? "light" : "dark");
+    };
+    image.onerror = () => {
+      if (active) setWallpaperTone("dark");
+    };
+    image.src = source;
+    return () => {
+      active = false;
+    };
+  }, [appearance.background, appearance.theme]);
 
   useEffect(() => {
     document.title = `${PAGE_TITLE[route]} · 苦力怕启动器`;
@@ -171,6 +210,7 @@ export default function App() {
         wallpaper && "has-wallpaper",
         isTileHome && "is-tile-home",
         isMinimal && "is-minimal",
+        wallpaper && wallpaperTone === "light" && "is-wallpaper-light",
       )}
       style={appStyle}
     >

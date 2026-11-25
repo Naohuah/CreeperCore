@@ -5782,3 +5782,110 @@ body,
   color: rgb(255 255 255 / 72%);
   text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
 }
+
+
+/* Adaptive ink for custom wallpapers: no frames, no shadows required. */
+.app.has-wallpaper {
+  --wall-ink: #ffffff;
+  --wall-muted: rgb(255 255 255 / 66%);
+  --wall-hover: rgb(255 255 255 / 12%);
+}
+
+.app.has-wallpaper.is-wallpaper-light {
+  --wall-ink: #1c2a22;
+  --wall-muted: rgb(28 42 34 / 64%);
+  --wall-hover: rgb(20 35 25 / 9%);
+}
+
+.app.has-wallpaper .brand-name,
+.app.has-wallpaper .window-button,
+.app.has-wallpaper .nav-item,
+.app.has-wallpaper .nav-item.is-active,
+.app.has-wallpaper .nav-item.is-active span,
+.app.has-wallpaper .nav-item.is-active svg,
+.app.has-wallpaper .nav-item svg,
+.app.has-wallpaper .sidebar-version,
+.app.has-wallpaper .launch-bottom-button,
+.app.has-wallpaper .launch-bottom-button strong,
+.app.has-wallpaper .launch-bottom-button small,
+.app.has-wallpaper .launch-bottom-button > svg,
+.app.has-wallpaper .launch-hero h1,
+.app.has-wallpaper .launch-hero-kind,
+.app.has-wallpaper .launch-hero-version,
+.app.has-wallpaper .launch-status,
+.app.has-wallpaper .launch-hero-account-link {
+  color: var(--wall-ink);
+  text-shadow: none;
+}
+
+.app.has-wallpaper .brand-name,
+.app.has-wallpaper .nav-item,
+.app.has-wallpaper .launch-hero h1 {
+  font-weight: 650;
+}
+
+.app.has-wallpaper .window-button,
+.app.has-wallpaper .window-button svg,
+.app.has-wallpaper .launch-bottom-button > svg,
+.app.has-wallpaper .nav-item svg,
+.app.has-wallpaper .titlebar-brand .creeper-mark {
+  filter: none;
+}
+
+.app.has-wallpaper .nav-item svg {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .window-button:hover,
+.app.has-wallpaper .nav-item:hover,
+.app.has-wallpaper .launch-bottom-button:hover {
+  background: var(--wall-hover);
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .window-close:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+.app.has-wallpaper .nav-item.is-active {
+  background: transparent;
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .nav-item.is-active::before {
+  background: var(--green);
+  box-shadow: none;
+}
+
+.app.has-wallpaper .nav-item.is-active svg {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .sidebar-version,
+.app.has-wallpaper .launch-bottom-button small,
+.app.has-wallpaper .launch-hero-kind,
+.app.has-wallpaper .launch-hero-version {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .launch-hero-account-link:hover {
+  color: var(--wall-ink);
+}
+
+
+/* Light wallpaper: page and launch titles use the same dark ink as the chrome. */
+.app.has-wallpaper.is-wallpaper-light .launch-page.has-background .launch-hero h1,
+.app.has-wallpaper.is-wallpaper-light .launch-hero h1,
+.app.has-wallpaper.is-wallpaper-light .page-header h1 {
+  color: var(--wall-ink);
+  text-shadow: none;
+}
+
+
+/* Some older wallpaper rules force white titles with !important. */
+.app.has-wallpaper.is-wallpaper-light .launch-page.has-background .launch-hero h1,
+.app.has-wallpaper.is-wallpaper-light .launch-hero h1 {
+  color: var(--wall-ink) !important;
+  text-shadow: none !important;
+}
