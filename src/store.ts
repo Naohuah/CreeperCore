@@ -134,6 +134,7 @@ interface AppStore {
   repair: (versionId?: string) => Promise<void>;
   launch: (versionId?: string, quickPlayWorld?: string) => Promise<void>;
   stopGame: () => Promise<void>;
+  restartGame: () => Promise<void>;
   showOverlay: () => void;
   hideOverlay: () => void;
   dismissGameResult: () => void;
@@ -517,6 +518,31 @@ export const useAppStore = create<AppStore>((set, get) => ({
       get().toast("error", "终止失败", errorMessage(error));
       set((state) => ({ game: { ...state.game, stopping: false } }));
     }
+  },
+
+  restartGame: async () => {
+    const current = get().game;
+    const versionId = current.versionId ?? get().boot?.config.selectedVersion;
+    if (!versionId) {
+      get().toast("warning", "没有可重启的版本", "先选择一个游戏版本");
+      return;
+    }
+    if (current.launching) return;
+    if (!current.running) {
+      await get().launch(versionId);
+      return;
+    }
+    await get().stopGame();
+    // stop_game returns before the process-exit event updates the UI; wait for it.
+    for (let attempt = 0; attempt < 40 && get().game.running; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 150));
+    }
+    if (get().game.running) {
+      get().toast("warning", "游戏还没有退出", "请稍后再试或手动结束游戏");
+      return;
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 700));
+    await get().launch(versionId);
   },
 
   showOverlay: () => set((state) => ({ game: { ...state.game, overlayOpen: true } })),

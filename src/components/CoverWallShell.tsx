@@ -1177,7 +1177,7 @@ export function CoverWallShell() {
               {game.running && (
                 <div className="cover-wall-running-note">
                   <span>游戏正在运行</span>
-                  Mod、光影和资源包会写入磁盘，下次启动生效；整合包会创建独立实例。
+                  Mod、光影和资源包会写入磁盘，重启游戏后生效；整合包会创建独立实例。
                 </div>
               )}
 

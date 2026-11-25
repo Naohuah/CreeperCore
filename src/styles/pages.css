@@ -4882,17 +4882,9 @@
     var(--wallpaper-image);
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
-  background-size: cover, contain;
+  background-size: cover, cover;
   content: "";
   pointer-events: none;
-}
-
-.app.has-wallpaper[data-wallpaper-fit="cover"]::before {
-  display: none;
-}
-
-.app.has-wallpaper[data-wallpaper-fit="cover"]::after {
-  background-size: cover, cover;
 }
 
 .app.has-wallpaper > * {
@@ -4901,9 +4893,9 @@
 }
 
 
-/* The sharp, contained image must sit above the blurred fill. */
+/* One full-bleed layer only; the old contained-image layer caused black bars. */
 .app.has-wallpaper::before {
-  z-index: 0;
+  display: none;
 }
 
 .app.has-wallpaper::after {
@@ -5433,314 +5425,135 @@ body,
 }
 
 
-/* Global 3D skin companion, docked into the sidebar pet slot --------------- */
-.launch-pet {
-  position: fixed;
-  z-index: 40;
-  bottom: 14px;
-  left: 30px;
-  width: 124px;
-  height: 190px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  animation: none;
-  transform-origin: 50% 100%;
-  will-change: transform;
-  -webkit-tap-highlight-color: transparent;
+
+
+/* Full-bleed wallpaper: keep the art visible, but give window chrome and
+   navigation a readable dark-glass base on bright wallpapers. */
+.app.has-wallpaper {
+  background-size: cover !important;
+  background-position: center !important;
 }
 
-.launch-pet:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
-  border-radius: 10px;
+.app.has-wallpaper .titlebar {
+  background: linear-gradient(180deg, rgb(8 12 10 / 50%), rgb(8 12 10 / 18%) 72%, transparent);
 }
 
-.launch-pet-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-}
-
-.launch-pet-canvas canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  filter: drop-shadow(0 9px 8px rgb(0 0 0 / 20%));
-  transition: filter 180ms ease;
-}
-
-.launch-pet-fallback {
-  position: absolute;
-  inset: 18px 0 18px;
-  display: grid;
-  place-items: center;
-  color: var(--green-dark);
-  pointer-events: none;
-}
-
-.launch-pet-rest {
-  position: absolute;
-  top: 24px;
-  right: 12px;
-  color: rgb(255 255 255 / 86%);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 35%);
-}
-
-.launch-pet.is-hovering .launch-pet-canvas canvas {
-  filter: drop-shadow(0 9px 12px rgb(0 0 0 / 28%)) brightness(1.04);
-}
-
-.launch-pet-shadow {
-  position: absolute;
-  right: 18px;
-  bottom: 4px;
-  left: 18px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgb(0 0 0 / 18%);
-  filter: blur(4px);
-}
-
-.launch-pet.is-hopping .launch-pet-canvas {
-  animation: launch-pet-hop 620ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes launch-pet-hop {
-  0% {
-    transform: translateY(0) rotate(0);
-  }
-  35% {
-    transform: translateY(-7px) rotate(-2deg);
-  }
-  68% {
-    transform: translateY(-1px) rotate(1deg);
-  }
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-}
-
-/* The companion replaces the sidebar skin slot, so the version label moves
-   behind its tooltip instead of peeking out underneath it. */
-.app.has-pet .sidebar-version {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Minimal/Cover Wall have no sidebar; keep the companion in the corner. */
-.app.is-minimal .launch-pet,
-.app.is-tile-home .launch-pet {
-  right: 12px;
-  left: auto;
-}
-
-@media (max-width: 700px) {
-  .launch-pet {
-    width: 94px;
-    height: 176px;
-    left: 20px;
-    bottom: 10px;
-  }
-
-  .app.is-minimal .launch-pet,
-  .app.is-tile-home .launch-pet {
-    right: 8px;
-    left: auto;
-  }
-
-  .launch-pet-bubble {
-    max-width: 148px;
-    font-size: 9.5px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .launch-pet.is-hopping .launch-pet-canvas {
-    animation: none;
-  }
-
-  .launch-pet-bubble {
-    transition: none;
-  }
-}
-
-
-/* Minecraft pet props and interactions. */
-.launch-pet-platform {
-  position: absolute;
-  z-index: 0;
-  bottom: 0;
-  left: 50%;
-  width: 94px;
-  height: 22px;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 8%) 0 6px, transparent 6px 12px),
-    linear-gradient(#70bf4c 0 7px, #8a5a36 7px 100%);
-  box-shadow:
-    inset 0 2px rgb(160 225 118 / 55%),
-    0 3px 0 #4a3220,
-    0 6px 10px rgb(0 0 0 / 18%);
-  transform: translateX(-50%);
-}
-
-.launch-pet-shadow {
-  z-index: 1;
-  bottom: 19px;
-  opacity: 0.7;
-}
-
-.launch-pet-canvas {
-  z-index: 2;
-}
-
-.launch-pet-rest {
-  z-index: 4;
-}
-
-.launch-pet-manage {
-  position: fixed;
-  z-index: 41;
-  bottom: 166px;
-  left: 124px;
-  display: grid;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 50%;
-  background: rgb(18 26 20 / 78%);
-  color: rgb(255 255 255 / 82%);
-  cursor: pointer;
-  place-items: center;
-  backdrop-filter: blur(10px);
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.launch-pet-manage:hover {
-  background: var(--green);
+.app.has-wallpaper .brand-name {
   color: #fff;
-  transform: scale(1.06);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 55%), 0 3px 12px rgb(0 0 0 / 35%);
 }
 
-.launch-pet-manage:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+.app.has-wallpaper .titlebar-tools {
+  gap: 8px;
 }
 
-.app.is-minimal .launch-pet-manage,
-.app.is-tile-home .launch-pet-manage {
-  right: 58px;
-  left: auto;
-}
-
-.launch-pet-hearts {
-  position: absolute;
-  z-index: 6;
-  top: 31px;
-  left: 50%;
-  width: 34px;
-  height: 36px;
-  pointer-events: none;
-}
-
-.launch-pet-hearts i {
-  position: absolute;
-  bottom: 0;
-  left: 4px;
-  color: #ff6a83;
-  font-size: 14px;
-  font-style: normal;
-  opacity: 0;
-  text-shadow: 0 1px 4px rgb(95 30 40 / 35%);
-  animation: pet-heart 780ms ease-out forwards;
-}
-
-.launch-pet-hearts i:nth-child(2) {
-  left: 13px;
-  color: #ff94a5;
-  font-size: 11px;
-}
-
-.launch-pet-hearts i:nth-child(3) {
-  left: 23px;
-  color: #ffc1cc;
-  font-size: 9px;
-}
-
-.launch-pet.is-reacting .launch-pet-canvas {
-  animation: pet-petted 650ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes pet-heart {
-  0% {
-    opacity: 0;
-    transform: translateY(4px) scale(0.6);
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-26px) scale(1.15);
-  }
-}
-
-@keyframes pet-petted {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-  30% {
-    transform: translateY(-7px) scale(1.03);
-  }
-  62% {
-    transform: translateY(-2px) scale(0.99);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (max-width: 700px) {
-  .launch-pet-platform {
-    width: 78px;
-    height: 18px;
-  }
-
-  .launch-pet-manage {
-    bottom: 154px;
-    left: 106px;
-  }
-
-  .app.is-minimal .launch-pet-manage,
-  .app.is-tile-home .launch-pet-manage {
-    right: 48px;
-    left: auto;
-  }
-}
-
-
-.launch-pet-beta {
-  position: absolute;
-  z-index: 7;
-  right: 7px;
-  bottom: 3px;
-  padding: 1px 4px;
-  border: 1px solid rgb(255 255 255 / 22%);
-  border-radius: 3px;
-  background: rgb(18 26 20 / 78%);
+.app.has-wallpaper .titlebar-running {
+  border: 1px solid rgb(255 255 255 / 16%);
+  background: rgb(8 12 10 / 48%);
   color: rgb(255 255 255 / 82%);
-  font-family: var(--font-mono);
-  font-size: 6.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.3;
-  pointer-events: none;
+  backdrop-filter: blur(10px);
+}
+
+.app.has-wallpaper .window-controls {
+  height: 26px;
+  margin: 6px 8px 6px 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 7px;
+  background: rgb(8 12 10 / 58%);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+}
+
+.app.has-wallpaper .window-button {
+  width: 34px;
+  color: rgb(255 255 255 / 84%);
+}
+
+.app.has-wallpaper .window-button:hover {
+  background: rgb(255 255 255 / 15%);
+  color: #fff;
+}
+
+.app.has-wallpaper .window-close:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+.app.has-wallpaper .sidebar {
+  border-right: 1px solid rgb(255 255 255 / 10%);
+  background: linear-gradient(180deg, rgb(8 13 10 / 54%), rgb(8 13 10 / 30%));
+  box-shadow: 8px 0 28px rgb(0 0 0 / 10%);
+  backdrop-filter: blur(16px) saturate(1.05);
+}
+
+.app.has-wallpaper .launch-hero h1,
+.app.has-wallpaper .launch-hero-kind,
+.app.has-wallpaper .launch-hero-version,
+.app.has-wallpaper .launch-status,
+.app.has-wallpaper .launch-side-label,
+.app.has-wallpaper .launch-side-facts {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 55%), 0 5px 18px rgb(0 0 0 / 35%);
+}
+
+.app.has-wallpaper .launch-bottom-button {
+  border-color: rgb(255 255 255 / 20%);
+  background: rgb(12 18 14 / 58%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+  backdrop-filter: blur(12px);
+}
+
+.app.has-wallpaper .launch-bottom-button:hover {
+  border-color: rgb(255 255 255 / 34%);
+  background: rgb(12 18 14 / 74%);
+}
+
+.app.has-wallpaper .launch-bottom-button strong,
+.app.has-wallpaper .launch-bottom-button small {
+  color: #fff;
+}
+
+.app.has-wallpaper .launch-bottom-button small {
+  color: rgb(255 255 255 / 62%);
+}
+
+/* Restart action in the titlebar, available while Minecraft is running. */
+.titlebar-restart {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  cursor: pointer;
+  place-items: center;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.titlebar-restart:hover:not(:disabled) {
+  border-color: var(--green-line);
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.titlebar-restart:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.app.has-wallpaper .titlebar-restart {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 12 10 / 48%);
+  color: rgb(255 255 255 / 82%);
+  backdrop-filter: blur(10px);
+}
+
+.app.has-wallpaper .titlebar-restart:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
 }

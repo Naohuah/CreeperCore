@@ -1,18 +1,13 @@
 export type AccentKey = "green" | "blue" | "pink" | "orange" | "purple";
 export type LauncherTheme = "clean" | "minimal" | "tiles";
 export type TileWallpaperMode = "default" | "custom";
-export type WallpaperFit = "cover" | "contain";
 
 export interface Appearance {
   /** clean = sidebar layout; minimal = icon rail only; tiles = Cover Wall. */
   theme: LauncherTheme;
   background: string | null;
-  /** cover crops to fill the shell; contain preserves the whole image. */
-  backgroundFit: WallpaperFit;
   accent: AccentKey;
   dim: number;
-  /** Show the current skin as a walking/resting launch-page pet. */
-  launchPet: boolean;
   /** Cover Wall wallpapers: project-shipped defaults, or one custom image. */
   tileWallpaperMode: TileWallpaperMode;
   tileWallpaperRandom: boolean;
@@ -40,10 +35,8 @@ const STORAGE_KEY = "creeper-core-appearance";
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: "clean",
   background: null,
-  backgroundFit: "cover",
   accent: "green",
   dim: 0.48,
-  launchPet: false,
   tileWallpaperMode: "default",
   tileWallpaperRandom: false,
   tileWallpaperCustom: null,
@@ -58,26 +51,6 @@ export function readAppearance(): Appearance {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_APPEARANCE;
     const value = JSON.parse(raw) as Partial<Appearance>;
-    const fitMigrationKey = "creeper-core-wallpaper-fit-v3";
-    if (!window.localStorage.getItem(fitMigrationKey)) {
-      value.backgroundFit = "cover";
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...value, backgroundFit: "cover" }),
-      );
-      window.localStorage.setItem(fitMigrationKey, "1");
-    }
-    // Skin pet is a BETA feature and must start disabled, including for
-    // profiles created while it was still forced on.
-    const petDefaultKey = "creeper-core-pet-default-off-v1";
-    if (!window.localStorage.getItem(petDefaultKey)) {
-      value.launchPet = false;
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...value, launchPet: false }),
-      );
-      window.localStorage.setItem(petDefaultKey, "1");
-    }
     const accent = ACCENTS.some((preset) => preset.key === value.accent)
       ? (value.accent as AccentKey)
       : "green";
@@ -92,13 +65,11 @@ export function readAppearance(): Appearance {
         typeof value.background === "string" && value.background.startsWith("data:image/")
           ? value.background
           : null,
-      backgroundFit: value.backgroundFit === "contain" ? "contain" : "cover",
       accent,
       dim:
         typeof value.dim === "number" && Number.isFinite(value.dim)
           ? Math.max(0, Math.min(0.8, value.dim))
           : DEFAULT_APPEARANCE.dim,
-      launchPet: value.launchPet === true,
       // Older builds stored the project default as "official".
       tileWallpaperMode: value.tileWallpaperMode === "custom" ? "custom" : "default",
       tileWallpaperRandom: value.tileWallpaperRandom === true,

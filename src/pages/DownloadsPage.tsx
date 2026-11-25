@@ -184,7 +184,7 @@ export function DownloadsPage() {
       {game.running && (
         <div className="download-running-note">
           <span>游戏正在运行</span>
-          新安装的 Mod、光影和资源包会写入磁盘，但需要下次启动 Minecraft 才会生效。
+          新安装的 Mod、光影和资源包会写入磁盘；游戏正在运行时，点标题栏重启后生效。
           整合包会创建独立实例，不影响当前进程。
         </div>
       )}

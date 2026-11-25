@@ -130,7 +130,7 @@ export function ModsPage() {
       );
       setUpdates((items) => items.filter((item) => item.fileName !== update.fileName));
       await loadMods();
-      toast("success", "模组已更新", `${update.name} ${update.latestVersion} · 下次启动生效`);
+      toast("success", "模组已更新", `${update.name} ${update.latestVersion} · 重启游戏后生效`);
     } catch (error) {
       toast("error", "更新模组失败", errorMessage(error));
     } finally {
@@ -330,7 +330,7 @@ export function ModsPage() {
               <RefreshCw size={16} />
               <div className="mod-update-copy">
                 <strong>{updates.length} 个模组可以更新</strong>
-                <span>更新会替换旧文件，进入游戏前生效；正在运行的游戏不受影响。</span>
+                <span>更新会替换旧文件；如果游戏正在运行，请点标题栏的重启按钮。</span>
                 <div className="mod-update-list">
                   {updates.map((update) => (
                     <div className="mod-update-row" key={update.fileName}>
@@ -575,7 +575,7 @@ export function ModsPage() {
 
           <p className="page-note">
             <ShieldCheck size={13} />
-            依赖检查基于本地模组元数据；文件修改会在下次启动游戏时生效。
+            依赖检查基于本地模组元数据；文件修改在重启游戏后生效。
           </p>
         </>
       )}

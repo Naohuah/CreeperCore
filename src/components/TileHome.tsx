@@ -704,7 +704,7 @@ export function TileHome() {
           <div className="wall-feature-copy">
             <span className="wall-feature-icon"><RefreshCw size={18} /></span>
             <strong>更新与设置</strong>
-            <em className="is-text">v0.1.4</em>
+            <em className="is-text">v0.1.5</em>
             <span>当前版本 · 外观 / Java / 内存</span>
           </div>
         </button>

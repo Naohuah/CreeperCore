@@ -389,22 +389,6 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="settings-label">
-            皮肤桌宠 <span className="theme-beta">BETA</span>
-          </span>
-          <div className="settings-control settings-control-inline">
-            <div>
-              <strong>显示皮肤角色</strong>
-              <span className="field-hint">点击宠物摸摸；右上角调色板管理皮肤、披风和皮肤库。</span>
-            </div>
-            <Toggle
-              checked={appearance.launchPet}
-              onChange={(value) => setAppearance({ launchPet: value })}
-              label="皮肤桌宠"
-            />
-          </div>
-        </div>
-        <div className="settings-row">
           <span className="settings-label">启动页背景</span>
           <div className="settings-control">
             <div className="appearance-background">
@@ -441,29 +425,6 @@ export function SettingsPage() {
                 )}
               </div>
             </div>
-            {appearance.background && (
-              <div className="appearance-fit-row">
-                <div className="segmented segmented-sm appearance-fit-options">
-                  <button
-                    type="button"
-                    className={cx(appearance.backgroundFit === "cover" && "is-active")}
-                    onClick={() => setAppearance({ backgroundFit: "cover" })}
-                  >
-                    填充裁切
-                  </button>
-                  <button
-                    type="button"
-                    className={cx(appearance.backgroundFit === "contain" && "is-active")}
-                    onClick={() => setAppearance({ backgroundFit: "contain" })}
-                  >
-                    完整显示
-                  </button>
-                </div>
-                <span className="field-hint">
-                  填充裁切会铺满窗口；完整显示会保留整张图片，不裁切。
-                </span>
-              </div>
-            )}
             <span className="field-hint">
               会压缩后保存在本机，用于启动页和极简模式；图片不会上传。
             </span>

@@ -1,4 +1,5 @@
 import { useAppStore } from "../store";
+import { RotateCcw } from "lucide-react";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../lib/bridge";
 import { CreeperMark } from "./CreeperMark";
 
@@ -6,6 +7,8 @@ export function Titlebar() {
   const running = useAppStore((s) => s.game.running);
   const installRunning = useAppStore((s) => s.install?.running ?? false);
   const askConfirm = useAppStore((s) => s.askConfirm);
+  const restartGame = useAppStore((s) => s.restartGame);
+  const stopping = useAppStore((s) => s.game.stopping);
   const minimal = useAppStore((s) => s.appearance.theme === "minimal");
 
   const handleClose = async () => {
@@ -28,7 +31,21 @@ export function Titlebar() {
         <span className="brand-name">苦力怕启动器</span>
       </div>
       <div className="titlebar-tools">
-        {running && <span className="titlebar-running">游戏运行中</span>}
+        {running && (
+          <>
+            <span className="titlebar-running">游戏运行中</span>
+            <button
+              type="button"
+              className="titlebar-restart"
+              title="重启游戏（模组、光影和资源包变更后生效）"
+              aria-label="重启游戏"
+              disabled={stopping}
+              onClick={() => void restartGame()}
+            >
+              <RotateCcw size={12} />
+            </button>
+          </>
+        )}
         <div className="window-controls">
           <button
             type="button"

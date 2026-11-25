@@ -346,7 +346,7 @@ export function TileModsPage() {
 
           <p className="mod-wall-note">
             <ShieldCheck size={12} />
-            依赖检查基于本地元数据；文件修改会在下次启动游戏时生效。
+            依赖检查基于本地元数据；文件修改在重启游戏后生效。
           </p>
         </div>
       )}
