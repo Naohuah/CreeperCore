@@ -123,7 +123,8 @@ export default function App() {
           pixels[index + 2] * 0.0722;
         count += 1;
       }
-      setWallpaperTone(count > 0 && total / count / 255 > 0.6 ? "light" : "dark");
+      const effective = (total / count / 255) * (1 - appearance.dim);
+      setWallpaperTone(effective > 0.58 ? "light" : "dark");
     };
     image.onerror = () => {
       if (active) setWallpaperTone("dark");
@@ -132,7 +133,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [appearance.background, appearance.theme]);
+  }, [appearance.background, appearance.theme, appearance.dim]);
 
   useEffect(() => {
     document.title = `${PAGE_TITLE[route]} · 苦力怕启动器`;
@@ -211,6 +212,7 @@ export default function App() {
         isTileHome && "is-tile-home",
         isMinimal && "is-minimal",
         wallpaper && wallpaperTone === "light" && "is-wallpaper-light",
+        wallpaper && wallpaperTone === "dark" && "is-wallpaper-dark",
       )}
       style={appStyle}
     >
