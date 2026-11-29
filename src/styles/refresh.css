@@ -1267,3 +1267,64 @@ html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
     min-height: 300px;
   }
 }
+
+
+/* Resource browsers and version lists use resource cards, not spreadsheets. */
+.app:not(.has-wallpaper) .modrinth-toolbar {
+  padding: 0 0 10px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.has-wallpaper) .modrinth-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.has-wallpaper) .modrinth-row {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 5px 18px rgb(31 46 34 / 4%);
+}
+
+.app:not(.has-wallpaper) .modrinth-row:last-of-type {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.app:not(.has-wallpaper) .modrinth-row:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  box-shadow: 0 9px 26px rgb(31 46 34 / 7%);
+}
+
+.app:not(.has-wallpaper) .downloads-page .data-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.has-wallpaper) .downloads-page .remote-table {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 5px 18px rgb(31 46 34 / 4%);
+}
+
+.app:not(.has-wallpaper) .downloads-page .remote-table:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 9px 26px rgb(31 46 34 / 7%);
+}
