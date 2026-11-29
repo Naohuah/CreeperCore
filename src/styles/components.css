@@ -1850,9 +1850,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .skin-hide-cape {
   align-self: flex-start;
-}
-
-@media (max-width: 720px) {
+}@media (max-width: 720px){
   .skin-dialog-layout {
     grid-template-columns: 1fr;
   }
@@ -2246,9 +2244,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .instance-empty.is-error {
   color: var(--red);
-}
-
-@media (max-width: 760px) {
+}@media (max-width: 760px){
   .instance-layout {
     grid-template-columns: 1fr;
   }
@@ -2331,10 +2327,4 @@ input[type="range"]::-webkit-slider-thumb {
   display: flex;
   gap: 6px;
   margin-top: 4px;
-}
-
-
-/* No animated splash: the app chrome appears on the first frame. */
-.boot-blank {
-  background: var(--bg);
 }
