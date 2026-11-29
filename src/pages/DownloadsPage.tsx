@@ -13,7 +13,7 @@ import {
 import { useAppStore } from "../store";
 import { api } from "../lib/bridge";
 import { cx, errorMessage, formatDate, typeLabel } from "../lib/format";
-import { StatusPill } from "../components/Ui";
+import { PageHeader, StatusPill } from "../components/Ui";
 import { ContentBrowser } from "../components/ContentBrowser";
 import { ModrinthBrowser } from "../components/ModrinthBrowser";
 import { ModpackBrowser } from "../components/ModpackBrowser";
@@ -32,9 +32,6 @@ export function DownloadsPage() {
   const navigate = useAppStore((s) => s.navigate);
   const toast = useAppStore((s) => s.toast);
   const selectedInstalled = useAppStore((s) => s.boot?.config.selectedVersion);
-  const communitySource = useAppStore(
-    (s) => s.boot?.config.communitySource ?? "official",
-  );
   const [manifest, setManifest] = useState<VersionManifest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -102,76 +99,60 @@ export function DownloadsPage() {
     await startInstall(remote.id, loaderMode);
   };
 
+
+  const sectionDescription =
+    section === "game"
+      ? "安装和管理 Minecraft 游戏版本。"
+      : section === "mods"
+        ? "浏览并安装 Modrinth 模组。"
+        : section === "packs"
+          ? "安装整合包，创建独立实例。"
+          : section === "resourcepack"
+            ? "安装资源包，重启游戏后生效。"
+            : section === "shader"
+              ? "安装光影包，重启游戏后生效。"
+              : "安装数据包，放入存档或实例。";
+
   return (
     <div className="page downloads-page">
-      <div className="download-topbar">
-        <div className="segmented download-tabs">
-          <button
-            type="button"
-            className={cx(section === "game" && "is-active")}
-            onClick={() => setSection("game")}
-          >
-            游戏
-          </button>
-          <button
-            type="button"
-            className={cx(section === "mods" && "is-active")}
-            onClick={() => setSection("mods")}
-          >
-            Mod
-          </button>
-          <button
-            type="button"
-            className={cx(section === "packs" && "is-active")}
-            onClick={() => setSection("packs")}
-          >
-            整合包
-          </button>
-          <button
-            type="button"
-            className={cx(section === "resourcepack" && "is-active")}
-            onClick={() => setSection("resourcepack")}
-          >
-            资源包
-          </button>
-          <button
-            type="button"
-            className={cx(section === "shader" && "is-active")}
-            onClick={() => setSection("shader")}
-          >
-            光影
-          </button>
-          <button
-            type="button"
-            className={cx(section === "datapack" && "is-active")}
-            onClick={() => setSection("datapack")}
-          >
-            数据包
-          </button>
-        </div>
-        <div className="download-source">
-          <span className="source-chip">
-            {section === "game"
-              ? boot?.config.downloadSource === "bmclapi"
-                ? "BMCLAPI"
-                : "MOJANG"
-              : communitySource === "mcim"
-                ? "MCIM"
-                : "MODRINTH"}
-          </span>
-          {section === "game" && (
+      <PageHeader
+        title="下载"
+        description={sectionDescription}
+        actions={
+          section === "game" ? (
             <button
               type="button"
-              className="btn btn-ghost btn-sm icon-only"
-              title="刷新版本清单"
-              aria-label="刷新版本清单"
+              className="btn btn-secondary"
               onClick={() => void loadManifest()}
               disabled={loading}
             >
-              <RefreshCw size={14} className={loading ? "spin" : undefined} />
+              <RefreshCw size={15} className={loading ? "spin" : undefined} />
+              刷新清单
             </button>
-          )}
-        </div>
+          ) : undefined
+        }
+      />
+
+      <div className="download-sectionbar">
+        <nav className="download-tabs" aria-label="下载内容分类">
+          {([
+            ["game", "游戏"],
+            ["mods", "Mod"],
+            ["packs", "整合包"],
+            ["resourcepack", "资源包"],
+            ["shader", "光影"],
+            ["datapack", "数据包"],
+          ] as const).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              className={cx(section === value && "is-active")}
+              onClick={() => setSection(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </div>
 
       {game.running && (
@@ -243,7 +224,7 @@ export function DownloadsPage() {
         />
       ) : (
         <>
-      <div className="panel download-filter">
+      <div className="download-filter">
         <div className="segmented segmented-sm">
           <button
             type="button"

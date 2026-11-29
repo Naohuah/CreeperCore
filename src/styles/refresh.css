@@ -831,7 +831,7 @@ html[data-density="compact"] .nav-item {
   border-radius: 9px;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 600px) {
   .page-header {
     align-items: flex-start;
     flex-direction: column;
@@ -931,4 +931,101 @@ html[data-sidebar="right"]:not([data-sidebar-collapsed="true"]) .app:not(.is-min
 
 html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
   transform: none !important;
+}
+
+
+/* Downloads: one page header, one content nav, one toolbar. */
+.downloads-page .page-header {
+  margin-bottom: 8px;
+}
+
+.download-sectionbar {
+  display: flex;
+  align-items: center;
+  margin: 0 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+}
+
+.download-tabs {
+  display: flex;
+  width: 100%;
+  height: 38px;
+  justify-content: flex-start;
+  padding: 0;
+  gap: 26px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.download-tabs button {
+  position: relative;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.download-tabs button:hover {
+  color: var(--text);
+}
+
+.download-tabs button.is-active {
+  color: var(--accent);
+  background: transparent;
+}
+
+.download-tabs button.is-active::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+  content: "";
+}
+
+.download-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.download-filter .search-box {
+  flex: 1;
+  width: auto;
+  min-width: 150px;
+  max-width: 340px;
+}
+
+.downloads-page .data-panel {
+  margin-top: 0;
+}
+
+.download-source {
+  display: none;
+}
+
+
+@media (min-width: 601px) {
+  .app:not(.is-minimal) .downloads-page .page-header {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .app:not(.is-minimal) .downloads-page .page-actions {
+    width: auto;
+    flex: 0 0 auto;
+  }
 }
