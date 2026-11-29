@@ -189,6 +189,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       ...current,
       ...patch,
       layout: { ...current.layout, ...patch.layout },
+      home: { ...current.home, ...patch.home },
     };
     saveAppearance(appearance);
     set({ appearance });

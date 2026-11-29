@@ -1029,3 +1029,140 @@ html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
     flex: 0 0 auto;
   }
 }
+
+
+/* Freeform home canvas -------------------------------------------------- */
+
+.freeform-launch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(100vh - 40px);
+  min-height: 500px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.freeform-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.freeform-widget {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  min-width: 0;
+  user-select: none;
+}
+
+.freeform-identity {
+  gap: 0;
+  text-align: center;
+}
+
+.freeform-launch-main {
+  gap: 7px;
+}
+
+.freeform-status {
+  align-items: center;
+}
+
+.freeform-instance {
+  align-items: stretch;
+}
+
+.freeform-instance .launch-instance {
+  width: 100%;
+  margin-top: 0;
+}
+
+.freeform-toolbar {
+  position: absolute;
+  z-index: 8;
+  top: 12px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+.freeform-canvas.is-editing .freeform-widget {
+  min-height: 44px;
+  padding: 8px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 58%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  cursor: grab;
+  touch-action: none;
+}
+
+.freeform-canvas.is-editing .freeform-widget:active {
+  cursor: grabbing;
+}
+
+.freeform-grip {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  place-items: center;
+}
+
+.freeform-widget .launch-hero-avatar {
+  width: 78px;
+  height: 78px;
+  margin-bottom: 8px;
+}
+
+.freeform-widget .launch-hero h1,
+.freeform-widget h1 {
+  font-size: 22px;
+}
+
+.freeform-widget .launch-hero-button {
+  width: 186px;
+  height: 42px;
+  margin-top: 0;
+}
+
+.freeform-widget .launch-instance {
+  width: 100%;
+}
+
+.custom-home-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.custom-home-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.custom-home-row strong {
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .freeform-toolbar {
+    top: 8px;
+    right: 10px;
+  }
+}

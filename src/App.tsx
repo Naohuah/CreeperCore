@@ -11,7 +11,7 @@ import { InstallDock } from "./components/InstallDock";
 import { GamePill, LaunchOverlay } from "./components/LaunchOverlay";
 import { BootError } from "./components/BootError";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { LaunchPage } from "./pages/LaunchPage";
+import { FreeformLaunch } from "./pages/FreeformLaunch";
 import { VersionsPage } from "./pages/VersionsPage";
 import { DownloadsPage } from "./pages/DownloadsPage";
 import { ModsPage } from "./pages/ModsPage";
@@ -20,7 +20,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import type { PageId } from "./lib/types";
 
 const PAGE_COMPONENT: Record<PageId, () => JSX.Element | null> = {
-  launch: LaunchPage,
+  launch: FreeformLaunch,
   versions: VersionsPage,
   downloads: DownloadsPage,
   mods: ModsPage,

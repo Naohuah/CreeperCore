@@ -47,6 +47,7 @@ export function SettingsPage() {
   const toast = useAppStore((s) => s.toast);
   const appearance = useAppStore((s) => s.appearance);
   const setAppearance = useAppStore((s) => s.setAppearance);
+  const navigate = useAppStore((s) => s.navigate);
   const backgroundRef = useRef<HTMLInputElement>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
@@ -330,105 +331,23 @@ export function SettingsPage() {
           <h2>外观与布局</h2>
         </div>
         <div className="settings-row">
-          <span className="settings-label">自定义布局</span>
+          <span className="settings-label">自定义首页</span>
           <div className="settings-control">
-            <div className="layout-grid">
-              <label className="layout-field">
-                <span>侧栏位置</span>
-                <div className="segmented segmented-sm">
-                  {(["left", "right"] as const).map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={cx(appearance.layout.sidebar === value && "is-active")}
-                      onClick={() => setAppearance({ layout: { sidebar: value } })}
-                    >
-                      {value === "left" ? "左侧" : "右侧"}
-                    </button>
-                  ))}
-                </div>
-              </label>
-              <label className="layout-field">
-                <span>侧栏宽度</span>
-                <div className="segmented segmented-sm">
-                  {(["compact", "standard", "wide"] as const).map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={cx(appearance.layout.sidebarWidth === value && "is-active")}
-                      onClick={() => setAppearance({ layout: { sidebarWidth: value } })}
-                    >
-                      {value === "compact" ? "窄" : value === "standard" ? "标准" : "宽"}
-                    </button>
-                  ))}
-                </div>
-              </label>
-              <label className="layout-field">
-                <span>内容密度</span>
-                <div className="segmented segmented-sm">
-                  {(["comfortable", "compact"] as const).map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={cx(appearance.layout.density === value && "is-active")}
-                      onClick={() => setAppearance({ layout: { density: value } })}
-                    >
-                      {value === "comfortable" ? "舒适" : "紧凑"}
-                    </button>
-                  ))}
-                </div>
-              </label>
-              <label className="layout-field">
-                <span>内容宽度</span>
-                <div className="segmented segmented-sm">
-                  {(["contained", "full"] as const).map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={cx(appearance.layout.contentWidth === value && "is-active")}
-                      onClick={() => setAppearance({ layout: { contentWidth: value } })}
-                    >
-                      {value === "contained" ? "居中" : "铺满"}
-                    </button>
-                  ))}
-                </div>
-              </label>
-              <label className="layout-field">
-                <span>启动页</span>
-                <div className="segmented segmented-sm">
-                  {(["centered", "split"] as const).map((value) => (
-                    <button
-                      type="button"
-                      key={value}
-                      className={cx(appearance.layout.launch === value && "is-active")}
-                      onClick={() => setAppearance({ layout: { launch: value } })}
-                    >
-                      {value === "centered" ? "居中" : "信息分栏"}
-                    </button>
-                  ))}
-                </div>
-              </label>
-              <label className="layout-field">
-                <span>侧栏状态</span>
-                <div className="segmented segmented-sm">
-                  {[false, true].map((value) => (
-                    <button
-                      type="button"
-                      key={String(value)}
-                      className={cx(appearance.layout.sidebarCollapsed === value && "is-active")}
-                      onClick={() =>
-                        setAppearance({ layout: { sidebarCollapsed: value } })
-                      }
-                    >
-                      {value ? "收起" : "展开"}
-                    </button>
-                  ))}
-                </div>
-              </label>
+            <div className="custom-home-row">
+              <div>
+                <strong>组件自由摆放</strong>
+                <span className="field-hint">
+                  在启动页点“编辑首页布局”，把账户、启动按钮、状态和实例栏拖到任意位置。
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate("launch")}
+              >
+                去启动页编辑
+              </button>
             </div>
-            <span className="field-hint">
-              同一套基础主题，按你的习惯调整导航、密度和信息布局，设置会立即生效。
-            </span>
           </div>
         </div>
         <div className="settings-row">
