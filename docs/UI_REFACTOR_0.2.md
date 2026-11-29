@@ -86,7 +86,7 @@
 - 设置页使用新页头、分区导航、设置卡与保存栏
 - 皮肤页使用新壳层和双工作面
 
-### Phase 7 — Resource browsers
+### Phase 7 — Resource browsers（已完成）
 
 - token 驱动的设置页
 - 删除最后一层旧页面 CSS

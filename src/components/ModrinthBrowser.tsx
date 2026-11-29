@@ -124,7 +124,7 @@ export function ModrinthBrowser({
 
   if (modded.length === 0) {
     return (
-      <section className="panel">
+      <section className="cc-resource-empty">
         <EmptyState
           art={<AlertTriangle size={30} />}
           title="还没有模组加载器版本"
@@ -140,8 +140,8 @@ export function ModrinthBrowser({
   }
 
   return (
-    <div className="modrinth-browser">
-      <div className="panel download-filter modrinth-toolbar">
+    <div className="cc-resource-browser">
+      <div className="cc-resource-toolbar modrinth-toolbar">
         <div className="modrinth-target">
           <span className="field-label">版本</span>
           <div className="select-wrap">
@@ -158,7 +158,7 @@ export function ModrinthBrowser({
             </select>
           </div>
         </div>
-        <label className="search-box modrinth-search">
+        <label className="cc-search modrinth-search">
           <Search size={15} />
           <input
             value={query}
@@ -191,7 +191,7 @@ export function ModrinthBrowser({
         </div>
       ) : null}
 
-      <section className="panel modrinth-list">
+      <section className="cc-resource-list modrinth-list">
         {error ? (
           <div className="table-empty">Modrinth 搜索失败，请检查网络后重试。</div>
         ) : loading && hits.length === 0 ? (
@@ -220,7 +220,7 @@ export function ModrinthBrowser({
           <>
             {hits.map((hit) => (
               <div
-                className="modrinth-row is-clickable"
+                className="cc-resource-card modrinth-row is-clickable"
                 key={hit.projectId}
                 role="button"
                 tabIndex={0}

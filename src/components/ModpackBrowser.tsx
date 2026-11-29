@@ -148,7 +148,7 @@ export function ModpackBrowser({ versions, currentId, onNeedGameVersions }: Modp
 
   if (fabricVersions.length === 0) {
     return (
-      <section className="panel">
+      <section className="cc-resource-empty">
         <EmptyState
           art={<AlertTriangle size={30} />}
           title="还没有 Fabric 版本"
@@ -165,7 +165,7 @@ export function ModpackBrowser({ versions, currentId, onNeedGameVersions }: Modp
 
   return (
     <div className="modrinth-browser modpack-browser">
-      <div className="panel download-filter modrinth-toolbar">
+      <div className="cc-resource-toolbar modrinth-toolbar">
         <div className="modrinth-target">
           <span className="field-label">版本</span>
           <div className="select-wrap">
@@ -182,7 +182,7 @@ export function ModpackBrowser({ versions, currentId, onNeedGameVersions }: Modp
             </select>
           </div>
         </div>
-        <label className="search-box modrinth-search">
+        <label className="cc-search modrinth-search">
           <Search size={15} />
           <input
             value={query}
@@ -219,7 +219,7 @@ export function ModpackBrowser({ versions, currentId, onNeedGameVersions }: Modp
         </div>
       ) : null}
 
-      <section className="panel modrinth-list">
+      <section className="cc-resource-list modrinth-list">
         {error ? (
           <div className="table-empty">Modrinth 搜索失败，请检查网络后重试。</div>
         ) : loading && hits.length === 0 ? (
@@ -247,7 +247,7 @@ export function ModpackBrowser({ versions, currentId, onNeedGameVersions }: Modp
         ) : (
           <>
             {hits.map((hit) => (
-              <div className="modrinth-row" key={hit.projectId}>
+              <div className="cc-resource-card modrinth-row" key={hit.projectId}>
                 {(hit.galleryUrl || hit.iconUrl) && (
                   <img
                     className={`modrinth-gallery-image${hit.galleryUrl ? "" : " is-icon"}`}

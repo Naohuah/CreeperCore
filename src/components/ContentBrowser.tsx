@@ -211,7 +211,7 @@ export function ContentBrowser({
 
   if (versions.length === 0) {
     return (
-      <section className="panel">
+      <section className="cc-resource-empty">
         <EmptyState
           art={<AlertTriangle size={30} />}
           title="还没有游戏版本"
@@ -228,7 +228,7 @@ export function ContentBrowser({
 
   return (
     <div className="modrinth-browser content-browser">
-      <div className="panel download-filter modrinth-toolbar">
+      <div className="cc-resource-toolbar modrinth-toolbar">
         <div className="modrinth-target">
           <span className="field-label">版本</span>
           <div className="select-wrap">
@@ -245,7 +245,7 @@ export function ContentBrowser({
             </select>
           </div>
         </div>
-        <label className="search-box modrinth-search">
+        <label className="cc-search modrinth-search">
           <Search size={15} />
           <input
             value={query}
@@ -312,7 +312,7 @@ export function ContentBrowser({
         </div>
       )}
 
-      <section className="panel modrinth-list">
+      <section className="cc-resource-list modrinth-list">
         {error ? (
           <div className="table-empty">Modrinth 搜索失败，请检查网络后重试。</div>
         ) : loading && hits.length === 0 ? (
@@ -340,7 +340,7 @@ export function ContentBrowser({
         ) : (
           <>
             {hits.map((hit) => (
-              <div className="modrinth-row" key={hit.projectId}>
+              <div className="cc-resource-card modrinth-row" key={hit.projectId}>
                 {(hit.galleryUrl || hit.iconUrl) && (
                   <img
                     className={`modrinth-gallery-image${hit.galleryUrl ? "" : " is-icon"}`}
