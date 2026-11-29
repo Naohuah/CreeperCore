@@ -6,6 +6,7 @@ import "./styles/components.css";
 import "./styles/pages.css";
 import "./styles/overlays.css";
 import "./styles/refresh.css";
+import "./styles/ui.css";
 
 createRoot(document.getElementById("root")!).render(
   <ErrorBoundary fullWindow>

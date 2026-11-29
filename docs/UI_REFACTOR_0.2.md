@@ -51,6 +51,13 @@
 - 建立 primitive：PageShell、PageHeader、Toolbar、Card、Button、Tabs、EmptyState、Dialog
 - 当前 CSS：12,224 → 9,488 行
 
+### Phase 1.5 — Downloads（已完成）
+
+- 新增 `cc-*` token / primitive 层
+- 下载页改用 CCPageHeader / CCTabs / CCSegmented / CCButton / CCBadge
+- 版本列表改为资源卡片
+- 旧页面样式尚未删除
+
 ### Phase 2 — Shell
 
 - Titlebar / Sidebar / Main

@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Download,
+  Layers3,
   Loader2,
   Play,
   RefreshCw,
@@ -13,7 +14,7 @@ import {
 import { useAppStore } from "../store";
 import { api } from "../lib/bridge";
 import { cx, errorMessage, formatDate, typeLabel } from "../lib/format";
-import { PageHeader, StatusPill } from "../components/Ui";
+import { CCBadge, CCButton, CCPageHeader, CCSegmented, CCTabs } from "../ui/primitives";
 import { ContentBrowser } from "../components/ContentBrowser";
 import { ModrinthBrowser } from "../components/ModrinthBrowser";
 import { ModpackBrowser } from "../components/ModpackBrowser";
@@ -114,46 +115,37 @@ export function DownloadsPage() {
               : "安装数据包，放入存档或实例。";
 
   return (
-    <div className="page downloads-page">
-      <PageHeader
+    <div className="cc-page cc-downloads">
+      <CCPageHeader
+        eyebrow="RESOURCE CENTER"
         title="下载"
         description={sectionDescription}
         actions={
           section === "game" ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <CCButton
+              variant="secondary"
+              icon={<RefreshCw size={14} className={loading ? "spin" : undefined} />}
               onClick={() => void loadManifest()}
               disabled={loading}
             >
-              <RefreshCw size={15} className={loading ? "spin" : undefined} />
               刷新清单
-            </button>
+            </CCButton>
           ) : undefined
         }
       />
 
-      <div className="download-sectionbar">
-        <nav className="download-tabs" aria-label="下载内容分类">
-          {([
-            ["game", "游戏"],
-            ["mods", "Mod"],
-            ["packs", "整合包"],
-            ["resourcepack", "资源包"],
-            ["shader", "光影"],
-            ["datapack", "数据包"],
-          ] as const).map(([value, label]) => (
-            <button
-              type="button"
-              key={value}
-              className={cx(section === value && "is-active")}
-              onClick={() => setSection(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      <CCTabs
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: "game", label: "游戏" },
+          { value: "mods", label: "Mod" },
+          { value: "packs", label: "整合包" },
+          { value: "resourcepack", label: "资源包" },
+          { value: "shader", label: "光影" },
+          { value: "datapack", label: "数据包" },
+        ]}
+      />
 
       {game.running && (
         <div className="download-running-note">
@@ -224,38 +216,19 @@ export function DownloadsPage() {
         />
       ) : (
         <>
-      <div className="download-filter">
-        <div className="segmented segmented-sm">
-          <button
-            type="button"
-            className={cx(loaderMode === "vanilla" && "is-active")}
-            onClick={() => setLoaderMode("vanilla")}
-          >
-            原版
-          </button>
-          <button
-            type="button"
-            className={cx(loaderMode === "fabric" && "is-active")}
-            onClick={() => setLoaderMode("fabric")}
-          >
-            Fabric
-          </button>
-          <button
-            type="button"
-            className={cx(loaderMode === "forge" && "is-active")}
-            onClick={() => setLoaderMode("forge")}
-          >
-            Forge
-          </button>
-          <button
-            type="button"
-            className={cx(loaderMode === "neoforge" && "is-active")}
-            onClick={() => setLoaderMode("neoforge")}
-          >
-            NeoForge
-          </button>
-        </div>
-        <label className="search-box">
+      <div className="cc-download-toolbar">
+        <CCSegmented
+          value={loaderMode}
+          onChange={setLoaderMode}
+          label="加载器"
+          options={[
+            { value: "vanilla", label: "原版" },
+            { value: "fabric", label: "Fabric" },
+            { value: "forge", label: "Forge" },
+            { value: "neoforge", label: "NeoForge" },
+          ]}
+        />
+        <label className="cc-search">
           <Search size={15} />
           <input
             value={query}
@@ -267,27 +240,19 @@ export function DownloadsPage() {
             aria-label="搜索官方版本"
           />
         </label>
-        <div className="filter-pills">
-          {(
-            [
-              ["release", "正式版"],
-              ["snapshot", "快照"],
-              ["all", "全部"],
-            ] as Array<[Channel, string]>
-          ).map(([value, label]) => (
-            <button
-              type="button"
-              key={value}
-              className={cx("filter-pill", channel === value && "is-active")}
-              onClick={() => {
-                setChannel(value);
-                setVisible(24);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <CCSegmented
+          value={channel}
+          onChange={(value) => {
+            setChannel(value);
+            setVisible(24);
+          }}
+          label="版本类型"
+          options={[
+            { value: "release", label: "正式版" },
+            { value: "snapshot", label: "快照" },
+            { value: "all", label: "全部" },
+          ]}
+        />
       </div>
 
       {error && (
@@ -304,83 +269,85 @@ export function DownloadsPage() {
       )}
 
       {loading ? (
-        <div className="panel loading-panel">
+        <div className="cc-empty">
           <Loader2 size={20} className="spin" />
-          正在获取版本清单…
+          <p>正在获取版本清单…</p>
         </div>
       ) : (
-        <section className="panel data-panel">
+        <div className="cc-version-list">
           {filtered.length === 0 ? (
-            <div className="table-empty">没有找到匹配的版本。</div>
+            <div className="cc-empty">
+              <strong>没有找到匹配的版本</strong>
+              <p>换个版本号或切换正式版 / 快照筛选。</p>
+            </div>
           ) : (
             filtered.slice(0, visible).map((remote) => {
               const installedId = matchedInstalled(remote);
-              const current = installedId && installedId === selectedInstalled;
+              const current = Boolean(installedId && installedId === selectedInstalled);
               return (
-                <div
-                  className={cx(
-                    "data-row remote-table",
-                    current && "is-current",
-                    installedId && "is-installed",
-                  )}
-                  key={remote.id}
-                >
-                  <div className="remote-version-name">
-                    <strong>{remote.id}</strong>
-                    {remote.type !== "release" && (
-                      <span className={cx("tag", `tag-${remote.type}`)}>{typeLabel(remote.type)}</span>
-                    )}
+                <article className={cx("cc-version-card", current && "is-current")} key={remote.id}>
+                  <div className="cc-version-main">
+                    <span className="cc-version-mark">
+                      <Layers3 size={17} />
+                    </span>
+                    <div className="cc-version-copy">
+                      <strong>{remote.id}</strong>
+                      <div className="cc-version-meta">
+                        {installedId ? (
+                          <CCBadge tone={current ? "accent" : "neutral"}>
+                            {current ? "当前版本" : "已安装"}
+                          </CCBadge>
+                        ) : (
+                          <CCBadge tone="neutral">未安装</CCBadge>
+                        )}
+                        {remote.type !== "release" && (
+                          <CCBadge tone="warn">{typeLabel(remote.type)}</CCBadge>
+                        )}
+                        <span>{formatDate(remote.releaseTime)}</span>
+                      </div>
+                    </div>
                   </div>
-                  <span className="cell-muted">{formatDate(remote.releaseTime)}</span>
-                  <span>
-                    {installedId ? (
-                      <StatusPill tone={current ? "ok" : "info"}>
-                        {current ? "当前版本" : "已安装"}
-                      </StatusPill>
-                    ) : (
-                      <span className="version-status-missing">未安装</span>
-                    )}
-                  </span>
-                  <div className="row-actions">
-                    {installedId ? (
-                      <button
-                        type="button"
-                        className={cx("version-row-action", current && "is-primary")}
-                        onClick={() => {
-                          if (current) navigate("launch");
-                          else void useAppStore.getState().selectVersion(installedId);
-                        }}
-                      >
-                        {current ? <Play size={12} fill="currentColor" /> : <Check size={12} />}
-                        {current ? "去启动" : "设为当前"}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="version-row-action is-install"
-                        disabled={busy}
-                        onClick={() => void installRemote(remote)}
-                      >
-                        <Download size={12} />
-                        安装
-                      </button>
-                    )}
+                  <div className="cc-version-side">
+                    <div className="cc-version-actions">
+                      {installedId ? (
+                        <CCButton
+                          size="sm"
+                          variant={current ? "primary" : "secondary"}
+                          icon={current ? <Play size={12} fill="currentColor" /> : <Check size={12} />}
+                          onClick={() => {
+                            if (current) navigate("launch");
+                            else void useAppStore.getState().selectVersion(installedId);
+                          }}
+                        >
+                          {current ? "去启动" : "设为当前"}
+                        </CCButton>
+                      ) : (
+                        <CCButton
+                          size="sm"
+                          variant="primary"
+                          icon={<Download size={12} />}
+                          disabled={busy}
+                          onClick={() => void installRemote(remote)}
+                        >
+                          安装
+                        </CCButton>
+                      )}
+                    </div>
                   </div>
-                </div>
+                </article>
               );
             })
           )}
           {visible < filtered.length && (
-            <button
-              type="button"
-              className="load-more"
+            <CCButton
+              variant="ghost"
+              icon={<ChevronRight size={13} />}
               onClick={() => setVisible((value) => value + 24)}
             >
-              显示更多
-              <ChevronRight size={13} />
-            </button>
+              显示更多版本
+            </CCButton>
           )}
-        </section>
+        </div>
       )}
 
         </>
