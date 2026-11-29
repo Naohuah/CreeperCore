@@ -324,6 +324,12 @@ export function SkinDialog({ open, account, onClose, inline = false }: SkinDialo
     <>
       <div className="skin-dialog-layout">
         <div className="skin-dialog-preview">
+          {inline && (
+            <div className="skin-preview-caption">
+              <span>角色预览</span>
+              <small>{account.username}</small>
+            </div>
+          )}
           <canvas
             ref={canvasRef}
             className="skin-dialog-canvas"

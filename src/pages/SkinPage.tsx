@@ -2,6 +2,9 @@ import { useAppStore } from "../store";
 import { CreeperMark } from "../components/CreeperMark";
 import { PageHeader } from "../components/Ui";
 import { SkinDialog } from "../components/SkinDialog";
+import { SkinHead } from "../components/SkinHead";
+import { accountKindLabel } from "../lib/format";
+import { useAccountSkin } from "../lib/useAccountSkin";
 
 export function SkinPage() {
   const boot = useAppStore((s) => s.boot);
@@ -9,12 +12,28 @@ export function SkinPage() {
   const account = boot?.config.accounts.find(
     (item) => item.id === boot?.config.activeAccountId,
   );
+  const skin = useAccountSkin(account);
 
   return (
     <div className="page skin-page">
       <PageHeader
         title="皮肤"
-        description="管理当前账户的皮肤、皮肤库和披风。"
+        description="管理角色皮肤、皮肤库与披风。"
+        actions={
+          account ? (
+            <div className="skin-account-chip">
+              {skin ? (
+                <SkinHead skin={skin} size={28} label={account.username} />
+              ) : (
+                <CreeperMark size={28} />
+              )}
+              <span>
+                <strong>{account.username}</strong>
+                <small>{accountKindLabel(account.kind)}</small>
+              </span>
+            </div>
+          ) : undefined
+        }
       />
       {account ? (
         <section className="panel skin-page-panel">

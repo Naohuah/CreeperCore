@@ -200,6 +200,7 @@ export default function App() {
       className={cx(
         "app",
         route === "launch" && "is-launch-route",
+        route === "skin" && "is-skin-route",
         wallpaper && "has-wallpaper",
         wallpaper && wallpaperTone === "light" && "is-wallpaper-light",
         wallpaper && wallpaperTone === "dark" && "is-wallpaper-dark",
