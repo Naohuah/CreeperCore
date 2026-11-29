@@ -393,23 +393,6 @@ export function SettingsPage() {
           </div>
         </div>
         <div className="settings-row">
-          <span className="settings-label">背景暗化</span>
-          <div className="settings-control settings-control-inline">
-            <input
-              type="range"
-              min={0}
-              max={80}
-              step={5}
-              value={Math.round(appearance.dim * 100)}
-              onChange={(event) =>
-                setAppearance({ dim: Number(event.target.value) / 100 })
-              }
-              aria-label="背景暗化"
-            />
-            <span className="field-hint">{Math.round(appearance.dim * 100)}%</span>
-          </div>
-        </div>
-        <div className="settings-row">
           <span className="settings-label">主题色</span>
           <div className="settings-control">
             <div className="accent-row">

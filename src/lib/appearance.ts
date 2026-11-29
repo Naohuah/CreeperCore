@@ -59,7 +59,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
 export const DEFAULT_APPEARANCE: Appearance = {
   background: null,
   accent: "green",
-  dim: 0.48,
+  dim: 0,
   layout: DEFAULT_LAYOUT,
   home: DEFAULT_HOME_LAYOUT,
 };
@@ -90,6 +90,12 @@ export function readAppearance(): Appearance {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_APPEARANCE;
     const value = JSON.parse(raw) as Partial<Appearance> & { theme?: string };
+    const noDimKey = "creeper-core-no-dim-v1";
+    if (!window.localStorage.getItem(noDimKey)) {
+      value.dim = 0;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...value, dim: 0 }));
+      window.localStorage.setItem(noDimKey, "1");
+    }
     const accent = ACCENTS.some((preset) => preset.key === value.accent)
       ? (value.accent as AccentKey)
       : "green";

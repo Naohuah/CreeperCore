@@ -1166,3 +1166,26 @@ html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
     right: 10px;
   }
 }
+
+
+/* Local mods read as resource cards, not a dense spreadsheet. */
+.app:not(.has-wallpaper) .mods-page .data-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app:not(.has-wallpaper) .mods-page .mod-table {
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 5px 18px rgb(31 46 34 / 4%);
+}
+
+.app:not(.has-wallpaper) .mods-page .mod-table:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 24px rgb(31 46 34 / 7%);
+}
