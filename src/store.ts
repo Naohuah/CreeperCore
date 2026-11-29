@@ -112,14 +112,12 @@ interface AppStore {
   toasts: ToastMessage[];
   confirmDialog: ConfirmState | null;
   accountDialogOpen: boolean;
-  homeEditing: boolean;
   appearance: Appearance;
   install: InstallUiState | null;
   contentTask: ContentTask | null;
   game: GameUiState;
   initialize: () => Promise<void>;
   setAppearance: (patch: AppearancePatch) => void;
-  setHomeEditing: (editing: boolean) => void;
   setContentTask: (task: ContentTask | null) => void;
   refresh: (quiet?: boolean) => Promise<void>;
   navigate: (page: PageId) => void;
@@ -179,7 +177,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   toasts: [],
   confirmDialog: null,
   accountDialogOpen: false,
-  homeEditing: false,
   appearance: initialAppearance,
   install: null,
   contentTask: null,
@@ -187,15 +184,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setContentTask: (task) => set({ contentTask: task }),
 
-  setHomeEditing: (editing) => set({ homeEditing: editing }),
-
   setAppearance: (patch) => {
     const current = get().appearance;
     const appearance: Appearance = {
       ...current,
       ...patch,
       layout: { ...current.layout, ...patch.layout },
-      home: { ...current.home, ...patch.home },
     };
     saveAppearance(appearance);
     set({ appearance });

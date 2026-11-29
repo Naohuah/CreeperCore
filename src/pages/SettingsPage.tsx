@@ -48,8 +48,6 @@ export function SettingsPage() {
   const toast = useAppStore((s) => s.toast);
   const appearance = useAppStore((s) => s.appearance);
   const setAppearance = useAppStore((s) => s.setAppearance);
-  const navigate = useAppStore((s) => s.navigate);
-  const setHomeEditing = useAppStore((s) => s.setHomeEditing);
   const backgroundRef = useRef<HTMLInputElement>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
@@ -332,29 +330,6 @@ export function SettingsPage() {
       <section className="cc-settings-section" id="appearance">
         <div className="cc-section-head">
           <h2>外观与布局</h2>
-        </div>
-        <div className="cc-settings-row">
-          <span className="cc-settings-label">自定义首页</span>
-          <div className="cc-settings-control">
-            <div className="custom-home-row">
-              <div>
-                <strong>组件自由摆放</strong>
-                <span className="field-hint">
-                  进入首页编辑模式后，可拖动卡片排序，并用箭头和宽窄按钮调整布局。
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  setHomeEditing(true);
-                  navigate("launch");
-                }}
-              >
-                编辑首页布局
-              </button>
-            </div>
-          </div>
         </div>
         <div className="cc-settings-row">
           <span className="cc-settings-label">启动页背景</span>

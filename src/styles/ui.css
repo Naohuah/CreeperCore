@@ -2004,3 +2004,288 @@ html[data-sidebar-collapsed="true"] .cc-main {
     min-height: 260px;
   }
 }
+
+
+/* Simple launch — one focal point, BlockHelm-style. */
+.app.is-launch-route .cc-main {
+  overflow: hidden;
+}
+
+.app.is-launch-route .cc-page-stage {
+  height: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+.cc-launch {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(58% 46% at 50% 38%, color-mix(in srgb, var(--cc-accent) 7%, transparent), transparent 72%),
+    transparent;
+}
+
+.cc-launch-stage {
+  display: flex;
+  width: min(100%, 420px);
+  align-items: center;
+  flex-direction: column;
+  padding: 20px;
+  text-align: center;
+}
+
+.cc-launch-avatar {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border: 3px solid color-mix(in srgb, var(--cc-surface) 82%, transparent);
+  border-radius: 26px;
+  background: var(--cc-surface-3);
+  box-shadow: 0 12px 36px rgb(31 46 34 / 12%);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-launch-avatar .skin-head {
+  border-radius: 21px;
+}
+
+.cc-launch h1 {
+  margin-top: 14px;
+  color: var(--cc-text);
+  font-size: 27px;
+  font-weight: 730;
+  letter-spacing: -0.045em;
+}
+
+.cc-launch-account {
+  margin-top: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cc-muted);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.cc-launch-account:hover {
+  color: var(--cc-accent);
+}
+
+.cc-launch-main-button {
+  display: flex;
+  width: 224px;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cc-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 680;
+  cursor: pointer;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--cc-accent) 24%, transparent);
+}
+
+.cc-launch-main-button:hover {
+  filter: brightness(0.95);
+}
+
+.cc-launch-main-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.cc-launch-resume {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 4px 9px;
+  overflow: hidden;
+  border: 1px solid var(--cc-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cc-surface) 72%, transparent);
+  color: var(--cc-text-2);
+  font-family: inherit;
+  font-size: 9.5px;
+  cursor: pointer;
+}
+
+.cc-launch-resume > span {
+  overflow: hidden;
+  max-width: 110px;
+  color: var(--cc-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-launch-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--cc-muted);
+  font-size: 9px;
+}
+
+.cc-launch-sep {
+  width: 1px;
+  height: 10px;
+  background: var(--cc-border);
+}
+
+.cc-launch-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--cc-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cc-surface) 64%, transparent);
+  color: var(--cc-text-2);
+  font-family: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.cc-launch-status > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cc-accent);
+}
+
+.cc-launch-status.is-warn > span {
+  background: var(--amber);
+}
+
+.cc-launch-status.is-error > span {
+  background: var(--red);
+}
+
+.cc-launch-instance {
+  display: flex;
+  width: min(100%, 350px);
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.cc-launch-instance-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--cc-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--cc-surface) 76%, transparent);
+  color: var(--cc-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+
+.cc-launch-instance-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cc-accent) 10%, transparent);
+  color: var(--cc-accent);
+  place-items: center;
+}
+
+.cc-launch-instance-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cc-launch-instance-copy strong {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-launch-instance-copy small {
+  overflow: hidden;
+  color: var(--cc-muted);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-launch-instance-settings {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid var(--cc-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--cc-surface) 76%, transparent);
+  color: var(--cc-text-2);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  place-items: center;
+}
+
+.cc-launch-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+
+.cc-launch-empty h1 {
+  margin-top: 10px;
+  font-size: 22px;
+}
+
+.cc-launch-empty p {
+  max-width: 360px;
+  color: var(--cc-muted);
+  font-size: 10px;
+}
+
+.app.has-wallpaper .cc-launch h1,
+.app.has-wallpaper .cc-launch-account {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-launch-account,
+.app.has-wallpaper .cc-launch-meta {
+  color: var(--wall-muted, rgb(255 255 255 / 64%));
+}
+
+.app.has-wallpaper .cc-launch-status,
+.app.has-wallpaper .cc-launch-resume,
+.app.has-wallpaper .cc-launch-instance-main,
+.app.has-wallpaper .cc-launch-instance-settings {
+  border-color: color-mix(in srgb, var(--wall-ink, #fff) 18%, transparent);
+  background: color-mix(in srgb, #101712 54%, transparent);
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-launch-instance-copy small {
+  color: var(--wall-muted, rgb(255 255 255 / 64%));
+}

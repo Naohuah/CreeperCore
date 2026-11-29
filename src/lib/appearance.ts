@@ -1,4 +1,3 @@
-import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from "./homeLayout";
 
 export type AccentKey = "green" | "blue" | "pink" | "orange" | "purple";
 export type SidebarSide = "left" | "right";
@@ -21,12 +20,10 @@ export interface Appearance {
   accent: AccentKey;
   dim: number;
   layout: LayoutConfig;
-  home: HomeLayout;
 }
 
-export type AppearancePatch = Omit<Partial<Appearance>, "layout" | "home"> & {
+export type AppearancePatch = Omit<Partial<Appearance>, "layout"> & {
   layout?: Partial<LayoutConfig>;
-  home?: Partial<HomeLayout>;
 };
 
 export interface AccentPreset {
@@ -61,7 +58,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
   accent: "green",
   dim: 0,
   layout: DEFAULT_LAYOUT,
-  home: DEFAULT_HOME_LAYOUT,
 };
 
 export function accentPreset(key: AccentKey): AccentPreset {
@@ -111,7 +107,6 @@ export function readAppearance(): Appearance {
           : DEFAULT_APPEARANCE.dim,
       // The old minimal/tiles flags are intentionally dropped here.
       layout: readLayout(value.layout),
-      home: readHomeLayout(value.home),
     };
   } catch {
     return DEFAULT_APPEARANCE;
