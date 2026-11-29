@@ -17,8 +17,13 @@ import {
   loaderLabel,
 } from "../lib/format";
 import { CreeperMark } from "../components/CreeperMark";
-import { EmptyState, LoaderBadge, PageHeader, Toggle } from "../components/Ui";
 import { Modal } from "../components/Modal";
+import {
+  CCBadge,
+  CCButton,
+  CCPageHeader,
+  CCSwitch,
+} from "../ui/primitives";
 import type { BackupInfo } from "../lib/types";
 
 export function BackupsPage() {
@@ -135,109 +140,102 @@ export function BackupsPage() {
   if (!boot) return null;
 
   return (
-    <div className="page backups-page">
-      <PageHeader
+    <div className="cc-page cc-backups">
+      <CCPageHeader
+        eyebrow="SNAPSHOTS"
         title="备份与恢复"
         description="为当前版本的存档与配置创建快照，随时恢复。"
         actions={
-          <div className="page-action-row">
-            <button type="button" className="btn btn-ghost" onClick={() => void openBackupFolder()}>
-              <FolderOpen size={15} />
+          <>
+            <CCButton
+              variant="ghost"
+              size="sm"
+              icon={<FolderOpen size={14} />}
+              onClick={() => void openBackupFolder()}
+            >
               打开目录
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void loadBackups()}>
-              <RefreshCw size={15} />
+            </CCButton>
+            <CCButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={14} />}
+              onClick={() => void loadBackups()}
+            >
               刷新
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
+            </CCButton>
+            <CCButton
+              variant="primary"
+              size="sm"
+              icon={<Plus size={15} />}
               onClick={() => setModalOpen(true)}
               disabled={!selectedId}
             >
-              <Plus size={15} />
               创建备份
-            </button>
-          </div>
+            </CCButton>
+          </>
         }
       />
 
       {!selectedId ? (
-        <section className="panel empty-fill-panel">
-          <EmptyState
-            art={<CreeperMark size={56} />}
-            title="先选择一个版本"
-            description="备份属于具体的游戏版本。选择一个版本后再创建或恢复备份。"
-            action={
-              <button type="button" className="btn btn-primary" onClick={() => navigate("versions")}>
-                前往版本管理
-              </button>
-            }
-          />
-        </section>
+        <div className="cc-empty">
+          <CreeperMark size={48} />
+          <strong>先选择一个版本</strong>
+          <p>备份属于具体的游戏版本。选择一个版本后再创建或恢复备份。</p>
+          <CCButton variant="primary" onClick={() => navigate("versions")}>
+            前往版本管理
+          </CCButton>
+        </div>
       ) : (
         <>
-          <div className="context-bar">
-            <div className="context-main">
-              <CreeperMark size={28} />
+          <div className="cc-context">
+            <div className="cc-context-main">
+              <span className="cc-context-icon"><Archive size={16} /></span>
               <strong>{version?.id ?? selectedId}</strong>
-              <LoaderBadge loader={version?.loader ?? "vanilla"} compact />
-              <span>{loaderLabel(version?.loader)}</span>
+              <CCBadge tone="neutral">{loaderLabel(version?.loader)}</CCBadge>
             </div>
-            <div className="context-stats">
+            <div className="cc-context-stats">
               <span>{backups.length} 个备份</span>
               <span>{formatBytes(totalSize)}</span>
             </div>
           </div>
 
           {backups.length === 0 ? (
-            <section className="panel">
-              <EmptyState
-                art={<Clock3 size={30} />}
-                title="还没有备份"
-                description="创建一次快照。恢复前也会自动保存当前状态。"
-                action={
-                  <button type="button" className="btn btn-primary" onClick={() => setModalOpen(true)}>
-                    创建第一个备份
-                  </button>
-                }
-              />
-            </section>
+            <div className="cc-empty">
+              <Clock3 size={40} />
+              <strong>还没有备份</strong>
+              <p>创建一次快照。恢复前也会自动保存当前状态。</p>
+              <CCButton variant="primary" onClick={() => setModalOpen(true)}>
+                创建第一个备份
+              </CCButton>
+            </div>
           ) : (
-            <section className="panel data-panel">
-              <div className="data-head backup-table">
-                <span>名称</span>
-                <span>类型</span>
-                <span>创建时间</span>
-                <span>大小</span>
-                <span>操作</span>
-              </div>
+            <div className="cc-backup-list">
               {backups.map((backup) => (
-                <div className="data-row backup-table" key={backup.id}>
-                  <div className="backup-name">
-                    <Archive size={16} />
-                    <div>
-                      <strong>{backup.name}</strong>
-                      {backup.note && <span>{backup.note}</span>}
+                <article className="cc-backup-card" key={backup.id}>
+                  <span className="cc-backup-icon"><Archive size={17} /></span>
+                  <div className="cc-backup-copy">
+                    <strong>{backup.name}</strong>
+                    <div className="cc-backup-meta">
+                      <CCBadge tone={backup.kind === "full" ? "accent" : "neutral"}>
+                        {backup.kind === "full" ? "完整" : "存档"}
+                      </CCBadge>
+                      <span>{formatDateTime(backup.createdAt)}</span>
+                      <span>{formatBytes(backup.sizeBytes)}</span>
                     </div>
+                    {backup.note && <p>{backup.note}</p>}
                   </div>
-                  <span className={backup.kind === "full" ? "tag tag-blue" : "tag tag-green"}>
-                    {backup.kind === "full" ? "完整" : "存档"}
-                  </span>
-                  <span className="cell-muted">{formatDateTime(backup.createdAt)}</span>
-                  <span className="cell-muted">{formatBytes(backup.sizeBytes)}</span>
-                  <div className="row-actions">
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-secondary"
+                  <div className="cc-backup-actions">
+                    <CCButton
+                      variant="secondary"
+                      size="sm"
                       disabled={busyId !== null}
                       onClick={() => void restore(backup)}
                     >
                       {busyId === backup.id ? "恢复中…" : "恢复"}
-                    </button>
+                    </CCButton>
                     <button
                       type="button"
-                      className="icon-button subtle danger-hover"
+                      className="cc-icon-button cc-danger"
                       disabled={busyId !== null}
                       aria-label={`删除备份 ${backup.name}`}
                       onClick={() => void remove(backup)}
@@ -245,15 +243,15 @@ export function BackupsPage() {
                       <Trash2 size={14} />
                     </button>
                   </div>
-                </div>
+                </article>
               ))}
-            </section>
+            </div>
           )}
 
-          <div className="info-line">
-            <ShieldCheck size={14} />
+          <p className="cc-note">
+            <ShieldCheck size={13} />
             恢复前会自动创建安全备份，避免误操作丢失存档。
-          </div>
+          </p>
         </>
       )}
 
@@ -298,7 +296,11 @@ export function BackupsPage() {
               <strong>包含模组与配置</strong>
               <span>额外保存 mods、config 和资源包，体积会更大。</span>
             </div>
-            <Toggle checked={includeMods} onChange={setIncludeMods} label="包含模组与配置" />
+            <CCSwitch
+              checked={includeMods}
+              onChange={setIncludeMods}
+              label="包含模组与配置"
+            />
           </div>
           <p className="field-hint">
             {includeMods
