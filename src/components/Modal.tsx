@@ -43,19 +43,19 @@ export function Modal({
   if (!open) return null;
   return createPortal(
     <div
-      className="modal-backdrop"
+      className="cc-modal-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && dismissible) onClose();
       }}
     >
       <section
-        className={cx("modal", `modal-${size}`, className)}
+        className={cx("cc-modal", `cc-modal-${size}`, className)}
         role="dialog"
         aria-modal="true"
         aria-label={title ?? "对话框"}
       >
         {title && (
-          <header className="modal-header">
+          <header className="cc-modal-head">
             <div>
               <h2>{title}</h2>
               {description && <p>{description}</p>}
@@ -63,7 +63,7 @@ export function Modal({
             {dismissible && (
               <button
                 type="button"
-                className="icon-button modal-close"
+                className="cc-modal-close"
                 onClick={onClose}
                 aria-label="关闭"
               >
@@ -72,8 +72,8 @@ export function Modal({
             )}
           </header>
         )}
-        <div className="modal-body">{children}</div>
-        {footer && <footer className="modal-footer">{footer}</footer>}
+        <div className="cc-modal-body">{children}</div>
+        {footer && <footer className="cc-modal-footer">{footer}</footer>}
       </section>
     </div>,
     document.body,

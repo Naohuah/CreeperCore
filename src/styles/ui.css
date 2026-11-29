@@ -135,6 +135,16 @@
   filter: brightness(0.94);
 }
 
+.cc-button-danger {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+}
+
+.cc-button-danger:hover {
+  filter: brightness(0.94);
+}
+
 .cc-button-secondary {
   border-color: var(--cc-border);
   background: var(--cc-surface);
@@ -2611,4 +2621,245 @@ html[data-sidebar-collapsed="true"] .cc-main {
     justify-content: flex-start;
     margin-top: 5px;
   }
+}
+
+
+/* Shared modal shell — 0.2 */
+.cc-modal-backdrop {
+  position: fixed;
+  z-index: 220;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: 24px;
+  background: rgb(20 28 23 / 36%);
+  backdrop-filter: blur(5px);
+}
+
+.cc-modal {
+  display: flex;
+  width: min(92vw, 580px);
+  max-height: min(82vh, 720px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--cc-border) 78%, transparent);
+  border-radius: 18px;
+  background: var(--cc-surface);
+  box-shadow: 0 28px 80px rgb(20 32 24 / 22%);
+}
+
+.cc-modal-sm {
+  width: min(92vw, 420px);
+}
+
+.cc-modal-lg {
+  width: min(92vw, 760px);
+}
+
+.cc-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cc-border) 66%, transparent);
+}
+
+.cc-modal-head h2 {
+  margin: 0;
+  color: var(--cc-text);
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
+}
+
+.cc-modal-head p {
+  margin-top: 3px;
+  color: var(--cc-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.cc-modal-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border: 1px solid var(--cc-border);
+  border-radius: 8px;
+  background: var(--cc-surface-2);
+  color: var(--cc-muted);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-modal-close:hover {
+  border-color: var(--cc-border-strong);
+  color: var(--cc-text);
+}
+
+.cc-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+
+.cc-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px 20px;
+  border-top: 1px solid color-mix(in srgb, var(--cc-border) 66%, transparent);
+  background: color-mix(in srgb, var(--cc-surface-2) 46%, var(--cc-surface));
+}
+
+@media (max-width: 600px) {
+  .cc-modal-backdrop {
+    padding: 12px;
+  }
+
+  .cc-modal {
+    width: 100%;
+    max-height: 90vh;
+  }
+}
+
+
+/* Confirm dialog */
+.cc-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 2px;
+}
+
+.cc-confirm-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  place-items: center;
+}
+
+.cc-confirm-icon.is-danger {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.cc-confirm h2 {
+  margin: 0;
+  color: var(--cc-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cc-confirm p {
+  margin-top: 4px;
+  color: var(--cc-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.cc-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+
+/* Toast stack */
+.cc-toast-stack {
+  position: fixed;
+  z-index: 300;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  width: min(360px, calc(100vw - 36px));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.cc-toast {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--cc-border) 76%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cc-surface) 94%, transparent);
+  box-shadow: 0 16px 42px rgb(24 36 27 / 16%);
+  backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+
+.cc-toast-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  background: var(--cc-surface-3);
+  color: var(--cc-text-2);
+  place-items: center;
+}
+
+.cc-toast-success .cc-toast-icon {
+  background: color-mix(in srgb, var(--cc-accent) 14%, transparent);
+  color: var(--cc-accent);
+}
+
+.cc-toast-warning .cc-toast-icon {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.cc-toast-error .cc-toast-icon {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.cc-toast-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+
+.cc-toast-copy strong {
+  color: var(--cc-text);
+  font-size: 10.5px;
+  font-weight: 660;
+}
+
+.cc-toast-copy span {
+  color: var(--cc-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.cc-toast-close {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cc-muted);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-toast-close:hover {
+  background: var(--cc-surface-3);
+  color: var(--cc-text);
 }

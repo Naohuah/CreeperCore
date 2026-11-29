@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useAppStore } from "../store";
 import { cx } from "../lib/format";
+import { CCButton } from "../ui/primitives";
 import { Modal } from "./Modal";
 
 export function ConfirmDialog() {
@@ -16,30 +17,25 @@ export function ConfirmDialog() {
       dismissible
     >
       {dialog && (
-        <div className="confirm-content">
-          <span className={cx("confirm-icon", dialog.danger && "is-danger")}>
+        <div className="cc-confirm">
+          <span className={cx("cc-confirm-icon", dialog.danger && "is-danger")}>
             <AlertTriangle size={22} />
           </span>
           <div>
             <h2>{dialog.title}</h2>
             <p>{dialog.description}</p>
           </div>
-          <div className="confirm-actions">
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => finish(false)}
-            >
+          <div className="cc-confirm-actions">
+            <CCButton variant="ghost" onClick={() => finish(false)}>
               {dialog.cancelLabel ?? "取消"}
-            </button>
-            <button
-              type="button"
-              className={cx("btn", dialog.danger ? "btn-danger" : "btn-primary")}
+            </CCButton>
+            <CCButton
+              variant={dialog.danger ? "danger" : "primary"}
               onClick={() => finish(true)}
               autoFocus
             >
               {dialog.confirmLabel ?? "确认"}
-            </button>
+            </CCButton>
           </div>
         </div>
       )}
