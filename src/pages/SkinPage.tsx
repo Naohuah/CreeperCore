@@ -1,6 +1,6 @@
 import { useAppStore } from "../store";
 import { CreeperMark } from "../components/CreeperMark";
-import { PageHeader } from "../components/Ui";
+import { CCPageHeader, CCButton } from "../ui/primitives";
 import { SkinDialog } from "../components/SkinDialog";
 import { SkinHead } from "../components/SkinHead";
 import { accountKindLabel } from "../lib/format";
@@ -15,8 +15,9 @@ export function SkinPage() {
   const skin = useAccountSkin(account);
 
   return (
-    <div className="page skin-page">
-      <PageHeader
+    <div className="cc-page cc-skin">
+      <CCPageHeader
+        eyebrow="CHARACTER"
         title="皮肤"
         description="管理角色皮肤、皮肤库与披风。"
         actions={
@@ -36,7 +37,7 @@ export function SkinPage() {
         }
       />
       {account ? (
-        <section className="panel skin-page-panel">
+        <section className="cc-skin-panel">
           <SkinDialog
             open
             inline
@@ -48,17 +49,13 @@ export function SkinPage() {
           />
         </section>
       ) : (
-        <section className="panel skin-page-empty">
+        <section className="cc-skin-empty">
           <CreeperMark size={44} />
           <h2>还没有选择账户</h2>
           <p>登录或创建账户后，就可以管理皮肤和披风。</p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setAccountDialogOpen(true)}
-          >
+          <CCButton variant="primary" onClick={() => setAccountDialogOpen(true)}>
             管理账户
-          </button>
+          </CCButton>
         </section>
       )}
     </div>

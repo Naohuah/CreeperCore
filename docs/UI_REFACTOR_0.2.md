@@ -81,7 +81,12 @@
 - 版本、备份、皮肤库
 - 皮肤以全身卡片为主
 
-### Phase 6 — Settings
+### Phase 6 — Settings（已完成）
+
+- 设置页使用新页头、分区导航、设置卡与保存栏
+- 皮肤页使用新壳层和双工作面
+
+### Phase 7 — Resource browsers
 
 - token 驱动的设置页
 - 删除最后一层旧页面 CSS

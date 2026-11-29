@@ -21,7 +21,8 @@ import {
   versionTitle,
 } from "../lib/format";
 import { CreeperMark } from "../components/CreeperMark";
-import { PageHeader, StatusPill, Toggle } from "../components/Ui";
+import { Toggle } from "../components/Ui";
+import { CCBadge, CCButton, CCPageHeader } from "../ui/primitives";
 import type { JavaInfo, SettingsUpdate } from "../lib/types";
 
 interface SettingsForm {
@@ -181,24 +182,25 @@ export function SettingsPage() {
   );
 
   return (
-    <div className="page settings-page">
-      <PageHeader
+    <div className="cc-page cc-settings">
+      <CCPageHeader
+        eyebrow="PREFERENCES"
         title="设置"
         description="配置账户、运行环境、外观布局与启动方式。"
         actions={
-          <button
-            type="button"
-            className={cx("btn", dirty ? "btn-primary" : "btn-secondary")}
+          <CCButton
+            variant={dirty ? "primary" : "secondary"}
+            size="sm"
+            icon={<Save size={14} />}
             disabled={saving}
             onClick={() => void save()}
           >
-            <Save size={15} />
             {saving ? "保存中…" : "保存设置"}
-          </button>
+          </CCButton>
         }
       />
 
-      <nav className="settings-jump" aria-label="设置分区">
+      <nav className="cc-settings-nav" aria-label="设置分区">
         {[
           ["account", "账户"],
           ["java", "Java"],
@@ -230,30 +232,30 @@ export function SettingsPage() {
         </div>
       )}
 
-      <section className="panel settings-section" id="account">
-        <div className="section-head">
+      <section className="cc-settings-section" id="account">
+        <div className="cc-section-head">
           <h2>账户</h2>
           <button type="button" className="btn btn-sm btn-secondary" onClick={() => setAccountDialogOpen(true)}>
             <UserRound size={14} />
             管理账户
           </button>
         </div>
-        <div className="settings-account">
+        <div className="cc-settings-account">
           <CreeperMark size={34} />
           <div>
             <strong>{activeAccount?.username ?? "未选择账户"}</strong>
             <span>{activeAccount ? accountKindLabel(activeAccount.kind) : "未选择"}</span>
           </div>
-          <StatusPill tone={activeAccount?.kind === "msa" ? "ok" : "info"}>
+          <CCBadge tone={activeAccount?.kind === "msa" ? "accent" : "neutral"}>
             {activeAccount?.kind === "msa" ? "Microsoft 登录" : "离线模式"}
-          </StatusPill>
+          </CCBadge>
         </div>
       </section>
 
-      <section className="panel settings-section" id="java">
-        <div className="section-head">
+      <section className="cc-settings-section" id="java">
+        <div className="cc-section-head">
           <h2>Java 运行时</h2>
-          <div className="section-actions">
+          <div className="cc-section-actions">
             <button type="button" className="btn btn-sm btn-ghost" onClick={() => void scanJava()} disabled={scanningJava}>
               <RefreshCw size={14} className={scanningJava ? "spin" : undefined} />
               重新扫描
@@ -264,9 +266,9 @@ export function SettingsPage() {
             </button>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">当前 Java</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">当前 Java</span>
+          <div className="cc-settings-control">
             <div className="select-wrap">
               <select
                 value={form.javaPath}
@@ -296,24 +298,24 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="panel settings-section" id="game">
-        <div className="section-head">
+      <section className="cc-settings-section" id="game">
+        <div className="cc-section-head">
           <h2>游戏目录</h2>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => void browseDirectory()}>
             <FolderOpen size={14} />
             更改目录
           </button>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">游戏目录</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">游戏目录</span>
+          <div className="cc-settings-control">
             <code className="path-text">{shortPath(form.gameDir, 86)}</code>
             <span className="field-hint">更改目录后会重新扫描版本，账户与设置不会丢失。</span>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">版本隔离</span>
-          <div className="settings-control settings-control-inline">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">版本隔离</span>
+          <div className="cc-settings-control cc-settings-control-inline">
             <div>
               <strong>每个版本使用独立目录</strong>
               <span className="field-hint">模组、存档和配置互不影响。</span>
@@ -327,13 +329,13 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section" id="appearance">
-        <div className="section-head">
+      <section className="cc-settings-section" id="appearance">
+        <div className="cc-section-head">
           <h2>外观与布局</h2>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">自定义首页</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">自定义首页</span>
+          <div className="cc-settings-control">
             <div className="custom-home-row">
               <div>
                 <strong>组件自由摆放</strong>
@@ -354,9 +356,9 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">启动页背景</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">启动页背景</span>
+          <div className="cc-settings-control">
             <div className="appearance-background">
               <div className="appearance-background-preview">
                 {appearance.background ? (
@@ -396,9 +398,9 @@ export function SettingsPage() {
             </span>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">主题色</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">主题色</span>
+          <div className="cc-settings-control">
             <div className="accent-row">
               {ACCENTS.map((preset) => (
                 <button
@@ -433,8 +435,8 @@ export function SettingsPage() {
         />
       </section>
 
-      <section className="panel settings-section" id="launch">
-        <div className="section-head">
+      <section className="cc-settings-section" id="launch">
+        <div className="cc-section-head">
           <h2>启动设置</h2>
           <span className="section-hint">
             当前版本{" "}
@@ -447,9 +449,9 @@ export function SettingsPage() {
               : "未选择"}
           </span>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">内存</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">内存</span>
+          <div className="cc-settings-control">
             <div className="memory-row">
               <input
                 type="range"
@@ -482,9 +484,9 @@ export function SettingsPage() {
             </span>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">窗口尺寸</span>
-          <div className="settings-control settings-control-inline">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">窗口尺寸</span>
+          <div className="cc-settings-control cc-settings-control-inline">
             <div className="inline-fields">
               <input
                 type="number"
@@ -510,9 +512,9 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">JVM 参数</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">JVM 参数</span>
+          <div className="cc-settings-control">
             <textarea
               className="code-input"
               value={form.jvmArgs}
@@ -523,9 +525,9 @@ export function SettingsPage() {
             <span className="field-hint">留空使用默认参数。错误的参数会导致 Java 无法启动。</span>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">行为</span>
-          <div className="settings-control settings-toggles">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">行为</span>
+          <div className="cc-settings-control cc-settings-toggles">
             <div className="check-label">
               <Toggle
                 checked={form.minimizeOnLaunch}
@@ -554,13 +556,13 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section" id="downloads">
-        <div className="section-head">
+      <section className="cc-settings-section" id="downloads">
+        <div className="cc-section-head">
           <h2>下载与缓存</h2>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">下载源</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">下载源</span>
+          <div className="cc-settings-control">
             <div className="select-wrap settings-select">
               <select
                 value={form.downloadSource}
@@ -573,9 +575,9 @@ export function SettingsPage() {
             <span className="field-hint">官方源失败时会自动回退到镜像。</span>
           </div>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">并行下载数</span>
-          <div className="settings-control settings-control-inline">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">并行下载数</span>
+          <div className="cc-settings-control cc-settings-control-inline">
             <input
               type="number"
               className="small-number"
@@ -594,13 +596,13 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section">
-        <div className="section-head">
+      <section className="cc-settings-section">
+        <div className="cc-section-head">
           <h2>社区资源</h2>
         </div>
-        <div className="settings-row">
-          <span className="settings-label">来源</span>
-          <div className="settings-control">
+        <div className="cc-settings-row">
+          <span className="cc-settings-label">来源</span>
+          <div className="cc-settings-control">
             <div className="select-wrap settings-select">
               <select
                 value={form.communitySource}
@@ -617,8 +619,8 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section about-section" id="about">
-        <div className="section-head">
+      <section className="cc-settings-section cc-about-section" id="about">
+        <div className="cc-section-head">
           <h2>关于</h2>
         </div>
         <div className="about-row">
@@ -639,7 +641,7 @@ export function SettingsPage() {
         </p>
       </section>
 
-      <div className="settings-footer">
+      <div className="cc-settings-footer">
         <span>{dirty ? "有未保存的更改" : "所有设置已保存"}</span>
         <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void save()}>
           <Save size={15} />
