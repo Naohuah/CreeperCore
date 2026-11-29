@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { SkinBody } from "./SkinBody";
 import { Modal } from "./Modal";
+import { CCButton } from "../ui/primitives";
 import { useAppStore } from "../store";
 import { api } from "../lib/bridge";
 import { cx, errorMessage } from "../lib/format";
@@ -338,28 +339,28 @@ export function SkinDialog({
 
   const content = (
     <>
-      <div className="skin-dialog-layout">
-        <div className="skin-dialog-preview">
+      <div className="cc-skin-workspace">
+        <div className="cc-skin-preview">
           {inline && (
-            <div className="skin-preview-caption">
+            <div className="cc-skin-preview-caption">
               <span>角色预览</span>
               <small>{account.username}</small>
             </div>
           )}
           <canvas
             ref={canvasRef}
-            className="skin-dialog-canvas"
+            className="cc-skin-canvas"
             aria-label="皮肤与披风预览"
           />
           {loading && (
-            <span className="skin-dialog-loading">
+            <span className="cc-skin-loading">
               <Loader2 size={14} className="spin" />
               读取正版档案
             </span>
           )}
           {!loading && !displaySkin && (
-            <div className="skin-dialog-empty">
-              <span className="skin-dialog-empty-icon">
+            <div className="cc-skin-state">
+              <span className="cc-skin-state-icon">
                 <Palette size={22} />
               </span>
               <strong>还没有选择皮肤</strong>
@@ -368,8 +369,8 @@ export function SkinDialog({
           )}
         </div>
 
-        <div className="skin-dialog-panel">
-          <div className="skin-dialog-tabs">
+        <div className="cc-skin-panel-body">
+          <div className="cc-skin-tabs">
             <button
               type="button"
               className={cx(tab === "skin" && "is-active")}
@@ -392,7 +393,7 @@ export function SkinDialog({
               <ImagePlus size={14} />
               皮肤库
               {library.length > 0 && (
-                <span className="skin-tab-count">{library.length}</span>
+                <span className="cc-skin-tab-count">{library.length}</span>
               )}
             </button>
             <button
@@ -406,14 +407,14 @@ export function SkinDialog({
               <ShieldCheck size={14} />
               披风
               {profile && profile.capes.length > 0 && (
-                <span className="skin-tab-count">{profile.capes.length}</span>
+                <span className="cc-skin-tab-count">{profile.capes.length}</span>
               )}
             </button>
           </div>
 
           {tab === "skin" ? (
-            <div className="skin-dialog-section">
-              <div className="skin-dialog-heading">
+            <div className="cc-skin-section">
+              <div className="cc-skin-heading">
                 <strong>{isMicrosoft ? "Microsoft 皮肤" : "本地皮肤"}</strong>
                 <span>
                   {isMicrosoft
@@ -422,7 +423,7 @@ export function SkinDialog({
                 </span>
               </div>
               {isMicrosoft && (
-                <label className="skin-model-row">
+                <label className="cc-skin-model">
                   <span>模型</span>
                   <select
                     value={variant}
@@ -440,60 +441,45 @@ export function SkinDialog({
                 hidden
                 onChange={() => void importSkin()}
               />
-              <div className="skin-dialog-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+              <div className="cc-skin-actions">
+                <CCButton
+                  variant="primary"
+                  icon={busy === "skin-upload" ? <Loader2 size={14} className="spin" /> : <ImagePlus size={14} />}
                   disabled={busy !== null}
                   onClick={() => fileRef.current?.click()}
                 >
-                  {busy === "skin-upload" ? (
-                    <Loader2 size={14} className="spin" />
-                  ) : (
-                    <ImagePlus size={14} />
-                  )}
                   {isMicrosoft ? "上传皮肤" : "导入本地皮肤"}
-                </button>
+                </CCButton>
                 {isMicrosoft && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
+                  <CCButton
+                    variant="ghost"
+                    icon={busy === "skin-reset" ? <Loader2 size={14} className="spin" /> : <RotateCcw size={14} />}
                     disabled={busy !== null}
                     onClick={() => void resetSkin()}
                   >
-                    {busy === "skin-reset" ? (
-                      <Loader2 size={14} className="spin" />
-                    ) : (
-                      <RotateCcw size={14} />
-                    )}
                     恢复默认
-                  </button>
+                  </CCButton>
                 )}
               </div>
-              <p className="skin-dialog-note">
+              <p className="cc-skin-note">
                 PNG 64×64 或 128×128。官方账户上传后，其他玩家也能看到。
               </p>
             </div>
           ) : tab === "library" ? (
-            <div className="skin-dialog-section">
-              <div className="skin-dialog-heading">
+            <div className="cc-skin-section">
+              <div className="cc-skin-heading">
                 <strong>皮肤库</strong>
                 <span>本机已保存 {library.length} / 24 张皮肤</span>
               </div>
-              <div className="skin-dialog-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+              <div className="cc-skin-actions">
+                <CCButton
+                  variant="secondary"
+                  icon={busy === "library-import" ? <Loader2 size={14} className="spin" /> : <ImagePlus size={14} />}
                   disabled={busy !== null}
                   onClick={() => libraryFileRef.current?.click()}
                 >
-                  {busy === "library-import" ? (
-                    <Loader2 size={14} className="spin" />
-                  ) : (
-                    <ImagePlus size={14} />
-                  )}
                   导入到皮肤库
-                </button>
+                </CCButton>
               </div>
               <input
                 ref={libraryFileRef}
@@ -503,24 +489,24 @@ export function SkinDialog({
                 onChange={() => void importLibrarySkin()}
               />
               {library.length === 0 ? (
-                <div className="skin-dialog-empty">
+                <div className="cc-skin-state">
                   <ImagePlus size={24} />
                   <strong>皮肤库是空的</strong>
                   <span>导入过的皮肤会自动记录在这里，离线/正版账户都能复用。</span>
                 </div>
               ) : (
-                <div className="skin-library-grid">
+                <div className="cc-skin-library-grid">
                   {library.map((item) => (
                     <div
                       className={cx(
-                        "skin-library-card",
+                        "cc-skin-library-card",
                         librarySelection === item.id && "is-selected",
                       )}
                       key={item.id}
                     >
                       <button
                         type="button"
-                        className="skin-library-preview"
+                        className="cc-skin-library-preview"
                         onClick={() => setLibrarySelection(item.id)}
                         title="预览"
                       >
@@ -531,13 +517,13 @@ export function SkinDialog({
                           size={42}
                         />
                       </button>
-                      <div className="skin-library-copy">
+                      <div className="cc-skin-library-copy">
                         <strong>{item.name}</strong>
                         <small>
                           {item.variant === "slim" ? "细臂" : "宽臂"}
                         </small>
                       </div>
-                      <div className="skin-library-actions">
+                      <div className="cc-skin-library-actions">
                         <button
                           type="button"
                           className="text-button"
@@ -560,36 +546,36 @@ export function SkinDialog({
                   ))}
                 </div>
               )}
-              <p className="skin-dialog-note">
+              <p className="cc-skin-note">
                 皮肤库保存在本机；正版账户点“上传”会替换当前公共皮肤。
               </p>
             </div>
           ) : (
-            <div className="skin-dialog-section">
+            <div className="cc-skin-section">
               {isMicrosoft ? (
                 profile && profile.capes.length > 0 ? (
                   <>
-                    <div className="skin-dialog-heading">
+                    <div className="cc-skin-heading">
                       <strong>可用披风</strong>
                       <span>点击切换，只对当前账户生效</span>
                     </div>
-                    <div className="cape-grid">
+                    <div className="cc-cape-grid">
                       {profile.capes.map((item) => (
                         <button
                           type="button"
                           key={item.id}
-                          className={cx("cape-card", item.active && "is-active")}
+                          className={cx("cc-cape-card", item.active && "is-active")}
                           disabled={busy !== null}
                           onClick={() => void changeCape(item.id)}
                         >
-                          <span className="cape-preview">
+                          <span className="cc-cape-preview">
                             {item.dataUrl ? (
                               <img src={item.dataUrl} alt="" />
                             ) : (
                               <ShieldCheck size={20} />
                             )}
                             {item.active && (
-                              <span className="cape-active">
+                              <span className="cc-cape-active">
                                 <Check size={12} />
                               </span>
                             )}
@@ -599,45 +585,45 @@ export function SkinDialog({
                       ))}
                     </div>
                     {profile.activeCapeId && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost skin-hide-cape"
+                      <CCButton
+                        variant="ghost"
+                        className="cc-skin-hide-cape"
+                        icon={<RotateCcw size={14} />}
                         disabled={busy !== null}
                         onClick={() => void changeCape(null)}
                       >
-                        <RotateCcw size={14} />
                         隐藏披风
-                      </button>
+                      </CCButton>
                     )}
                   </>
                 ) : (
-                  <div className="skin-dialog-empty">
+                  <div className="cc-skin-state">
                     <ShieldCheck size={24} />
                     <strong>没有可用披风</strong>
                     <span>披风由 Mojang 发放，启动器不能上传或购买。</span>
                   </div>
                 )
               ) : (
-                <div className="skin-dialog-empty">
+                <div className="cc-skin-state">
                   <ShieldCheck size={24} />
                   <strong>离线账户没有披风</strong>
                   <span>披风绑定 Microsoft 账户；离线模式只能使用本地皮肤。</span>
                 </div>
               )}
-              <p className="skin-dialog-note">
+              <p className="cc-skin-note">
                 披风由 Mojang 发放，不能通过启动器上传；这里只切换账户已有的披风。
               </p>
             </div>
           )}
 
-          {error && <p className="form-error">{error}</p>}
+          {error && <p className="cc-form-error">{error}</p>}
         </div>
       </div>
     </>
   );
 
   if (inline) {
-    return <div className="skin-inline">{content}</div>;
+    return <div className="cc-skin-inline">{content}</div>;
   }
 
   return (
@@ -651,7 +637,7 @@ export function SkinDialog({
           : `${account.username} · 离线账户`
       }
       size="lg"
-      className="skin-dialog"
+      className="cc-skin-dialog"
     >
       {content}
     </Modal>
