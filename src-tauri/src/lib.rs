@@ -49,7 +49,6 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_bootstrap,
-            commands::set_launcher_window_mode,
             commands::select_version,
             commands::get_version_detail,
             commands::scan_java,

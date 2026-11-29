@@ -279,37 +279,6 @@ fn mark_recommended(javas: &mut [JavaInfo], selected: &Option<JavaInfo>) {
 }
 
 #[tauri::command]
-pub fn set_launcher_window_mode(app: AppHandle, minimal: bool) -> CmdResult<()> {
-    let window = app
-        .get_webview_window("main")
-        .ok_or_else(|| "主窗口不存在".to_string())?;
-    let _ = window.unmaximize();
-    window
-        .set_resizable(!minimal)
-        .map_err(|err| err.to_string())?;
-    window
-        .set_maximizable(!minimal)
-        .map_err(|err| err.to_string())?;
-    if minimal {
-        window
-            .set_min_size(Some(tauri::LogicalSize::new(470.0, 420.0)))
-            .map_err(|err| err.to_string())?;
-        window
-            .set_size(tauri::LogicalSize::new(470.0, 420.0))
-            .map_err(|err| err.to_string())?;
-    } else {
-        window
-            .set_min_size(Some(tauri::LogicalSize::new(720.0, 500.0)))
-            .map_err(|err| err.to_string())?;
-        window
-            .set_size(tauri::LogicalSize::new(785.0, 550.0))
-            .map_err(|err| err.to_string())?;
-    }
-    let _ = window.center();
-    Ok(())
-}
-
-#[tauri::command]
 pub async fn get_bootstrap(app: AppHandle, state: State<'_, AppState>) -> CmdResult<BootstrapData> {
     let mut config = state.config();
     let root = config.root();

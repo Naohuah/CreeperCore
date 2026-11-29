@@ -3,14 +3,16 @@ import {
   Download,
   Layers3,
   Package,
+  Palette,
   Play,
   Settings2,
 } from "lucide-react";
 import { useAppStore } from "../store";
 import { CreeperMark } from "./CreeperMark";
 import { SkinHead } from "./SkinHead";
-import { SkinPreview } from "./SkinPreview";
+import { SkinDialog } from "./SkinDialog";
 import { accountKindLabel } from "../lib/format";
+import { useState } from "react";
 import { useAccountSkin } from "../lib/useAccountSkin";
 import type { PageId } from "../lib/types";
 
@@ -35,6 +37,7 @@ export function Sidebar() {
   const boot = useAppStore((s) => s.boot);
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
   const game = useAppStore((s) => s.game);
+  const [skinOpen, setSkinOpen] = useState(false);
 
   const account = boot?.config.accounts.find(
     (item) => item.id === boot.config.activeAccountId,
@@ -61,13 +64,26 @@ export function Sidebar() {
             </button>
           );
         })}
+        <button
+          type="button"
+          className="nav-item nav-skin"
+          onClick={() => {
+            if (!account) {
+              setAccountDialogOpen(true);
+              return;
+            }
+            setSkinOpen(true);
+          }}
+        >
+          <Palette size={17} strokeWidth={1.9} />
+          <span>皮肤</span>
+        </button>
       </nav>
 
       <div className="sidebar-bottom">
-        {route !== "launch" && (
-          <button
-            type="button"
-            className="account-card"
+        <button
+          type="button"
+          className="account-card"
             onClick={() => setAccountDialogOpen(true)}
             aria-label="切换玩家账户"
           >
@@ -80,12 +96,16 @@ export function Sidebar() {
               <strong>{account?.username ?? "未选择账户"}</strong>
               <small>{account ? accountKindLabel(account.kind) : "未选择"}</small>
             </span>
-            <span className="account-caret">›</span>
-          </button>
-        )}
-        <span className="sidebar-version">Creeper Core 0.1.5</span>
+          <span className="account-caret">›</span>
+        </button>
       </div>
-      {account && route !== "launch" && <SkinPreview account={account} />}
+      {account && (
+        <SkinDialog
+          open={skinOpen}
+          account={account}
+          onClose={() => setSkinOpen(false)}
+        />
+      )}
     </aside>
   );
 }

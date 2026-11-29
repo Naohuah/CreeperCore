@@ -345,6 +345,15 @@ export function SkinDialog({ open, account, onClose }: SkinDialogProps) {
               读取正版档案
             </span>
           )}
+          {!loading && !displaySkin && (
+            <div className="skin-dialog-empty">
+              <span className="skin-dialog-empty-icon">
+                <Palette size={22} />
+              </span>
+              <strong>还没有选择皮肤</strong>
+              <span>从皮肤库选择，或导入 64×64 / 128×128 PNG</span>
+            </div>
+          )}
         </div>
 
         <div className="skin-dialog-panel">

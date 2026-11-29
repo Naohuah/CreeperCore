@@ -109,11 +109,6 @@ export async function pickJavaFile(defaultPath?: string): Promise<string | null>
   return typeof selected === "string" ? selected : null;
 }
 
-export async function setLauncherWindowMode(minimal: boolean): Promise<void> {
-  if (!isTauri()) return;
-  await invokeCommand<void>("set_launcher_window_mode", { minimal });
-}
-
 export async function minimizeWindow(): Promise<void> {
   if (!isTauri()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");

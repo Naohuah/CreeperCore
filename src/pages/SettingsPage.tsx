@@ -3,9 +3,6 @@ import {
   Check,
   FolderOpen,
   Image as ImageIcon,
-  LayoutGrid,
-  Minus,
-  PanelLeft,
   Save,
   RefreshCw,
   Settings2,
@@ -185,7 +182,7 @@ export function SettingsPage() {
     <div className="page settings-page">
       <PageHeader
         title="设置"
-        description="配置账户、Java、游戏目录与启动参数。"
+        description="配置账户、运行环境、外观布局与启动方式。"
         actions={
           <button
             type="button"
@@ -199,6 +196,28 @@ export function SettingsPage() {
         }
       />
 
+      <nav className="settings-jump" aria-label="设置分区">
+        {[
+          ["account", "账户"],
+          ["java", "Java"],
+          ["game", "游戏目录"],
+          ["appearance", "外观与布局"],
+          ["launch", "启动设置"],
+          ["downloads", "下载与缓存"],
+          ["about", "关于"],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            onClick={() =>
+              document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
       {error && (
         <div className="inline-alert error">
           <Wrench size={16} />
@@ -209,7 +228,7 @@ export function SettingsPage() {
         </div>
       )}
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="account">
         <div className="section-head">
           <h2>账户</h2>
           <button type="button" className="btn btn-sm btn-secondary" onClick={() => setAccountDialogOpen(true)}>
@@ -229,7 +248,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="java">
         <div className="section-head">
           <h2>Java 运行时</h2>
           <div className="section-actions">
@@ -275,7 +294,7 @@ export function SettingsPage() {
         )}
       </section>
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="game">
         <div className="section-head">
           <h2>游戏目录</h2>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => void browseDirectory()}>
@@ -306,85 +325,92 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="appearance">
         <div className="section-head">
-          <h2>外观</h2>
+          <h2>外观与布局</h2>
         </div>
         <div className="settings-row">
-          <span className="settings-label">界面主题</span>
+          <span className="settings-label">自定义布局</span>
           <div className="settings-control">
-            <div className="theme-options">
-              <button
-                type="button"
-                className={cx(
-                  "theme-option",
-                  appearance.theme === "clean" && "is-active",
-                )}
-                onClick={() => setAppearance({ theme: "clean" })}
-              >
-                <span className="theme-option-preview is-clean">
-                  <span />
-                  <span />
-                </span>
-                <span className="theme-option-copy">
-                  <strong>
-                    <PanelLeft size={13} />
-                    清爽
-                  </strong>
-                  <small>默认布局，侧边栏 + 页面</small>
-                </span>
-                {appearance.theme === "clean" && <Check size={14} />}
-              </button>
-              <button
-                type="button"
-                className={cx(
-                  "theme-option",
-                  appearance.theme === "minimal" && "is-active",
-                )}
-                onClick={() => setAppearance({ theme: "minimal" })}
-              >
-                <span className="theme-option-preview is-minimal">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                <span className="theme-option-copy">
-                  <strong>
-                    <Minus size={13} />
-                    极简
-                    <span className="theme-beta">BETA</span>
-                  </strong>
-                  <small>隐藏侧栏，只留图标导航和启动核心</small>
-                </span>
-                {appearance.theme === "minimal" && <Check size={14} />}
-              </button>
-              <button
-                type="button"
-                className={cx(
-                  "theme-option",
-                  appearance.theme === "tiles" && "is-active",
-                )}
-                onClick={() => setAppearance({ theme: "tiles" })}
-              >
-                <span className="theme-option-preview is-tiles">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                <span className="theme-option-copy">
-                  <strong>
-                    <LayoutGrid size={13} />
-                    封面墙
-                    <span className="theme-beta">BETA</span>
-                  </strong>
-                  <small>独立的实例海报墙 + 实例 Focus</small>
-                </span>
-                {appearance.theme === "tiles" && <Check size={14} />}
-              </button>
+            <div className="layout-grid">
+              <label className="layout-field">
+                <span>侧栏位置</span>
+                <div className="segmented segmented-sm">
+                  {(["left", "right"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={cx(appearance.layout.sidebar === value && "is-active")}
+                      onClick={() => setAppearance({ layout: { sidebar: value } })}
+                    >
+                      {value === "left" ? "左侧" : "右侧"}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <label className="layout-field">
+                <span>侧栏宽度</span>
+                <div className="segmented segmented-sm">
+                  {(["compact", "standard", "wide"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={cx(appearance.layout.sidebarWidth === value && "is-active")}
+                      onClick={() => setAppearance({ layout: { sidebarWidth: value } })}
+                    >
+                      {value === "compact" ? "窄" : value === "standard" ? "标准" : "宽"}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <label className="layout-field">
+                <span>内容密度</span>
+                <div className="segmented segmented-sm">
+                  {(["comfortable", "compact"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={cx(appearance.layout.density === value && "is-active")}
+                      onClick={() => setAppearance({ layout: { density: value } })}
+                    >
+                      {value === "comfortable" ? "舒适" : "紧凑"}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <label className="layout-field">
+                <span>内容宽度</span>
+                <div className="segmented segmented-sm">
+                  {(["contained", "full"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={cx(appearance.layout.contentWidth === value && "is-active")}
+                      onClick={() => setAppearance({ layout: { contentWidth: value } })}
+                    >
+                      {value === "contained" ? "居中" : "铺满"}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <label className="layout-field">
+                <span>启动页</span>
+                <div className="segmented segmented-sm">
+                  {(["centered", "split"] as const).map((value) => (
+                    <button
+                      type="button"
+                      key={value}
+                      className={cx(appearance.layout.launch === value && "is-active")}
+                      onClick={() => setAppearance({ layout: { launch: value } })}
+                    >
+                      {value === "centered" ? "居中" : "信息分栏"}
+                    </button>
+                  ))}
+                </div>
+              </label>
             </div>
             <span className="field-hint">
-              清爽是默认主题；极简会隐藏侧栏和启动页底部卡片；封面墙是独立壳层。
+              同一套基础主题，按你的习惯调整导航、密度和信息布局，设置会立即生效。
             </span>
           </div>
         </div>
@@ -426,7 +452,7 @@ export function SettingsPage() {
               </div>
             </div>
             <span className="field-hint">
-              会压缩后保存在本机，用于启动页和极简模式；图片不会上传。
+              会压缩后保存在本机并用于启动页背景；图片不会上传。
             </span>
           </div>
         </div>
@@ -484,7 +510,7 @@ export function SettingsPage() {
         />
       </section>
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="launch">
         <div className="section-head">
           <h2>启动设置</h2>
           <span className="section-hint">
@@ -605,7 +631,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section">
+      <section className="panel settings-section" id="downloads">
         <div className="section-head">
           <h2>下载与缓存</h2>
         </div>
@@ -668,7 +694,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel settings-section about-section">
+      <section className="panel settings-section about-section" id="about">
         <div className="section-head">
           <h2>关于</h2>
         </div>

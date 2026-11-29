@@ -32,7 +32,6 @@ export function DownloadsPage() {
   const navigate = useAppStore((s) => s.navigate);
   const toast = useAppStore((s) => s.toast);
   const selectedInstalled = useAppStore((s) => s.boot?.config.selectedVersion);
-  const launcherTheme = useAppStore((s) => s.appearance.theme);
   const communitySource = useAppStore(
     (s) => s.boot?.config.communitySource ?? "official",
   );
@@ -105,12 +104,6 @@ export function DownloadsPage() {
 
   return (
     <div className="page downloads-page">
-      {launcherTheme === "minimal" && (
-        <div className="minimal-inline-heading">
-          <h1>下载</h1>
-          <p>安装游戏版本、Mod、整合包和资源。</p>
-        </div>
-      )}
       <div className="download-topbar">
         <div className="segmented download-tabs">
           <button

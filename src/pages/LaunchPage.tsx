@@ -183,10 +183,6 @@ export function LaunchPage() {
           </button>
         )}
 
-        <span className="launch-hero-version">
-          {versionTitle(selected.id, selected.inheritsFrom, selected.loader)}
-        </span>
-
         <button
           type="button"
           className={cx("launch-status", `is-${statusTone}`)}
@@ -196,6 +192,36 @@ export function LaunchPage() {
           {statusText}
           <ChevronDown size={12} />
         </button>
+
+        <div className="launch-instance">
+          <button
+            type="button"
+            className="launch-instance-main"
+            onClick={() => setPickerOpen(true)}
+          >
+            <span className="launch-instance-icon">
+              <Layers size={16} />
+            </span>
+            <span className="launch-instance-copy">
+              <strong>{versionTitle(selected.id, selected.inheritsFrom, selected.loader)}</strong>
+              <small>
+                {loaderLabel(selected.loader)} ·{" "}
+                {boot.selectedJava ? `Java ${boot.selectedJava.major}` : "Java 自动"} ·{" "}
+                {boot.config.memoryMb} MB
+              </small>
+            </span>
+            <ChevronDown size={14} />
+          </button>
+          <button
+            type="button"
+            className="launch-instance-settings"
+            title="版本设置"
+            aria-label="版本设置"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Settings2 size={16} />
+          </button>
+        </div>
           </div>
 
           <aside className="launch-hero-side">
@@ -273,34 +299,6 @@ export function LaunchPage() {
           </aside>
         </div>
       </section>
-
-      <div className="launch-bottom">
-        <button
-          type="button"
-          className="launch-bottom-button"
-          onClick={() => setPickerOpen(true)}
-        >
-          <Layers size={17} />
-          <span>
-            <strong>版本选择</strong>
-            <small>
-              {versionTitle(selected.id, selected.inheritsFrom, selected.loader)}
-            </small>
-          </span>
-          <ChevronDown size={13} />
-        </button>
-        <button
-          type="button"
-          className="launch-bottom-button"
-          onClick={() => setSettingsOpen(true)}
-        >
-          <Settings2 size={17} />
-          <span>
-            <strong>版本设置</strong>
-            <small>{loaderLabel(selected.loader)} · 内存 / Java</small>
-          </span>
-        </button>
-      </div>
 
       <VersionSelectDialog open={pickerOpen} onClose={() => setPickerOpen(false)} />
       <InstanceDialog

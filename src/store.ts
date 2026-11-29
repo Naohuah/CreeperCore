@@ -5,6 +5,7 @@ import {
   readAppearance,
   saveAppearance,
   type Appearance,
+  type AppearancePatch,
 } from "./lib/appearance";
 import { errorMessage, versionTitle } from "./lib/format";
 import type {
@@ -114,7 +115,7 @@ interface AppStore {
   contentTask: ContentTask | null;
   game: GameUiState;
   initialize: () => Promise<void>;
-  setAppearance: (patch: Partial<Appearance>) => void;
+  setAppearance: (patch: AppearancePatch) => void;
   setContentTask: (task: ContentTask | null) => void;
   refresh: (quiet?: boolean) => Promise<void>;
   navigate: (page: PageId) => void;
@@ -181,7 +182,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
   setContentTask: (task) => set({ contentTask: task }),
 
   setAppearance: (patch) => {
-    const appearance = { ...get().appearance, ...patch };
+    const current = get().appearance;
+    const appearance: Appearance = {
+      ...current,
+      ...patch,
+      layout: { ...current.layout, ...patch.layout },
+    };
     saveAppearance(appearance);
     set({ appearance });
   },

@@ -1,22 +1,5 @@
 import { CreeperMark } from "./CreeperMark";
 
-export function Splash() {
-  return (
-    <div className="splash">
-      <div className="splash-content">
-        <div className="splash-mark">
-          <CreeperMark size={72} halo />
-        </div>
-        <h1 className="splash-wordmark">苦力怕启动器</h1>
-        <span className="splash-sub">CREEPER CORE · 正在加载本地核心</span>
-        <div className="splash-progress">
-          <span />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function BootError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="boot-error">

@@ -1,18 +1,28 @@
 export type AccentKey = "green" | "blue" | "pink" | "orange" | "purple";
-export type LauncherTheme = "clean" | "minimal" | "tiles";
-export type TileWallpaperMode = "default" | "custom";
+export type SidebarSide = "left" | "right";
+export type SidebarWidth = "compact" | "standard" | "wide";
+export type LayoutDensity = "comfortable" | "compact";
+export type ContentWidth = "full" | "contained";
+export type LaunchLayout = "centered" | "split";
+
+export interface LayoutConfig {
+  sidebar: SidebarSide;
+  sidebarWidth: SidebarWidth;
+  density: LayoutDensity;
+  contentWidth: ContentWidth;
+  launch: LaunchLayout;
+}
 
 export interface Appearance {
-  /** clean = sidebar layout; minimal = icon rail only; tiles = Cover Wall. */
-  theme: LauncherTheme;
   background: string | null;
   accent: AccentKey;
   dim: number;
-  /** Cover Wall wallpapers: project-shipped defaults, or one custom image. */
-  tileWallpaperMode: TileWallpaperMode;
-  tileWallpaperRandom: boolean;
-  tileWallpaperCustom: string | null;
+  layout: LayoutConfig;
 }
+
+export type AppearancePatch = Omit<Partial<Appearance>, "layout"> & {
+  layout?: Partial<LayoutConfig>;
+};
 
 export interface AccentPreset {
   key: AccentKey;
@@ -32,35 +42,50 @@ export const ACCENTS: AccentPreset[] = [
 
 const STORAGE_KEY = "creeper-core-appearance";
 
+export const DEFAULT_LAYOUT: LayoutConfig = {
+  sidebar: "left",
+  sidebarWidth: "standard",
+  density: "comfortable",
+  contentWidth: "contained",
+  launch: "centered",
+};
+
 export const DEFAULT_APPEARANCE: Appearance = {
-  theme: "clean",
   background: null,
   accent: "green",
   dim: 0.48,
-  tileWallpaperMode: "default",
-  tileWallpaperRandom: false,
-  tileWallpaperCustom: null,
+  layout: DEFAULT_LAYOUT,
 };
 
 export function accentPreset(key: AccentKey): AccentPreset {
   return ACCENTS.find((preset) => preset.key === key) ?? ACCENTS[0];
 }
 
+function readLayout(value: unknown): LayoutConfig {
+  const source = value && typeof value === "object" ? (value as Partial<LayoutConfig>) : {};
+  return {
+    sidebar: source.sidebar === "right" ? "right" : "left",
+    sidebarWidth:
+      source.sidebarWidth === "compact"
+        ? "compact"
+        : source.sidebarWidth === "wide"
+          ? "wide"
+          : "standard",
+    density: source.density === "compact" ? "compact" : "comfortable",
+    contentWidth: source.contentWidth === "full" ? "full" : "contained",
+    launch: source.launch === "split" ? "split" : "centered",
+  };
+}
+
 export function readAppearance(): Appearance {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_APPEARANCE;
-    const value = JSON.parse(raw) as Partial<Appearance>;
+    const value = JSON.parse(raw) as Partial<Appearance> & { theme?: string };
     const accent = ACCENTS.some((preset) => preset.key === value.accent)
       ? (value.accent as AccentKey)
       : "green";
     return {
-      theme:
-        value.theme === "tiles"
-          ? "tiles"
-          : value.theme === "minimal"
-            ? "minimal"
-            : "clean",
       background:
         typeof value.background === "string" && value.background.startsWith("data:image/")
           ? value.background
@@ -70,25 +95,30 @@ export function readAppearance(): Appearance {
         typeof value.dim === "number" && Number.isFinite(value.dim)
           ? Math.max(0, Math.min(0.8, value.dim))
           : DEFAULT_APPEARANCE.dim,
-      // Older builds stored the project default as "official".
-      tileWallpaperMode: value.tileWallpaperMode === "custom" ? "custom" : "default",
-      tileWallpaperRandom: value.tileWallpaperRandom === true,
-      tileWallpaperCustom:
-        typeof value.tileWallpaperCustom === "string" &&
-        value.tileWallpaperCustom.startsWith("data:image/")
-          ? value.tileWallpaperCustom
-          : null,
+      // The old minimal/tiles flags are intentionally dropped here.
+      layout: readLayout(value.layout),
     };
   } catch {
     return DEFAULT_APPEARANCE;
   }
 }
 
+const SIDEBAR_PX: Record<SidebarWidth, string> = {
+  compact: "144px",
+  standard: "160px",
+  wide: "184px",
+};
+
 export function applyAppearance(appearance: Appearance): void {
   if (typeof document === "undefined") return;
   const preset = accentPreset(appearance.accent);
   const root = document.documentElement;
-  root.dataset.launcherTheme = appearance.theme;
+  root.dataset.sidebar = appearance.layout.sidebar;
+  root.dataset.sidebarWidth = appearance.layout.sidebarWidth;
+  root.dataset.density = appearance.layout.density;
+  root.dataset.contentWidth = appearance.layout.contentWidth;
+  root.dataset.launchLayout = appearance.layout.launch;
+  root.style.setProperty("--sidebar-width", SIDEBAR_PX[appearance.layout.sidebarWidth]);
   root.style.setProperty("--green", preset.color);
   root.style.setProperty("--green-dark", preset.dark);
   root.style.setProperty("--green-soft", preset.soft);
@@ -98,14 +128,7 @@ export function applyAppearance(appearance: Appearance): void {
   );
   root.style.setProperty("--accent", preset.color);
   root.style.setProperty("--accent-soft", preset.soft);
-
-  // The clean shell is a light surface, so the theme colour has to reach the
-  // paper, cards, dividers and muted fills too. Otherwise only two buttons
-  // change and the theme still reads as the old green.
-  root.style.setProperty(
-    "--bg",
-    `color-mix(in srgb, ${preset.color} 5%, #f3f5f1)`,
-  );
+  root.style.setProperty("--bg", `color-mix(in srgb, ${preset.color} 5%, #f3f5f1)`);
   root.style.setProperty(
     "--surface",
     `color-mix(in srgb, ${preset.color} 2.5%, #ffffff)`,
@@ -156,9 +179,7 @@ export async function prepareBackground(file: File): Promise<string> {
     element.onerror = () => reject(new Error("图片无法解析"));
     element.src = raw;
   });
-  const maxWidth = 1920;
-  const maxHeight = 1080;
-  const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
+  const scale = Math.min(1, 1920 / image.width, 1080 / image.height);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
