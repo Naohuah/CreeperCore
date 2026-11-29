@@ -868,7 +868,15 @@ html[data-sidebar-collapsed="true"] .app-shell {
 }
 
 html[data-sidebar-collapsed="true"] .sidebar {
-  display: none;
+  display: none !important;
+}
+
+/* Regardless of whether the sidebar was left or right, the content must
+   occupy the full grid after collapsing. */
+html[data-sidebar-collapsed="true"] .main {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0;
 }
 
 .app.has-wallpaper .titlebar-sidebar-toggle {
@@ -908,4 +916,19 @@ html[data-sidebar-collapsed="true"] .sidebar {
 
 .app-booting .boot-stage {
   min-height: calc(100vh - 40px);
+}
+
+
+/* The old -78px launch offset was a left-sidebar compensation. Make it
+   follow the real sidebar state instead of always pulling content left. */
+html[data-sidebar="left"]:not([data-sidebar-collapsed="true"]) .app:not(.is-minimal) .launch-page-simple {
+  transform: translateX(calc(var(--sidebar-width) / -2)) !important;
+}
+
+html[data-sidebar="right"]:not([data-sidebar-collapsed="true"]) .app:not(.is-minimal) .launch-page-simple {
+  transform: translateX(calc(var(--sidebar-width) / 2)) !important;
+}
+
+html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
+  transform: none !important;
 }
