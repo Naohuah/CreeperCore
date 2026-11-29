@@ -70,7 +70,7 @@
 - 拖动、尺寸、增删、保存
 - 替换绝对定位自由画布
 
-### Phase 4 — Resource Center
+### Phase 4 — Resource Center（进行中：下载 + 本地模组已完成）
 
 - 游戏下载
 - Mod / 整合包 / 资源包 / 光影 / 数据包

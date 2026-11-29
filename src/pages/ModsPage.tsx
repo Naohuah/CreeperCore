@@ -22,7 +22,13 @@ import {
   modInitial,
 } from "../lib/format";
 import { CreeperMark } from "../components/CreeperMark";
-import { EmptyState, LoaderBadge, PageHeader, Toggle } from "../components/Ui";
+import {
+  CCBadge,
+  CCButton,
+  CCPageHeader,
+  CCSegmented,
+  CCSwitch,
+} from "../ui/primitives";
 import type { ModInfo, ModUpdateInfo } from "../lib/types";
 
 type ModFilter = "all" | "enabled" | "disabled" | "issues";
@@ -247,78 +253,78 @@ export function ModsPage() {
   if (!boot) return null;
 
   return (
-    <div className="page mods-page">
-      <PageHeader
+    <div className="cc-page cc-mods">
+      <CCPageHeader
+        eyebrow="INSTANCE CONTENT"
         title="模组管理"
         description="管理当前版本的模组、依赖和启用状态。"
         actions={
-          <div className="page-action-row">
-            <button type="button" className="btn btn-ghost" onClick={() => void openModsFolder()}>
-              <FolderOpen size={15} />
+          <>
+            <CCButton
+              variant="ghost"
+              size="sm"
+              icon={<FolderOpen size={14} />}
+              onClick={() => void openModsFolder()}
+            >
               打开目录
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </CCButton>
+            <CCButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={14} />}
               onClick={() => void loadMods()}
               disabled={busyFile !== null}
             >
-              <RefreshCw size={15} />
               刷新
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </CCButton>
+            <CCButton
+              variant="secondary"
+              size="sm"
+              icon={<RefreshCw size={14} className={checkingUpdates ? "spin" : undefined} />}
               onClick={() => void checkUpdates()}
               disabled={!selectedId || checkingUpdates || updatingFile !== null}
             >
-              <RefreshCw size={15} className={checkingUpdates ? "spin" : undefined} />
               {checkingUpdates ? "检查中…" : "检查更新"}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </CCButton>
+            <CCButton
+              variant="secondary"
+              size="sm"
+              icon={<DownloadCloud size={14} />}
               onClick={() => openDownloads("mods")}
             >
-              <DownloadCloud size={15} />
               下载新 Mod
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
+            </CCButton>
+            <CCButton
+              variant="primary"
+              size="sm"
+              icon={importing ? <RefreshCw size={14} className="spin" /> : <Plus size={14} />}
               onClick={() => void importMods()}
               disabled={!selectedId || importing || busyFile !== null}
             >
-              {importing ? <RefreshCw size={15} className="spin" /> : <Plus size={15} />}
               安装模组
-            </button>
-          </div>
+            </CCButton>
+          </>
         }
       />
 
       {!selectedId ? (
-        <section className="panel">
-          <EmptyState
-            art={<CreeperMark size={56} />}
-            title="先选择一个版本"
-            description="模组属于具体的游戏版本。安装或选择一个带模组加载器的版本后再来。"
-            action={
-              <button type="button" className="btn btn-primary" onClick={() => navigate("versions")}>
-                前往版本管理
-              </button>
-            }
-          />
-        </section>
+        <div className="cc-empty">
+          <CreeperMark size={48} />
+          <strong>先选择一个版本</strong>
+          <p>模组属于具体的游戏版本。安装或选择一个带模组加载器的版本后再来。</p>
+          <CCButton variant="primary" onClick={() => navigate("versions")}>
+            前往版本管理
+          </CCButton>
+        </div>
       ) : (
         <>
-          <div className="context-bar">
-            <div className="context-main">
-              <CreeperMark size={28} />
+          <div className="cc-context">
+            <div className="cc-context-main">
+              <span className="cc-context-icon"><Package size={16} /></span>
               <strong>{version ? version.id : selectedId}</strong>
-              <LoaderBadge loader={version?.loader ?? "vanilla"} compact />
-              <span>{loaderLabel(version?.loader)}</span>
+              <CCBadge tone="neutral">{loaderLabel(version?.loader)}</CCBadge>
             </div>
-            <div className="context-stats">
+            <div className="cc-context-stats">
               <span>已启用 {enabled.length}</span>
               <span>已禁用 {disabledCount}</span>
               <span>{formatBytes(totalSize)}</span>
@@ -326,26 +332,23 @@ export function ModsPage() {
           </div>
 
           {updates.length > 0 && (
-            <div className="inline-alert info mod-update-alert">
-              <RefreshCw size={16} />
-              <div className="mod-update-copy">
+            <div className="cc-notice cc-notice-info">
+              <RefreshCw size={15} />
+              <div>
                 <strong>{updates.length} 个模组可以更新</strong>
-                <span>更新会替换旧文件；如果游戏正在运行，请点标题栏的重启按钮。</span>
-                <div className="mod-update-list">
+                <div className="cc-update-list">
                   {updates.map((update) => (
-                    <div className="mod-update-row" key={update.fileName}>
+                    <div className="cc-update-row" key={update.fileName}>
                       <span title={update.fileName}>{update.name}</span>
-                      <small>
-                        {update.currentVersion || "当前版本"} → {update.latestVersion}
-                      </small>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
+                      <small>{update.currentVersion || "当前版本"} → {update.latestVersion}</small>
+                      <CCButton
+                        variant="secondary"
+                        size="sm"
                         disabled={updatingFile !== null}
                         onClick={() => void installUpdate(update)}
                       >
                         {updatingFile === update.fileName ? "更新中…" : "更新"}
-                      </button>
+                      </CCButton>
                     </div>
                   ))}
                 </div>
@@ -354,77 +357,54 @@ export function ModsPage() {
           )}
 
           {issueMods.length > 0 && (
-            <div className="inline-alert warn">
-              <AlertTriangle size={16} />
+            <div className="cc-notice cc-notice-warn">
+              <AlertTriangle size={15} />
               <div>
                 <strong>{issueMods.length} 个模组需要关注</strong>
-                <span>
-                  {issueMods
-                    .slice(0, 3)
-                    .map((mod) =>
-                      mod.dependencyIssues?.length
-                        ? `${mod.name}：${mod.dependencyIssues[0]}`
-                        : mod.conflicts?.length
-                          ? `${mod.name}：${mod.conflicts[0]}`
-                          : mod.missingDependencies.length > 0
-                            ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
-                            : `${mod.name} 存在重复或读取问题`,
-                    )
-                    .join("；")}
-                </span>
+                <p>
+                  {issueMods.slice(0, 3).map((mod) =>
+                    mod.dependencyIssues?.length
+                      ? `${mod.name}：${mod.dependencyIssues[0]}`
+                      : mod.conflicts?.length
+                        ? `${mod.name}：${mod.conflicts[0]}`
+                        : mod.missingDependencies.length > 0
+                          ? `${mod.name} 缺少 ${mod.missingDependencies.join("、")}`
+                          : `${mod.name} 存在重复或读取问题`,
+                  ).join("；")}
+                </p>
               </div>
-              <div className="mod-issue-actions">
+              <div className="cc-notice-actions">
                 {compatMods.length > 0 && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => setShowConflictHelp((open) => !open)}
-                  >
-                    {showConflictHelp ? "收起建议" : "查看兼容性建议"}
+                  <button type="button" className="cc-text-button" onClick={() => setShowConflictHelp((open) => !open)}>
+                    {showConflictHelp ? "收起建议" : "兼容性建议"}
                   </button>
                 )}
-                <button type="button" className="text-button" onClick={() => setFilter("issues")}>
-                  只看有问题的
+                <button type="button" className="cc-text-button" onClick={() => setFilter("issues")}>
+                  只看问题
                 </button>
               </div>
             </div>
           )}
 
           {showConflictHelp && compatMods.length > 0 && (
-            <div className="mod-conflict-help">
-              <div className="mod-conflict-help-head">
-                <AlertTriangle size={15} />
-                <div>
-                  <strong>模组依赖与兼容性处理建议</strong>
-                  <span>这些提示来自依赖版本范围和 breaks / conflicts 声明，已按当前安装版本匹配。</span>
-                </div>
-              </div>
-              <div className="mod-conflict-list">
-                {compatMods.flatMap((mod) =>
-                  compatMessages(mod).map((message, index) => (
-                    <div className="mod-conflict-item" key={`${mod.fileName}-${index}`}>
-                      <strong>{mod.name}</strong>
-                      <span>{message}</span>
-                    </div>
-                  )),
-                )}
-              </div>
-              <p>
-                优先更新被声明不兼容的模组到更高版本；如果暂时没有兼容版本，再到“有问题”中禁用其中一个模组。
-              </p>
-              <div className="mod-conflict-actions">
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => openDownloads("mods")}>
-                  打开 Mod 下载
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFilter("issues")}>
-                  只看问题模组
-                </button>
-              </div>
+            <div className="cc-conflict-help">
+              <strong>依赖与兼容性处理建议</strong>
+              {compatMods.flatMap((mod) =>
+                compatMessages(mod).map((message, index) => (
+                  <div className="cc-conflict-row" key={`${mod.fileName}-${index}`}>
+                    <span>{mod.name}</span>
+                    <small>{message}</small>
+                  </div>
+                )),
+              )}
+              <CCButton variant="secondary" size="sm" onClick={() => openDownloads("mods")}>
+                打开 Mod 下载
+              </CCButton>
             </div>
           )}
 
-          <div className="toolbar">
-            <label className="search-box">
+          <div className="cc-toolbar">
+            <label className="cc-search">
               <Search size={15} />
               <input
                 value={query}
@@ -433,147 +413,107 @@ export function ModsPage() {
                 aria-label="搜索模组"
               />
             </label>
-            <div className="filter-pills">
-              {(
-                [
-                  ["all", "全部"],
-                  ["enabled", "已启用"],
-                  ["disabled", "已禁用"],
-                  ["issues", "有问题"],
-                ] as Array<[ModFilter, string]>
-              ).map(([value, label]) => (
-                <button
-                  type="button"
-                  key={value}
-                  className={cx("filter-pill", filter === value && "is-active")}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="result-count">{filtered.length} 个模组</span>
+            <CCSegmented
+              value={filter}
+              onChange={setFilter}
+              label="模组筛选"
+              options={[
+                { value: "all", label: "全部" },
+                { value: "enabled", label: "已启用" },
+                { value: "disabled", label: "已禁用" },
+                { value: "issues", label: "有问题" },
+              ]}
+            />
+            <span className="cc-result-count">{filtered.length} 个模组</span>
           </div>
 
           {mods.length === 0 ? (
-            <section className="panel mods-empty-panel empty-fill-panel">
-              <EmptyState
-                art={<Package size={30} />}
-                title="还没有安装模组"
-                description="从 Modrinth 下载，或选择一个本地 .jar 文件加入当前版本。"
-                action={
-                  <div className="empty-actions">
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => openDownloads("mods")}
-                    >
-                      <DownloadCloud size={15} />
-                      下载 Mod
-                    </button>
-                    <button type="button" className="btn btn-primary" onClick={() => void importMods()}>
-                      <Plus size={15} />
-                      安装模组
-                    </button>
-                  </div>
-                }
-              />
-            </section>
-          ) : filtered.length === 0 ? (
-            <section className="panel mods-empty-panel empty-fill-panel">
-              <EmptyState art={<Search size={28} />} title="没有匹配的模组" description="换一个搜索词或筛选条件。" />
-            </section>
-          ) : (
-            <section className="panel data-panel">
-              <div className="data-head mod-table">
-                <span>模组</span>
-                <span>加载器</span>
-                <span>状态</span>
-                <span />
+            <div className="cc-empty">
+              <Package size={42} />
+              <strong>还没有安装模组</strong>
+              <p>从 Modrinth 下载，或选择一个本地 .jar 文件加入当前版本。</p>
+              <div className="cc-empty-actions">
+                <CCButton variant="secondary" onClick={() => openDownloads("mods")}>下载 Mod</CCButton>
+                <CCButton variant="primary" onClick={() => void importMods()}>安装模组</CCButton>
               </div>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="cc-empty">
+              <Search size={36} />
+              <strong>没有匹配的模组</strong>
+              <p>换一个搜索词或筛选条件。</p>
+            </div>
+          ) : (
+            <div className="cc-mod-list">
               {filtered.map((mod) => {
                 const issue = hasIssue(mod);
                 const busy = busyFile === mod.fileName;
                 return (
-                  <div className={cx("data-row mod-table", !mod.enabled && "is-disabled")} key={mod.fileName}>
-                    <div className="mod-primary">
-                      <span
-                        className={cx("mod-tile", mod.icon && "has-image")}
-                        style={
-                          mod.icon
-                            ? undefined
-                            : {
-                                background: `linear-gradient(135deg, ${modColor(
-                                  mod.name,
-                                )}, ${modColor(mod.modId ?? mod.name)})`,
-                              }
-                        }
-                      >
-                        {mod.icon ? (
-                          <img src={mod.icon} alt="" loading="lazy" />
-                        ) : (
-                          modInitial(mod.name)
-                        )}
-                      </span>
-                      <div className="mod-copy">
-                        <div className="mod-title">
-                          <strong>{mod.name}</strong>
-                          {mod.version && <span>v{mod.version}</span>}
-                          {mod.duplicate && <span className="tag tag-danger">重复</span>}
-                        </div>
-                        <span className="mod-description" title={mod.description ?? undefined}>
-                          {mod.descriptionZh || mod.description || mod.fileName}
-                        </span>
-                        <span className="mod-meta">
-                          {mod.modId ?? "未知 ID"} · {formatBytes(mod.size)} ·{" "}
-                          {formatRelative(new Date(mod.modified).toISOString())}
-                        </span>
-                        {issue && (
-                          <span className="mod-warning">
-                            <AlertTriangle size={12} />
+                  <article className={cx("cc-mod-card", !mod.enabled && "is-disabled")} key={mod.fileName}>
+                    <span
+                      className={cx("cc-mod-icon", mod.icon && "has-image")}
+                      style={mod.icon ? undefined : {
+                        background: `linear-gradient(135deg, ${modColor(mod.name)}, ${modColor(mod.modId ?? mod.name)})`,
+                      }}
+                    >
+                      {mod.icon ? <img src={mod.icon} alt="" loading="lazy" /> : modInitial(mod.name)}
+                    </span>
+                    <div className="cc-mod-copy">
+                      <div className="cc-mod-title">
+                        <strong>{mod.name}</strong>
+                        {mod.version && <span>v{mod.version}</span>}
+                        {mod.duplicate && <CCBadge tone="warn">重复</CCBadge>}
+                      </div>
+                      <p title={mod.description ?? undefined}>
+                        {mod.descriptionZh || mod.description || mod.fileName}
+                      </p>
+                      <div className="cc-mod-meta">
+                        <span>{mod.modId ?? "未知 ID"}</span>
+                        <span>{formatBytes(mod.size)}</span>
+                        <span>{formatRelative(new Date(mod.modified).toISOString())}</span>
+                        <span>{loaderLabel(mod.loader)}</span>
+                      </div>
+                      {issue && (
+                        <div className="cc-mod-warning">
+                          <AlertTriangle size={12} />
+                          <span>
                             {mod.dependencyIssues?.length
                               ? `依赖版本：${mod.dependencyIssues[0]}`
                               : mod.conflicts?.length
                                 ? `兼容性：${mod.conflicts[0]}`
                                 : mod.readError
-                                ? "无法读取模组信息"
-                                : mod.missingDependencies.length > 0
-                                  ? `缺少依赖：${mod.missingDependencies.join("、")}`
-                                  : "存在重复的 mod ID"}
+                                  ? "无法读取模组信息"
+                                  : mod.missingDependencies.length > 0
+                                    ? `缺少依赖：${mod.missingDependencies.join("、")}`
+                                    : "存在重复的 mod ID"}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <LoaderBadge loader={mod.loader === "unknown" ? "unknown" : mod.loader} compact />
-                    </div>
-                    <div className="mod-toggle">
-                      <Toggle
+                    <div className="cc-mod-actions">
+                      <CCSwitch
                         checked={mod.enabled}
                         disabled={busy}
                         onChange={(next) => void toggle(mod, next)}
                         label={`${mod.enabled ? "禁用" : "启用"} ${mod.name}`}
                       />
-                      <span>{mod.enabled ? "启用" : "禁用"}</span>
-                    </div>
-                    <div className="row-actions">
                       <button
                         type="button"
-                        className="icon-button subtle danger-hover"
+                        className="cc-icon-button cc-danger"
                         title="删除模组"
                         disabled={busy}
                         onClick={() => void remove(mod)}
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
-            </section>
+            </div>
           )}
 
-          <p className="page-note">
+          <p className="cc-note">
             <ShieldCheck size={13} />
             依赖检查基于本地模组元数据；文件修改在重启游戏后生效。
           </p>

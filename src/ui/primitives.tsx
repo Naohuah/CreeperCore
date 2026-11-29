@@ -173,3 +173,30 @@ export function CCToolbar({
 }) {
   return <div className={cx("cc-toolbar", className)}>{children}</div>;
 }
+
+
+export function CCSwitch({
+  checked,
+  onChange,
+  label,
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={cx("cc-switch", checked && "is-on")}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+    >
+      <span />
+    </button>
+  );
+}
