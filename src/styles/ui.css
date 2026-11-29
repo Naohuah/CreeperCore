@@ -4769,3 +4769,206 @@ html[data-sidebar-collapsed="true"] .cc-install-dock {
   height: 100%;
   background: color-mix(in srgb, var(--cc-surface-2) 72%, transparent);
 }
+
+
+/* Wallpaper surface system ------------------------------------------------
+   The wallpaper is never dimmed globally. Readability comes from local glass
+   surfaces plus ink tokens derived from the wallpaper luminance. */
+.app.has-wallpaper {
+  --wall-ink: #fff;
+  --wall-muted: rgb(255 255 255 / 66%);
+  --wall-hover: rgb(16 24 18 / 22%);
+  --wall-panel: rgb(19 27 22 / 68%);
+  --wall-panel-strong: rgb(17 24 19 / 84%);
+  --wall-border: rgb(255 255 255 / 16%);
+  --wall-shadow: rgb(8 14 10 / 28%);
+}
+
+.app.is-wallpaper-light {
+  --wall-ink: #172119;
+  --wall-muted: rgb(23 33 25 / 62%);
+  --wall-hover: rgb(255 255 255 / 48%);
+  --wall-panel: rgb(255 255 255 / 76%);
+  --wall-panel-strong: rgb(255 255 255 / 88%);
+  --wall-border: rgb(23 33 25 / 13%);
+  --wall-shadow: rgb(31 46 34 / 18%);
+}
+
+.app.has-wallpaper .cc-titlebar {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-brand-name {
+  color: var(--wall-ink);
+  text-shadow: 0 1px 4px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-brand-version {
+  border-color: var(--wall-border);
+  background: var(--wall-panel);
+  color: var(--wall-muted);
+  backdrop-filter: blur(14px);
+}
+
+.app.has-wallpaper .cc-sidebar-toggle,
+.app.has-wallpaper .cc-window-button {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-titlebar-actions {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-sidebar-toggle:hover,
+.app.has-wallpaper .cc-window-button:hover {
+  background: var(--wall-hover);
+}
+
+.app.has-wallpaper .cc-nav-item {
+  color: var(--wall-ink);
+  text-shadow: 0 1px 4px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-nav-item svg {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-nav-item:hover {
+  background: var(--wall-hover);
+}
+
+.app.has-wallpaper .cc-nav-item.is-active {
+  background: var(--cc-accent);
+  color: #fff;
+  text-shadow: none;
+}
+
+.app.has-wallpaper .cc-nav-item.is-active svg {
+  color: #fff;
+}
+
+.app.has-wallpaper .cc-running {
+  background: var(--wall-panel);
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-account {
+  color: var(--wall-ink);
+  text-shadow: 0 1px 4px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-account:hover {
+  border-color: var(--wall-border);
+  background: var(--wall-hover);
+}
+
+.app.has-wallpaper .cc-account-copy small,
+.app.has-wallpaper .cc-account-caret {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-launch-stage {
+  padding: 26px 28px 22px;
+  border: 1px solid var(--wall-border);
+  border-radius: 24px;
+  background: var(--wall-panel);
+  box-shadow: 0 24px 70px var(--wall-shadow);
+  backdrop-filter: blur(22px) saturate(1.15);
+}
+
+.app.has-wallpaper .cc-launch-avatar {
+  border-color: var(--wall-border);
+  background: var(--wall-panel-strong);
+  box-shadow: 0 12px 36px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-launch h1 {
+  color: var(--wall-ink);
+  text-shadow: 0 1px 5px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-launch-account {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-launch-resume {
+  border-color: var(--wall-border);
+  background: var(--wall-panel-strong);
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-launch-resume > span,
+.app.has-wallpaper .cc-launch-meta {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-launch-status {
+  border-color: var(--wall-border);
+  background: var(--wall-panel-strong);
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-launch-instance-main,
+.app.has-wallpaper .cc-launch-instance-settings {
+  border-color: var(--wall-border);
+  background: var(--wall-panel-strong);
+  color: var(--wall-ink);
+  box-shadow: 0 6px 18px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-launch-instance-copy small {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-launch-instance-icon {
+  background: color-mix(in srgb, var(--cc-accent) 16%, var(--wall-panel-strong));
+  color: var(--wall-ink);
+}
+
+
+/* Wallpaper: page headings, tabs and contextual bars */
+.app.has-wallpaper .cc-page-heading h1 {
+  color: var(--wall-ink);
+  text-shadow: 0 1px 5px var(--wall-shadow);
+}
+
+.app.has-wallpaper .cc-page-heading p,
+.app.has-wallpaper .cc-eyebrow {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-tabs {
+  border-bottom-color: var(--wall-border);
+}
+
+.app.has-wallpaper .cc-tabs button {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-tabs button.is-active {
+  color: var(--wall-ink);
+  border-bottom-color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-result-count {
+  color: var(--wall-muted);
+}
+
+.app.has-wallpaper .cc-context {
+  border-color: var(--wall-border);
+  background: var(--wall-panel);
+  color: var(--wall-ink);
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+.app.has-wallpaper .cc-context-main strong,
+.app.has-wallpaper .cc-context-label,
+.app.has-wallpaper .cc-context code,
+.app.has-wallpaper .cc-context-stats {
+  color: var(--wall-ink);
+}
+
+.app.has-wallpaper .cc-context-icon {
+  background: var(--wall-hover);
+  color: var(--wall-ink);
+}
