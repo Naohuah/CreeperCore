@@ -408,6 +408,23 @@ export function SettingsPage() {
                   ))}
                 </div>
               </label>
+              <label className="layout-field">
+                <span>侧栏状态</span>
+                <div className="segmented segmented-sm">
+                  {[false, true].map((value) => (
+                    <button
+                      type="button"
+                      key={String(value)}
+                      className={cx(appearance.layout.sidebarCollapsed === value && "is-active")}
+                      onClick={() =>
+                        setAppearance({ layout: { sidebarCollapsed: value } })
+                      }
+                    >
+                      {value ? "收起" : "展开"}
+                    </button>
+                  ))}
+                </div>
+              </label>
             </div>
             <span className="field-hint">
               同一套基础主题，按你的习惯调整导航、密度和信息布局，设置会立即生效。

@@ -1,5 +1,5 @@
 import { useAppStore } from "../store";
-import { RotateCcw } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, RotateCcw } from "lucide-react";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "../lib/bridge";
 import { CreeperMark } from "./CreeperMark";
 
@@ -10,6 +10,8 @@ export function Titlebar() {
   const restartGame = useAppStore((s) => s.restartGame);
   const stopping = useAppStore((s) => s.game.stopping);
   const launcherVersion = useAppStore((s) => s.boot?.system.launcherVersion);
+  const sidebarCollapsed = useAppStore((s) => s.appearance.layout.sidebarCollapsed);
+  const setAppearance = useAppStore((s) => s.setAppearance);
 
   const handleClose = async () => {
     if (installRunning) {
@@ -30,6 +32,17 @@ export function Titlebar() {
         <CreeperMark size={21} />
         <span className="brand-name">苦力怕启动器</span>
         <span className="brand-version">v{launcherVersion ?? "0.1.6"}</span>
+        <button
+          type="button"
+          className="titlebar-sidebar-toggle"
+          title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
+          onClick={() =>
+            setAppearance({ layout: { sidebarCollapsed: !sidebarCollapsed } })
+          }
+        >
+          {sidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+        </button>
       </div>
       <div className="titlebar-tools">
         {running && (

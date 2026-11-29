@@ -8,6 +8,7 @@ import {
   type AppearancePatch,
 } from "./lib/appearance";
 import { errorMessage, versionTitle } from "./lib/format";
+import { readCachedBootstrap, writeCachedBootstrap } from "./lib/bootCache";
 import type {
   BootstrapData,
   CrashReport,
@@ -163,12 +164,13 @@ const emptyGame: GameUiState = {
 let toastSeq = 0;
 const initialAppearance = readAppearance();
 applyAppearance(initialAppearance);
+const cachedBoot = readCachedBootstrap();
 
 export const useAppStore = create<AppStore>((set, get) => ({
   route: pageFromHash(),
   downloadSection: "game",
-  boot: null,
-  loading: true,
+  boot: cachedBoot,
+  loading: cachedBoot === null,
   refreshing: false,
   bootError: null,
   toasts: [],
@@ -256,6 +258,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       } else if (!boot.activeInstall && install?.running) {
         install = { ...install, running: false };
       }
+      writeCachedBootstrap(boot);
       set({
         boot,
         bootError: null,

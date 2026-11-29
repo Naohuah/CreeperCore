@@ -164,7 +164,19 @@ export default function App() {
       </div>
     );
   }
-  if (!boot) return <div className="app boot-blank" aria-hidden="true" />;
+  if (!boot) {
+    return (
+      <div className="app app-booting">
+        <Titlebar />
+        <div className="app-shell">
+          <Sidebar />
+          <main className="main">
+            <div className="page-stage boot-stage" aria-hidden="true" />
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   const Page = PAGE_COMPONENT[route];
   const wallpaper = appearance.background;

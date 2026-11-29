@@ -11,6 +11,7 @@ export interface LayoutConfig {
   density: LayoutDensity;
   contentWidth: ContentWidth;
   launch: LaunchLayout;
+  sidebarCollapsed: boolean;
 }
 
 export interface Appearance {
@@ -48,6 +49,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   density: "comfortable",
   contentWidth: "contained",
   launch: "centered",
+  sidebarCollapsed: false,
 };
 
 export const DEFAULT_APPEARANCE: Appearance = {
@@ -74,6 +76,7 @@ function readLayout(value: unknown): LayoutConfig {
     density: source.density === "compact" ? "compact" : "comfortable",
     contentWidth: source.contentWidth === "full" ? "full" : "contained",
     launch: source.launch === "split" ? "split" : "centered",
+    sidebarCollapsed: source.sidebarCollapsed === true,
   };
 }
 
@@ -118,6 +121,7 @@ export function applyAppearance(appearance: Appearance): void {
   root.dataset.density = appearance.layout.density;
   root.dataset.contentWidth = appearance.layout.contentWidth;
   root.dataset.launchLayout = appearance.layout.launch;
+  root.dataset.sidebarCollapsed = String(appearance.layout.sidebarCollapsed);
   root.style.setProperty("--sidebar-width", SIDEBAR_PX[appearance.layout.sidebarWidth]);
   root.style.setProperty("--green", preset.color);
   root.style.setProperty("--green-dark", preset.dark);
@@ -128,26 +132,26 @@ export function applyAppearance(appearance: Appearance): void {
   );
   root.style.setProperty("--accent", preset.color);
   root.style.setProperty("--accent-soft", preset.soft);
-  root.style.setProperty("--bg", `color-mix(in srgb, ${preset.color} 5%, #f3f5f1)`);
+  root.style.setProperty("--bg", `color-mix(in srgb, ${preset.color} 10%, #f3f5f1)`);
   root.style.setProperty(
     "--surface",
-    `color-mix(in srgb, ${preset.color} 2.5%, #ffffff)`,
+    `color-mix(in srgb, ${preset.color} 4%, #ffffff)`,
   );
   root.style.setProperty(
     "--surface-soft",
-    `color-mix(in srgb, ${preset.color} 6%, #f8faf7)`,
+    `color-mix(in srgb, ${preset.color} 9%, #f8faf7)`,
   );
   root.style.setProperty(
     "--surface-muted",
-    `color-mix(in srgb, ${preset.color} 9%, #eef2ec)`,
+    `color-mix(in srgb, ${preset.color} 14%, #eef2ec)`,
   );
   root.style.setProperty(
     "--border",
-    `color-mix(in srgb, ${preset.color} 14%, #dfe5dc)`,
+    `color-mix(in srgb, ${preset.color} 20%, #dfe5dc)`,
   );
   root.style.setProperty(
     "--border-strong",
-    `color-mix(in srgb, ${preset.color} 24%, #cbd5c8)`,
+    `color-mix(in srgb, ${preset.color} 30%, #cbd5c8)`,
   );
 }
 
