@@ -20,6 +20,16 @@
   --cc-shadow: 0 1px 2px rgb(31 46 34 / 4%), 0 12px 32px rgb(31 46 34 / 5%);
 }
 
+.app {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  min-height: 560px;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
 .cc-page {
   width: 100%;
   max-width: 1120px;
@@ -2414,4 +2424,39 @@ html[data-sidebar-collapsed="true"] .cc-main {
     justify-content: flex-start;
     margin-top: 6px;
   }
+}
+
+
+/* Fill the viewport for focused workspaces. */
+.app.is-launch-route .cc-main,
+.app.is-skin-route .cc-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.app.is-launch-route .cc-page-stage,
+.app.is-skin-route .cc-page-stage {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.cc-launch,
+.cc-skin {
+  flex: 1;
+  min-height: 0;
+}
+
+.cc-skin-panel {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.cc-skin-panel .skin-inline {
+  height: 100%;
+}
+
+.cc-skin-panel .skin-dialog-layout {
+  height: 100%;
 }

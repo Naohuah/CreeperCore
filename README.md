@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <code>v0.1.6</code> · Windows 10/11 · MIT License
+  <code>v0.2.0</code> · Windows 10/11 · MIT License
 </p>
 
 ---

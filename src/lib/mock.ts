@@ -475,7 +475,7 @@ let mockState: BootstrapData = {
     cpuThreads: 24,
     totalMemoryMb: 32604,
     usedMemoryMb: 14022,
-    launcherVersion: "0.1.6",
+    launcherVersion: "0.2.0",
   },
   diagnostics: diagnosticReport,
   mods,
@@ -1228,7 +1228,7 @@ export async function mockInvoke<T>(
     case "get_app_info":
       return {
         name: "CreeperCore",
-        version: "0.1.6",
+        version: "0.2.0",
         identifier: "com.creepercore.launcher",
         debugBuild: true,
       } as T;

@@ -31,7 +31,7 @@ export function Titlebar() {
       <div className="cc-brand" data-tauri-drag-region>
         <CreeperMark size={21} />
         <span className="cc-brand-name">苦力怕启动器</span>
-        <span className="cc-brand-version">v{launcherVersion ?? "0.1.6"}</span>
+        <span className="cc-brand-version">v{launcherVersion ?? "0.2.0"}</span>
         <button
           type="button"
           className="cc-sidebar-toggle"
