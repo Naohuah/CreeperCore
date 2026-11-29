@@ -55,17 +55,26 @@ function validSkinSize(width: number, height: number): boolean {
   return (width === 64 && height === 64) || (width === 128 && height === 128);
 }
 
+type SkinTab = "skin" | "library" | "cape";
+
 interface SkinDialogProps {
   open: boolean;
   account: AccountProfile;
   onClose: () => void;
   inline?: boolean;
+  initialTab?: SkinTab;
 }
 
-export function SkinDialog({ open, account, onClose, inline = false }: SkinDialogProps) {
+export function SkinDialog({
+  open,
+  account,
+  onClose,
+  inline = false,
+  initialTab = "skin",
+}: SkinDialogProps) {
   const toast = useAppStore((s) => s.toast);
   const isMicrosoft = account.kind === "msa";
-  const [tab, setTab] = useState<"skin" | "library" | "cape">("skin");
+  const [tab, setTab] = useState<SkinTab>(initialTab);
   const [profile, setProfile] = useState<MsaProfileInfo | null>(null);
   const [skin, setSkin] = useState<string | null>(null);
   const [cape, setCapeImage] = useState<string | null>(null);
@@ -84,13 +93,20 @@ export function SkinDialog({ open, account, onClose, inline = false }: SkinDialo
 
   useEffect(() => {
     if (!open) return;
-    setTab("skin");
+    setTab(initialTab);
     setError(null);
     setLibrary(readSkinLibrary());
     setLibrarySelection(null);
     const local = readLocalSkin(account);
     const online = readOnlineSkin(account);
-    setSkin(local ?? online);
+    const currentSkin = local ?? online;
+    setSkin(currentSkin);
+    if (currentSkin) {
+      const existing = readSkinLibrary();
+      if (!existing.some((item) => item.dataUrl === currentSkin)) {
+        setLibrary(addSkinToLibrary(account.username, currentSkin, "classic"));
+      }
+    }
     setCapeImage(readCape(account));
     if (!isMicrosoft) return;
     let active = true;
@@ -118,7 +134,7 @@ export function SkinDialog({ open, account, onClose, inline = false }: SkinDialo
     return () => {
       active = false;
     };
-  }, [open, account, isMicrosoft]);
+  }, [open, account, isMicrosoft, initialTab]);
 
   useEffect(() => {
     if (!open) return;

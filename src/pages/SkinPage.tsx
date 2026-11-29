@@ -40,6 +40,7 @@ export function SkinPage() {
           <SkinDialog
             open
             inline
+            initialTab="library"
             account={account}
             onClose={() => {
               /* The page stays open; management happens in place. */
