@@ -59,9 +59,10 @@ interface SkinDialogProps {
   open: boolean;
   account: AccountProfile;
   onClose: () => void;
+  inline?: boolean;
 }
 
-export function SkinDialog({ open, account, onClose }: SkinDialogProps) {
+export function SkinDialog({ open, account, onClose, inline = false }: SkinDialogProps) {
   const toast = useAppStore((s) => s.toast);
   const isMicrosoft = account.kind === "msa";
   const [tab, setTab] = useState<"skin" | "library" | "cape">("skin");
@@ -319,19 +320,8 @@ export function SkinDialog({ open, account, onClose }: SkinDialogProps) {
     }
   };
 
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="皮肤与披风"
-      description={
-        isMicrosoft
-          ? `${account.username} · Microsoft 账户`
-          : `${account.username} · 离线账户`
-      }
-      size="lg"
-      className="skin-dialog"
-    >
+  const content = (
+    <>
       <div className="skin-dialog-layout">
         <div className="skin-dialog-preview">
           <canvas
@@ -621,6 +611,27 @@ export function SkinDialog({ open, account, onClose }: SkinDialogProps) {
           {error && <p className="form-error">{error}</p>}
         </div>
       </div>
+    </>
+  );
+
+  if (inline) {
+    return <div className="skin-inline">{content}</div>;
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="皮肤与披风"
+      description={
+        isMicrosoft
+          ? `${account.username} · Microsoft 账户`
+          : `${account.username} · 离线账户`
+      }
+      size="lg"
+      className="skin-dialog"
+    >
+      {content}
     </Modal>
   );
 }

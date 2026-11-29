@@ -16,6 +16,7 @@ import { VersionsPage } from "./pages/VersionsPage";
 import { DownloadsPage } from "./pages/DownloadsPage";
 import { ModsPage } from "./pages/ModsPage";
 import { BackupsPage } from "./pages/BackupsPage";
+import { SkinPage } from "./pages/SkinPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import type { PageId } from "./lib/types";
 
@@ -25,6 +26,7 @@ const PAGE_COMPONENT: Record<PageId, () => JSX.Element | null> = {
   downloads: DownloadsPage,
   mods: ModsPage,
   backups: BackupsPage,
+  skin: SkinPage,
   settings: SettingsPage,
 };
 
@@ -34,6 +36,7 @@ const PAGE_TITLE: Record<PageId, string> = {
   downloads: "下载游戏",
   mods: "模组管理",
   backups: "备份与恢复",
+  skin: "皮肤",
   settings: "设置",
 };
 
@@ -72,6 +75,7 @@ export default function App() {
         "downloads",
         "mods",
         "backups",
+        "skin",
         "settings",
       ];
       const page: PageId =

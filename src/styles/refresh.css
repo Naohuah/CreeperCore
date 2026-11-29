@@ -1213,3 +1213,57 @@ html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
 .freeform-canvas {
   height: 100%;
 }
+
+
+/* Skin is a first-class page, not a dialog. */
+.skin-page-panel {
+  padding: 18px;
+}
+
+.skin-inline {
+  width: 100%;
+}
+
+.skin-page .skin-dialog-layout {
+  min-height: 480px;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.skin-page .skin-dialog-preview {
+  min-height: 430px;
+  border-radius: 16px;
+}
+
+.skin-page .skin-dialog-tabs {
+  border-radius: 12px;
+}
+
+.skin-page-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.skin-page-empty h2 {
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.skin-page-empty p {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .skin-page .skin-dialog-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .skin-page .skin-dialog-preview {
+    min-height: 300px;
+  }
+}

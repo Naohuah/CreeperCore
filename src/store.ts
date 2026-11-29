@@ -34,6 +34,7 @@ export const PAGES: PageId[] = [
   "downloads",
   "mods",
   "backups",
+  "skin",
   "settings",
 ];
 

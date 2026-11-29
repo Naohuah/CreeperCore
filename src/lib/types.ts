@@ -4,6 +4,7 @@ export type PageId =
   | "downloads"
   | "mods"
   | "backups"
+  | "skin"
   | "settings";
 
 export interface AccountProfile {
