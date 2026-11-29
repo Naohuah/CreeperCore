@@ -1189,3 +1189,27 @@ html[data-sidebar-collapsed="true"] .app:not(.is-minimal) .launch-page-simple {
   border-color: var(--border-strong);
   box-shadow: 0 8px 24px rgb(31 46 34 / 7%);
 }
+
+
+/* Home is a fixed, full-height canvas: it must never scroll. */
+.app.is-launch-route .main {
+  overflow: hidden;
+}
+
+.app.is-launch-route .page-stage {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.freeform-launch {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.freeform-canvas {
+  height: 100%;
+}

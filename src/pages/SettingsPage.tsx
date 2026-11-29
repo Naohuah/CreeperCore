@@ -48,6 +48,7 @@ export function SettingsPage() {
   const appearance = useAppStore((s) => s.appearance);
   const setAppearance = useAppStore((s) => s.setAppearance);
   const navigate = useAppStore((s) => s.navigate);
+  const setHomeEditing = useAppStore((s) => s.setHomeEditing);
   const backgroundRef = useRef<HTMLInputElement>(null);
   const [backgroundBusy, setBackgroundBusy] = useState(false);
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
@@ -343,9 +344,12 @@ export function SettingsPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => navigate("launch")}
+                onClick={() => {
+                  setHomeEditing(true);
+                  navigate("launch");
+                }}
               >
-                去启动页编辑
+                编辑首页布局
               </button>
             </div>
           </div>

@@ -28,11 +28,12 @@ export function FreeformLaunch() {
   const setAccountDialogOpen = useAppStore((s) => s.setAccountDialogOpen);
   const appearance = useAppStore((s) => s.appearance);
   const setAppearance = useAppStore((s) => s.setAppearance);
+  const editing = useAppStore((s) => s.homeEditing);
+  const setHomeEditing = useAppStore((s) => s.setHomeEditing);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [latestWorld, setLatestWorld] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(appearance.home);
   const canvasRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
@@ -149,7 +150,7 @@ export function FreeformLaunch() {
 
   const finishEditing = () => {
     setAppearance({ home: draft });
-    setEditing(false);
+    setHomeEditing(false);
   };
 
   const resetLayout = () => {
@@ -209,32 +210,18 @@ export function FreeformLaunch() {
 
   return (
     <div className={cx("page launch-page freeform-launch", editing && "is-editing")}>
-      <div className="freeform-toolbar">
-        {editing ? (
-          <>
-            <span>拖动组件调整位置</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={resetLayout}>
-              <RotateCcw size={13} />
-              恢复默认
-            </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={finishEditing}>
-              完成
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              setDraft(appearance.home);
-              setEditing(true);
-            }}
-          >
-            <Grip size={13} />
-            编辑首页布局
+      {editing && (
+        <div className="freeform-toolbar">
+          <span>拖动组件调整位置</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={resetLayout}>
+            <RotateCcw size={13} />
+            恢复默认
           </button>
-        )}
-      </div>
+          <button type="button" className="btn btn-primary btn-sm" onClick={finishEditing}>
+            完成
+          </button>
+        </div>
+      )}
 
       <div className={cx("freeform-canvas", editing && "is-editing")} ref={canvasRef}>
         {widget(
