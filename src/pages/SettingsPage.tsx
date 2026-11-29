@@ -338,7 +338,7 @@ export function SettingsPage() {
               <div>
                 <strong>组件自由摆放</strong>
                 <span className="field-hint">
-                  在启动页点“编辑首页布局”，把账户、启动按钮、状态和实例栏拖到任意位置。
+                  进入首页编辑模式后，可拖动卡片排序，并用箭头和宽窄按钮调整布局。
                 </span>
               </div>
               <button
