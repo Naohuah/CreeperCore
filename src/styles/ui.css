@@ -4782,6 +4782,8 @@ html[data-sidebar-collapsed="true"] .cc-install-dock {
   --wall-panel-strong: rgb(17 24 19 / 84%);
   --wall-border: rgb(255 255 255 / 16%);
   --wall-shadow: rgb(8 14 10 / 28%);
+  --wall-glow: rgb(11 17 13 / 38%);
+  --wall-text-glow: 0 1px 4px rgb(0 0 0 / 55%);
 }
 
 .app.is-wallpaper-light {
@@ -4792,6 +4794,8 @@ html[data-sidebar-collapsed="true"] .cc-install-dock {
   --wall-panel-strong: rgb(255 255 255 / 88%);
   --wall-border: rgb(23 33 25 / 13%);
   --wall-shadow: rgb(31 46 34 / 18%);
+  --wall-glow: rgb(255 255 255 / 42%);
+  --wall-text-glow: 0 1px 0 rgb(255 255 255 / 65%);
 }
 
 .app.has-wallpaper .cc-titlebar {
@@ -4868,12 +4872,17 @@ html[data-sidebar-collapsed="true"] .cc-install-dock {
 }
 
 .app.has-wallpaper .cc-launch-stage {
-  padding: 26px 28px 22px;
-  border: 1px solid var(--wall-border);
-  border-radius: 24px;
-  background: var(--wall-panel);
-  box-shadow: 0 24px 70px var(--wall-shadow);
-  backdrop-filter: blur(22px) saturate(1.15);
+  padding: 26px 30px 22px;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(
+    ellipse 62% 56% at 50% 47%,
+    var(--wall-glow) 0%,
+    color-mix(in srgb, var(--wall-glow) 48%, transparent) 44%,
+    transparent 74%
+  );
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .app.has-wallpaper .cc-launch-avatar {
@@ -4884,11 +4893,12 @@ html[data-sidebar-collapsed="true"] .cc-install-dock {
 
 .app.has-wallpaper .cc-launch h1 {
   color: var(--wall-ink);
-  text-shadow: 0 1px 5px var(--wall-shadow);
+  text-shadow: var(--wall-text-glow);
 }
 
 .app.has-wallpaper .cc-launch-account {
   color: var(--wall-muted);
+  text-shadow: var(--wall-text-glow);
 }
 
 .app.has-wallpaper .cc-launch-resume {
