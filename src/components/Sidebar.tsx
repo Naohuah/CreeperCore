@@ -80,10 +80,11 @@ export function Sidebar() {
         </button>
       </nav>
 
-      <div className="sidebar-bottom">
-        <button
-          type="button"
-          className="account-card"
+      {route !== "launch" && (
+        <div className="sidebar-bottom">
+          <button
+            type="button"
+            className="account-card"
             onClick={() => setAccountDialogOpen(true)}
             aria-label="切换玩家账户"
           >
@@ -96,9 +97,10 @@ export function Sidebar() {
               <strong>{account?.username ?? "未选择账户"}</strong>
               <small>{account ? accountKindLabel(account.kind) : "未选择"}</small>
             </span>
-          <span className="account-caret">›</span>
-        </button>
-      </div>
+            <span className="account-caret">›</span>
+          </button>
+        </div>
+      )}
       {account && (
         <SkinDialog
           open={skinOpen}
