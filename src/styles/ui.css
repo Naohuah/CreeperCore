@@ -502,3 +502,341 @@
     justify-content: space-between;
   }
 }
+
+
+/* Shell — 0.2 */
+.cc-titlebar {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 0 16px;
+  color: var(--cc-text);
+  user-select: none;
+}
+
+.cc-brand {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.cc-brand-name {
+  color: var(--cc-text);
+  font-size: 12.5px;
+  font-weight: 680;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.cc-brand-version {
+  padding: 2px 6px;
+  border: 1px solid var(--cc-border);
+  border-radius: 999px;
+  color: var(--cc-muted);
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cc-sidebar-toggle {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  margin-left: 2px;
+  border-radius: 7px;
+  color: var(--cc-muted);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-sidebar-toggle:hover {
+  background: var(--cc-surface-3);
+  color: var(--cc-text);
+}
+
+.cc-titlebar-actions {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+.cc-running {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cc-surface-3);
+  color: var(--cc-text-2);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.cc-restart {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cc-border);
+  border-radius: 7px;
+  color: var(--cc-text-2);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-restart:hover {
+  border-color: var(--cc-accent);
+  color: var(--cc-accent);
+}
+
+.cc-window-controls {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+}
+
+.cc-window-button {
+  display: grid;
+  width: 37px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--cc-muted);
+  cursor: pointer;
+  place-items: center;
+}
+
+.cc-window-button:hover {
+  background: var(--cc-surface-3);
+  color: var(--cc-text);
+}
+
+.cc-window-close:hover {
+  background: var(--red);
+  color: #fff;
+}
+
+.cc-app-shell {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: var(--sidebar-width, 160px) minmax(0, 1fr);
+}
+
+.cc-main {
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.cc-page-stage {
+  width: 100%;
+  max-width: 1180px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px 28px 36px;
+}
+
+.cc-sidebar {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 12px 10px 10px;
+  overflow: hidden;
+}
+
+.cc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cc-nav-item {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--cc-text-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 520;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cc-nav-item svg {
+  color: color-mix(in srgb, var(--cc-text-2) 72%, transparent);
+}
+
+.cc-nav-item:hover {
+  background: color-mix(in srgb, var(--cc-accent) 7%, var(--cc-surface));
+  color: var(--cc-text);
+}
+
+.cc-nav-item.is-active {
+  background: color-mix(in srgb, var(--cc-accent) 11%, var(--cc-surface));
+  color: color-mix(in srgb, var(--cc-accent) 82%, #1b241d);
+  font-weight: 680;
+}
+
+.cc-nav-item.is-active svg {
+  color: var(--cc-accent);
+}
+
+.cc-nav-live {
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--cc-accent);
+}
+
+.cc-sidebar-bottom {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--cc-border) 62%, transparent);
+}
+
+.cc-account {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--cc-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cc-account:hover {
+  border-color: var(--cc-border);
+  background: var(--cc-surface);
+}
+
+.cc-account-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cc-account-copy strong {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-account-copy small {
+  color: var(--cc-muted);
+  font-size: 9px;
+}
+
+.cc-account-caret {
+  color: var(--cc-muted);
+  font-size: 13px;
+}
+
+html[data-sidebar="right"] .cc-app-shell {
+  grid-template-columns: minmax(0, 1fr) var(--sidebar-width, 160px);
+}
+
+html[data-sidebar="right"] .cc-sidebar {
+  order: 2;
+}
+
+html[data-sidebar="right"] .cc-main {
+  order: 1;
+}
+
+html[data-sidebar-collapsed="true"] .cc-app-shell {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-sidebar-collapsed="true"] .cc-sidebar {
+  display: none !important;
+}
+
+html[data-sidebar-collapsed="true"] .cc-main {
+  grid-column: 1 / -1;
+}
+
+/* Wallpaper shell: transparent, ink from tone tokens. */
+.app.has-wallpaper .cc-titlebar {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-brand-name {
+  color: var(--wall-ink, #fff);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 45%);
+}
+
+.app.has-wallpaper .cc-brand-version {
+  border-color: color-mix(in srgb, var(--wall-ink, #fff) 22%, transparent);
+  color: var(--wall-muted, rgb(255 255 255 / 64%));
+}
+
+.app.has-wallpaper .cc-sidebar-toggle,
+.app.has-wallpaper .cc-window-button {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-sidebar-toggle:hover,
+.app.has-wallpaper .cc-window-button:hover {
+  background: var(--wall-hover, rgb(255 255 255 / 12%));
+}
+
+.app.has-wallpaper .cc-sidebar {
+  background: transparent;
+}
+
+.app.has-wallpaper .cc-nav-item {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-nav-item svg {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-nav-item:hover {
+  background: var(--wall-hover, rgb(255 255 255 / 12%));
+}
+
+.app.has-wallpaper .cc-nav-item.is-active {
+  background: color-mix(in srgb, var(--cc-accent) 88%, transparent);
+  color: #fff;
+}
+
+.app.has-wallpaper .cc-nav-item.is-active svg {
+  color: #fff;
+}
+
+.app.has-wallpaper .cc-running {
+  background: var(--wall-hover, rgb(255 255 255 / 12%));
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-account {
+  color: var(--wall-ink, #fff);
+}
+
+.app.has-wallpaper .cc-account:hover {
+  border-color: color-mix(in srgb, var(--wall-ink, #fff) 18%, transparent);
+  background: var(--wall-hover, rgb(255 255 255 / 12%));
+}
+
+@media (max-width: 760px) {
+  .cc-page-stage {
+    padding: 18px 20px 28px;
+  }
+}

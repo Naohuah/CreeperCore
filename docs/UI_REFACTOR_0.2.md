@@ -58,7 +58,7 @@
 - 版本列表改为资源卡片
 - 旧页面样式尚未删除
 
-### Phase 2 — Shell
+### Phase 2 — Shell（已完成）
 
 - Titlebar / Sidebar / Main
 - 侧栏收起、主题色、表面系统

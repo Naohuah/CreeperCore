@@ -27,14 +27,14 @@ export function Titlebar() {
   };
 
   return (
-    <header className="titlebar" data-tauri-drag-region>
-      <div className="titlebar-brand" data-tauri-drag-region>
+    <header className="cc-titlebar" data-tauri-drag-region>
+      <div className="cc-brand" data-tauri-drag-region>
         <CreeperMark size={21} />
-        <span className="brand-name">苦力怕启动器</span>
-        <span className="brand-version">v{launcherVersion ?? "0.1.6"}</span>
+        <span className="cc-brand-name">苦力怕启动器</span>
+        <span className="cc-brand-version">v{launcherVersion ?? "0.1.6"}</span>
         <button
           type="button"
-          className="titlebar-sidebar-toggle"
+          className="cc-sidebar-toggle"
           title={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
           aria-label={sidebarCollapsed ? "展开侧栏" : "收起侧栏"}
           onClick={() =>
@@ -44,13 +44,13 @@ export function Titlebar() {
           {sidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
         </button>
       </div>
-      <div className="titlebar-tools">
+      <div className="cc-titlebar-actions">
         {running && (
           <>
-            <span className="titlebar-running">游戏运行中</span>
+            <span className="cc-running">游戏运行中</span>
             <button
               type="button"
-              className="titlebar-restart"
+              className="cc-restart"
               title="重启游戏（模组、光影和资源包变更后生效）"
               aria-label="重启游戏"
               disabled={stopping}
@@ -60,10 +60,10 @@ export function Titlebar() {
             </button>
           </>
         )}
-        <div className="window-controls">
+        <div className="cc-window-controls">
           <button
             type="button"
-            className="window-button"
+            className="cc-window-button"
             aria-label="最小化"
             onClick={() => void minimizeWindow()}
           >
@@ -73,7 +73,7 @@ export function Titlebar() {
           </button>
           <button
             type="button"
-            className="window-button"
+            className="cc-window-button"
             aria-label="最大化"
             onClick={() => void toggleMaximizeWindow()}
           >
@@ -91,7 +91,7 @@ export function Titlebar() {
           </button>
           <button
             type="button"
-            className="window-button window-close"
+            className="cc-window-button cc-window-close"
             aria-label="关闭"
             onClick={() => void handleClose()}
           >

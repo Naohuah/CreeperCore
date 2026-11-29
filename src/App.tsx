@@ -172,9 +172,9 @@ export default function App() {
     return (
       <div className="app app-booting">
         <Titlebar />
-        <div className="app-shell">
+        <div className="cc-app-shell">
           <Sidebar />
-          <main className="main">
+          <main className="cc-main main">
             <div className="page-stage boot-stage" aria-hidden="true" />
           </main>
         </div>
@@ -208,10 +208,10 @@ export default function App() {
       style={appStyle}
     >
       <Titlebar />
-      <div className="app-shell">
+      <div className="cc-app-shell">
         <Sidebar />
-        <main className="main" ref={mainRef}>
-          <div className="page-stage" key={route}>
+        <main className="cc-main main" ref={mainRef}>
+          <div className="cc-page-stage page-stage" key={route}>
             <ErrorBoundary resetKey={route}>
               <Page />
             </ErrorBoundary>
