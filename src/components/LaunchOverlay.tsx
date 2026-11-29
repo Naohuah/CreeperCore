@@ -14,6 +14,7 @@ import { useNow } from "../lib/useNow";
 import { cx, formatElapsed, loaderLabel, versionTitle } from "../lib/format";
 import { api, minimizeWindow } from "../lib/bridge";
 import { CreeperMark } from "./CreeperMark";
+import { CCBadge, CCButton } from "../ui/primitives";
 
 export function LaunchOverlay() {
   const game = useAppStore((s) => s.game);
@@ -150,20 +151,20 @@ export function LaunchOverlay() {
   };
 
   return createPortal(
-    <div className="modal-backdrop launch-backdrop" role="presentation">
+    <div className={cx("cc-launch-backdrop", showSuccess && "is-success")} role="presentation">
       <section
         className={cx(
-          "launch-modal",
-          mode === "launching" && "is-launching",
+          "cc-launch-panel",
+          `is-${mode}`,
           showSuccess && "is-success",
         )}
         role="dialog"
         aria-modal="true"
         aria-label="游戏运行状态"
       >
-        <header className="launch-modal-head">
-          <div className="launch-modal-title">
-            <CreeperMark size={28} />
+        <header className="cc-launch-panel-head">
+          <div className="cc-launch-panel-title">
+            <CreeperMark size={27} />
             <div>
               <strong>{title}</strong>
               <span>
@@ -177,35 +178,33 @@ export function LaunchOverlay() {
               </span>
             </div>
           </div>
-          <div className="launch-modal-head-actions">
-            {mode === "running" && <span className="live-badge">已进入游戏</span>}
-            <button type="button" className="icon-button subtle" onClick={close} aria-label="关闭">
-              <X size={17} />
+          <div className="cc-launch-panel-tools">
+            {mode === "running" && <CCBadge tone="accent">已进入游戏</CCBadge>}
+            <button type="button" className="cc-icon-button" onClick={close} aria-label="关闭">
+              <X size={16} />
             </button>
           </div>
         </header>
 
         {showSuccess ? (
-          <div className="launch-success" aria-live="polite">
-            <div className="success-burst">
-              <CreeperMark size={58} />
-              <span className="success-check">
-                <Check size={15} strokeWidth={3} />
-              </span>
+          <div className="cc-launch-success" aria-live="polite">
+            <div className="cc-launch-success-mark">
+              <CreeperMark size={62} />
+              <span><Check size={15} strokeWidth={3} /></span>
             </div>
             <strong>游戏已打开</strong>
-            <span className="launch-success-version">{title}</span>
+            <span>{title}</span>
             <small>可以关闭启动器，游戏会继续运行。</small>
           </div>
         ) : mode === "result" && game.result ? (
-          <div className="launch-result">
-            <div className={cx("result-summary", isError && "is-error")}>
+          <div className="cc-launch-result">
+            <div className={cx("cc-launch-result-summary", isError && "is-error")}>
               <strong>{game.result.title}</strong>
               <p>{game.result.summary}</p>
             </div>
             {game.result.suggestions.length > 0 && (
-              <div className="result-suggestions">
-                <span className="field-label">建议</span>
+              <div className="cc-launch-suggestions">
+                <span>建议</span>
                 <ul>
                   {game.result.suggestions.map((suggestion) => (
                     <li key={suggestion}>{suggestion}</li>
@@ -213,13 +212,11 @@ export function LaunchOverlay() {
                 </ul>
               </div>
             )}
-            <div className="result-log">
-              <div className="result-log-head">
-                <span>
-                  <Terminal size={13} /> 日志
-                </span>
-                <button type="button" className="text-button" onClick={() => void openLogs()}>
-                  <FolderOpen size={13} />
+            <div className="cc-launch-log-box">
+              <div className="cc-launch-log-head">
+                <span><Terminal size={13} /> 日志</span>
+                <button type="button" className="cc-text-button" onClick={() => void openLogs()}>
+                  <FolderOpen size={12} />
                   打开目录
                 </button>
               </div>
@@ -232,124 +229,97 @@ export function LaunchOverlay() {
                   : game.result.logPath || "没有日志内容"}
               </pre>
             </div>
-            <div className="launch-modal-actions">
-              <button type="button" className="btn btn-secondary" onClick={() => void openLogs()}>
-                <FolderOpen size={15} />
+            <div className="cc-launch-actions">
+              <CCButton variant="secondary" icon={<FolderOpen size={14} />} onClick={() => void openLogs()}>
                 打开日志
-              </button>
-              <button type="button" className="btn btn-primary" onClick={restart}>
-                <RotateCcw size={15} />
+              </CCButton>
+              <CCButton variant="primary" icon={<RotateCcw size={14} />} onClick={restart}>
                 重新启动
-              </button>
+              </CCButton>
+              <CCButton variant="ghost" icon={<Square size={13} fill="currentColor" />} onClick={close}>
+                关闭
+              </CCButton>
+            </div>
+          </div>
+        ) : mode === "launching" ? (
+          <div className="cc-launching">
+            <div className="cc-launching-mark">
+              <span />
+              <CreeperMark size={48} />
+            </div>
+            <strong>正在启动游戏</strong>
+            <span className="cc-launching-version">{title}</span>
+            <div
+              className="cc-launch-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={launchPercent}
+            >
+              <i style={{ width: `${launchPercent}%` }} />
+            </div>
+            <div className="cc-launch-steps">
+              <div><span>当前步骤</span><strong>{launchStep}</strong></div>
+              <div><span>登录方式</span><strong>{loginLabel}</strong></div>
+              <div><span>启动进度</span><strong>{launchPercent}%</strong></div>
+            </div>
+            <small>检测到游戏窗口后才会显示完成</small>
+            <div className="cc-launch-actions">
+              <CCButton
+                variant="secondary"
+                disabled={game.stopping}
+                onClick={() => {
+                  if (game.running) void stopGame();
+                  else hideOverlay();
+                }}
+              >
+                {game.stopping ? "正在取消…" : "取消启动"}
+              </CCButton>
             </div>
           </div>
         ) : (
-          <>
-            {mode === "launching" && (
-              <div className="launch-stage launch-stage-clean">
-                <div className="launch-mark-wrap">
-                  <span className="launch-mark-halo" />
-                  <CreeperMark size={46} />
-                </div>
-                <div className="launch-stage-copy">
-                  <strong>正在启动游戏</strong>
-                  <span className="launch-stage-version">{title}</span>
-                  <div
-                    className="launch-progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={launchPercent}
-                  >
-                    <i style={{ width: `${launchPercent}%` }} />
-                  </div>
-                  <div className="launch-detail-table">
-                    <div>
-                      <span>当前步骤</span>
-                      <strong>{launchStep}</strong>
-                    </div>
-                    <div>
-                      <span>登录方式</span>
-                      <strong>{loginLabel}</strong>
-                    </div>
-                    <div>
-                      <span>启动进度</span>
-                      <strong>{launchPercent}%</strong>
-                    </div>
-                  </div>
-                  <small className="launch-stage-hint">
-                    检测到游戏窗口后才会显示完成
-                  </small>
-                </div>
-              </div>
-            )}
-            {mode !== "launching" && (
-              <div className="launch-modal-meta">
-                <span>{loaderLabel(version?.loader)}</span>
-                <span>{boot?.selectedJava?.major ? `Java ${boot.selectedJava.major}` : "Java 自动"}</span>
-                <span>{formatMemoryLabel(boot?.config.memoryMb ?? 0)}</span>
-              </div>
-            )}
+          <div className="cc-launch-running">
+            <div className="cc-launch-running-meta">
+              <span>{loaderLabel(version?.loader)}</span>
+              <span>{boot?.selectedJava?.major ? `Java ${boot.selectedJava.major}` : "Java 自动"}</span>
+              <span>{formatMemoryLabel(boot?.config.memoryMb ?? 0)}</span>
+            </div>
             {game.warnings.length > 0 && (
-              <div className="launch-warning-line">{game.warnings.join(" · ")}</div>
+              <div className="cc-launch-warning">{game.warnings.join(" · ")}</div>
             )}
-            {mode !== "launching" && (
-              <div className="launch-log" ref={logRef}>
-                {visibleLogs.length === 0 ? (
-                  <span className="launch-log-empty">等待游戏输出…</span>
-                ) : (
-                  visibleLogs.map((item, index) => (
-                    <div
-                      className={cx(
-                        "launch-log-line",
-                        item.stream === "stderr" && "is-error",
-                        /ERROR|Exception/i.test(item.line) && "is-error",
-                        /WARN/i.test(item.line) && "is-warn",
-                      )}
-                      key={`${item.timestamp}-${index}`}
-                    >
-                      {item.line}
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-            <div
-              className={cx(
-                "launch-modal-actions",
-                mode === "launching" && "is-launch-actions",
-              )}
-            >
-              {mode === "launching" ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary launch-cancel"
-                  disabled={game.stopping}
-                  onClick={() => {
-                    if (game.running) void stopGame();
-                    else hideOverlay();
-                  }}
-                >
-                  {game.stopping ? "正在取消…" : "取消启动"}
-                </button>
+            <div className="cc-launch-log" ref={logRef}>
+              {visibleLogs.length === 0 ? (
+                <span className="cc-launch-log-empty">等待游戏输出…</span>
               ) : (
-                <>
-                  <button type="button" className="btn btn-ghost" onClick={hideOverlay}>
-                    后台运行
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger-soft"
-                    disabled={game.stopping}
-                    onClick={() => void requestStop()}
+                visibleLogs.map((item, index) => (
+                  <div
+                    className={cx(
+                      "cc-launch-log-line",
+                      item.stream === "stderr" && "is-error",
+                      /ERROR|Exception/i.test(item.line) && "is-error",
+                      /WARN/i.test(item.line) && "is-warn",
+                    )}
+                    key={`${item.timestamp}-${index}`}
                   >
-                    <Square size={14} fill="currentColor" />
-                    {game.stopping ? "正在结束…" : "停止游戏"}
-                  </button>
-                </>
+                    {item.line}
+                  </div>
+                ))
               )}
             </div>
-          </>
+            <div className="cc-launch-actions">
+              <CCButton variant="ghost" onClick={hideOverlay}>
+                后台运行
+              </CCButton>
+              <CCButton
+                variant="danger"
+                icon={<Square size={13} fill="currentColor" />}
+                disabled={game.stopping}
+                onClick={() => void requestStop()}
+              >
+                {game.stopping ? "正在结束…" : "停止游戏"}
+              </CCButton>
+            </div>
+          </div>
         )}
       </section>
     </div>,
@@ -373,9 +343,9 @@ export function GamePill() {
   if ((!game.running && !ended) || game.overlayOpen) return null;
   const version = boot?.versions.find((item) => item.id === game.versionId);
   return (
-    <div className={cx("game-pill", ended && "is-ended")}>
-      <button type="button" className="game-pill-main" onClick={showOverlay}>
-        <CreeperMark size={24} />
+    <div className={cx("cc-game-pill", ended && "is-ended")}>
+      <button type="button" className="cc-game-pill-main" onClick={showOverlay}>
+        <CreeperMark size={23} />
         <span>
           <strong>
             {ended
@@ -392,25 +362,25 @@ export function GamePill() {
                 : "正在启动 · 等待游戏窗口"}
           </small>
         </span>
-        <Play size={13} />
+        <Play size={12} />
       </button>
       {game.running ? (
         <button
           type="button"
-          className="game-pill-stop"
+          className="cc-game-pill-stop"
           aria-label="停止游戏"
           onClick={() => void stopGame()}
         >
-          <Square size={11} fill="currentColor" />
+          <Square size={10} fill="currentColor" />
         </button>
       ) : (
         <button
           type="button"
-          className="game-pill-stop"
+          className="cc-game-pill-stop"
           aria-label="关闭"
           onClick={dismissGameResult}
         >
-          <X size={12} />
+          <X size={11} />
         </button>
       )}
     </div>

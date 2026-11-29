@@ -2,7 +2,6 @@ import { DownloadCloud, Loader2, X } from "lucide-react";
 import { api } from "../lib/bridge";
 import { useAppStore } from "../store";
 import { cx, formatBytes } from "../lib/format";
-import { ProgressBar } from "./Ui";
 
 const PHASE_LABEL: Record<string, string> = {
   resolve: "解析版本清单",
@@ -22,31 +21,31 @@ export function InstallDock() {
 
   if (!install?.running && contentTask) {
     return (
-      <aside className="install-dock is-indeterminate" aria-live="polite">
-        <div className="install-dock-head">
-          <span className="install-dock-icon">
-            <Loader2 size={17} className="spin" />
+      <aside className="cc-install-dock is-indeterminate" aria-live="polite">
+        <div className="cc-install-head">
+          <span className="cc-install-icon">
+            <Loader2 size={16} className="spin" />
           </span>
-          <div className="install-dock-copy">
+          <div className="cc-install-copy">
             <strong>{contentTask.title}</strong>
             <span>{contentTask.detail}</span>
           </div>
           <button
             type="button"
-            className="install-dock-cancel"
+            className="cc-install-cancel"
             onClick={() => void api.cancelModrinthInstall().catch(() => {})}
             title="取消下载"
           >
-            <X size={13} />
+            <X size={12} />
             取消
           </button>
         </div>
-        <div className="install-dock-progress">
-          <ProgressBar value={0} indeterminate />
-          <div className="install-dock-meta">
-            <span>正在下载</span>
-            <span>取消后可以重新下载</span>
-          </div>
+        <div className="cc-install-progress">
+          <span style={{ width: "40%" }} />
+        </div>
+        <div className="cc-install-meta">
+          <span>正在下载</span>
+          <span>取消后可以重新下载</span>
         </div>
       </aside>
     );
@@ -70,35 +69,35 @@ export function InstallDock() {
     : "正在准备下载管线…";
 
   return (
-    <aside className={cx("install-dock", !progress && "is-indeterminate")} aria-live="polite">
-      <div className="install-dock-head">
-        <span className="install-dock-icon">
-          {progress ? <DownloadCloud size={17} /> : <Loader2 size={17} className="spin" />}
+    <aside className={cx("cc-install-dock", !progress && "is-indeterminate")} aria-live="polite">
+      <div className="cc-install-head">
+        <span className="cc-install-icon">
+          {progress ? <DownloadCloud size={16} /> : <Loader2 size={16} className="spin" />}
         </span>
-        <div className="install-dock-copy">
+        <div className="cc-install-copy">
           <strong>{title}</strong>
           <span>{detail}</span>
         </div>
         <button
           type="button"
-          className="install-dock-cancel"
+          className="cc-install-cancel"
           onClick={() => void cancelInstall()}
           title="取消下载"
         >
-          <X size={13} />
+          <X size={12} />
           取消
         </button>
       </div>
-      <div className="install-dock-progress">
-        <ProgressBar value={percent} indeterminate={!progress} />
-        <div className="install-dock-meta">
-          <span>{progress ? `${percent.toFixed(0)}%` : "正在准备"}</span>
-          <span>
-            {progress && progress.bytesTotal > 0
-              ? `${formatBytes(progress.bytesDone)} / ${formatBytes(progress.bytesTotal)}`
-              : "校验完成后开始下载"}
-          </span>
-        </div>
+      <div className="cc-install-progress">
+        <span style={{ width: `${progress ? percent : 40}%` }} />
+      </div>
+      <div className="cc-install-meta">
+        <span>{progress ? `${percent.toFixed(0)}%` : "正在准备"}</span>
+        <span>
+          {progress && progress.bytesTotal > 0
+            ? `${formatBytes(progress.bytesDone)} / ${formatBytes(progress.bytesTotal)}`
+            : "校验完成后开始下载"}
+        </span>
       </div>
     </aside>
   );
