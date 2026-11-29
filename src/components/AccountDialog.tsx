@@ -25,6 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { AccountProfile } from "../lib/types";
+import { CCButton } from "../ui/primitives";
 
 export function AccountDialog() {
   const open = useAppStore((s) => s.accountDialogOpen);
@@ -184,11 +185,12 @@ export function AccountDialog() {
       open={open}
       onClose={closeDialog}
       title="玩家档案"
-      size="sm"
-      className="account-modal"
+      description="切换、创建或登录 Minecraft 账户。"
+      size="md"
+      className="cc-account-modal"
     >
-      <div className="account-dialog">
-        <div className="account-tabs" role="tablist" aria-label="账户类型">
+      <div className="cc-account-dialog">
+        <div className="cc-account-tabs" role="tablist" aria-label="账户类型">
           <button
             type="button"
             role="tab"
@@ -197,7 +199,7 @@ export function AccountDialog() {
             onClick={() => setTab("msa")}
           >
             <ShieldCheck size={14} />
-            正版
+            Microsoft 正版
           </button>
           <button
             type="button"
@@ -207,21 +209,23 @@ export function AccountDialog() {
             onClick={() => setTab("offline")}
           >
             <Link2 size={14} />
-            离线
+            离线账户
           </button>
         </div>
 
-        <div className="account-hero">
-          <div className="account-hero-head">
-            <SkinHead skin={heroSkin} size={64} label={heroTitle} />
+        <div className="cc-account-profile">
+          <span className="cc-account-avatar">
+            <SkinHead skin={heroSkin} size={54} label={heroTitle} />
+          </span>
+          <div className="cc-account-profile-copy">
+            <strong>{heroTitle}</strong>
+            <span>{heroHint}</span>
           </div>
-          <strong>{heroTitle}</strong>
-          <span>{heroHint}</span>
           {shown && (
-            <div className="account-hero-actions">
+            <div className="cc-account-actions">
               <button
                 type="button"
-                className="icon-button subtle"
+                className="cc-icon-button"
                 title="皮肤与披风"
                 aria-label="管理皮肤与披风"
                 onClick={() => setSkinOpen(true)}
@@ -231,7 +235,7 @@ export function AccountDialog() {
               {tab === "msa" && (
                 <button
                   type="button"
-                  className="icon-button subtle"
+                  className="cc-icon-button"
                   title="重新登录"
                   aria-label="重新登录 Microsoft"
                   disabled={msaBusy}
@@ -242,7 +246,7 @@ export function AccountDialog() {
               )}
               <button
                 type="button"
-                className="icon-button subtle"
+                className="cc-icon-button cc-danger"
                 title="删除账户"
                 aria-label={`删除 ${shown.username}`}
                 disabled={busy}
@@ -252,112 +256,94 @@ export function AccountDialog() {
               </button>
             </div>
           )}
-          {shown && (
-            <div className="account-uuid-row">
-              <code>{shown.uuid}</code>
-              <button
-                type="button"
-                className="icon-button subtle"
-                title="复制 UUID"
-                aria-label="复制 UUID"
-                onClick={() => void copyUuid()}
-              >
-                <Copy size={12} />
-              </button>
-            </div>
-          )}
         </div>
 
-        {tab === "msa" ? (
-          <>
-            {shown ? (
-              <button
-                type="button"
-                className="text-button account-add-button"
+        {shown && (
+          <div className="cc-account-uuid">
+            <span>UUID</span>
+            <code>{shown.uuid}</code>
+            <button
+              type="button"
+              className="cc-icon-button"
+              title="复制 UUID"
+              aria-label="复制 UUID"
+              onClick={() => void copyUuid()}
+            >
+              <Copy size={12} />
+            </button>
+          </div>
+        )}
+
+        <div className="cc-account-section">
+          {tab === "msa" ? (
+            <>
+              <CCButton
+                variant="primary"
+                className="cc-account-main"
+                icon={msaBusy ? <Loader2 size={15} className="spin" /> : <Globe2 size={15} />}
                 disabled={msaBusy}
                 onClick={() => void startMsa()}
               >
-                {msaBusy ? (
-                  <Loader2 size={13} className="spin" />
-                ) : (
-                  <Plus size={13} />
-                )}
-                {msaBusy ? "等待 Microsoft 登录…" : "添加另一个 Microsoft 账户"}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-primary account-main-button"
-                  disabled={msaBusy}
-                  onClick={() => void startMsa()}
-                >
-                  {msaBusy ? (
-                    <Loader2 size={15} className="spin" />
-                  ) : (
-                    <Globe2 size={15} />
+                {msaBusy
+                  ? "等待 Microsoft 登录…"
+                  : shown
+                    ? "添加另一个 Microsoft 账户"
+                    : "登录 Microsoft 账户"}
+              </CCButton>
+              {msaError && (
+                <div className="cc-notice cc-notice-error">
+                  <span>{msaError}</span>
+                  {(msaError.includes("Minecraft API") ||
+                    msaError.includes("Invalid app registration")) && (
+                    <button
+                      type="button"
+                      className="cc-text-button"
+                      onClick={() => void api.openExternal("https://aka.ms/mce-reviewappid")}
+                    >
+                      <ExternalLink size={12} />
+                      申请页
+                    </button>
                   )}
-                  {msaBusy ? "等待 Microsoft 登录…" : "登录 Microsoft 账户"}
-                </button>
-                <p className="account-footnote">
-                  在启动器内打开 Microsoft 官方页面，密码不会经过启动器。
-                </p>
-              </>
-            )}
-            {msaError && (
-              <div className="account-error">
-                <span>{msaError}</span>
-                {(msaError.includes("Minecraft API") ||
-                  msaError.includes("Invalid app registration")) && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() =>
-                      void api.openExternal("https://aka.ms/mce-reviewappid")
-                    }
-                  >
-                    <ExternalLink size={12} />
-                    申请页
-                  </button>
-                )}
+                </div>
+              )}
+              <p className="cc-account-note">
+                在启动器内打开 Microsoft 官方页面，密码不会经过启动器。
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="cc-account-create">
+                <input
+                  value={username}
+                  maxLength={16}
+                  placeholder="新离线账户名"
+                  aria-label="新离线账户名"
+                  onChange={(event) => {
+                    setUsername(event.target.value.replace(/[^A-Za-z0-9_]/g, ""));
+                    setError(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void create();
+                  }}
+                />
+                <CCButton
+                  variant="primary"
+                  icon={<Plus size={14} />}
+                  disabled={busy || username.trim().length < 3}
+                  onClick={() => void create()}
+                >
+                  创建
+                </CCButton>
               </div>
-            )}
-          </>
-        ) : (
-          <>
-            <div className="account-create-line">
-              <input
-                value={username}
-                maxLength={16}
-                placeholder="新离线账户名"
-                aria-label="新离线账户名"
-                onChange={(event) => {
-                  setUsername(event.target.value.replace(/[^A-Za-z0-9_]/g, ""));
-                  setError(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") void create();
-                }}
-              />
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy || username.trim().length < 3}
-                onClick={() => void create()}
-              >
-                <Plus size={14} />
-                创建
-              </button>
-            </div>
-            {error && <p className="form-error">{error}</p>}
-            <p className="account-footnote">
-              本地皮肤会在启动离线版本时应用到游戏。
-            </p>
-          </>
-        )}
+              {error && <p className="cc-form-error">{error}</p>}
+              <p className="cc-account-note">本地皮肤会在启动离线版本时应用到游戏。</p>
+            </>
+          )}
+        </div>
 
         {items.length > 0 && (
-          <div className="account-mini-list">
+          <div className="cc-account-list">
+            <span className="cc-account-list-label">已保存账户</span>
             {items.map((profile) => (
               <button
                 type="button"
@@ -368,10 +354,10 @@ export function AccountDialog() {
               >
                 <SkinHead
                   skin={accountSkin(profile)}
-                  size={24}
+                  size={26}
                   label={profile.username}
                 />
-                <span className="account-mini-copy">
+                <span className="cc-account-list-copy">
                   <strong>{profile.username}</strong>
                   <small>{accountKindLabel(profile.kind)}</small>
                 </span>

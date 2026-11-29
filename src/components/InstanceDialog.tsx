@@ -27,6 +27,7 @@ import {
   versionTitle,
 } from "../lib/format";
 import type { BackupInfo, InstanceEntry } from "../lib/types";
+import { CCButton } from "../ui/primitives";
 
 type InstanceTab =
   | "overview"
@@ -201,18 +202,18 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
   const renderEntries = () => {
     if (loading) {
       return (
-        <div className="instance-empty">
+        <div className="cc-instance-empty">
           <Loader2 size={16} className="spin" />
           正在读取…
         </div>
       );
     }
     if (error) {
-      return <div className="instance-empty is-error">{error}</div>;
+      return <div className="cc-instance-empty is-error">{error}</div>;
     }
     if (entries.length === 0) {
       return (
-        <div className="instance-empty">
+        <div className="cc-instance-empty">
           <Box size={22} />
           {tab === "saves"
             ? "还没有存档"
@@ -223,10 +224,10 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
       );
     }
     return (
-      <div className="instance-entry-list">
+      <div className="cc-instance-entry-list">
         {entries.map((entry) => (
-          <div className="instance-entry" key={entry.path}>
-            <span className="instance-entry-icon">
+          <div className="cc-instance-entry" key={entry.path}>
+            <span className="cc-instance-entry-icon">
               {entry.isDir ? <FolderOpen size={15} /> : <Box size={15} />}
             </span>
             <div>
@@ -249,18 +250,18 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
       title="版本设置"
       description={`${title} · ${loaderLabel(version.loader)}`}
       size="lg"
-      className="instance-modal"
+      className="cc-instance-modal"
     >
       {coverUrl && (
         <div
-          className="instance-cover"
+          className="cc-instance-cover"
           style={{ viewTransitionName: `instance-cover-${versionId}` } as CSSProperties}
         >
           <img src={coverUrl} alt="" />
         </div>
       )}
-      <div className="instance-layout">
-        <nav className="instance-nav">
+      <div className="cc-instance-layout">
+        <nav className="cc-instance-nav">
           {TABS.map((item) => {
             const Icon = item.icon;
             return (
@@ -277,11 +278,11 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
           })}
         </nav>
 
-        <div className="instance-body">
+        <div className="cc-instance-body">
           {tab === "overview" && (
-            <div className="instance-section">
-              <div className="instance-title-row">
-                <span className={cx("version-avatar", `is-${version.loader}`)}>
+            <div className="cc-instance-section">
+              <div className="cc-instance-title-row">
+                <span className={cx("cc-instance-mark", `is-${version.loader}`)}>
                   {loaderLabel(version.loader).slice(0, 1)}
                 </span>
                 <div>
@@ -289,7 +290,7 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   <span>{version.id}</span>
                 </div>
               </div>
-              <div className="instance-rows">
+              <div className="cc-instance-rows">
                 <div>
                   <span>游戏目录</span>
                   <code>{shortPath(gameDirectory, 62)}</code>
@@ -307,45 +308,42 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   <span>{effectiveIsolate ? "独立目录" : "共用游戏目录"}</span>
                 </div>
               </div>
-              <div className="instance-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+              <div className="cc-instance-actions">
+                <CCButton
+                  variant="secondary"
+                  icon={<FolderOpen size={14} />}
                   onClick={() => void openFolder("game")}
                 >
-                  <FolderOpen size={14} />
                   打开游戏目录
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+                </CCButton>
+                <CCButton
+                  variant="secondary"
+                  icon={<Box size={14} />}
                   onClick={() => void openFolder("version")}
                 >
-                  <Box size={14} />
                   打开版本目录
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                </CCButton>
+                <CCButton
+                  variant="primary"
+                  icon={<Play size={14} fill="currentColor" />}
                   onClick={() => void launch(versionId)}
                 >
-                  <Play size={14} fill="currentColor" />
                   启动这个版本
-                </button>
+                </CCButton>
               </div>
             </div>
           )}
 
           {tab === "launch" && (
-            <div className="instance-section">
-              <div className="instance-section-head">
+            <div className="cc-instance-section">
+              <div className="cc-instance-section-head">
                 <strong>启动与内存</strong>
                 <span>留空或选择“跟随全局”时使用全局设置</span>
               </div>
-              <label className="instance-field">
+              <label className="cc-instance-field">
                 <span>内存</span>
-                <div className="instance-memory-row">
-                  <label className="check-label">
+                <div className="cc-instance-memory-row">
+                  <label className="cc-check-label">
                     <input
                       type="checkbox"
                       checked={followGlobalMemory}
@@ -364,7 +362,7 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   <span>MB</span>
                 </div>
               </label>
-              <label className="instance-field">
+              <label className="cc-instance-field">
                 <span>Java</span>
                 <select
                   value={javaPath}
@@ -384,7 +382,7 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   ))}
                 </select>
               </label>
-              <label className="instance-field">
+              <label className="cc-instance-field">
                 <span>JVM 参数</span>
                 <textarea
                   className="code-input"
@@ -394,7 +392,7 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   onChange={(event) => setJvmArgs(event.target.value)}
                 />
               </label>
-              <label className="instance-field">
+              <label className="cc-instance-field">
                 <span>版本隔离</span>
                 <select
                   value={isolate}
@@ -409,34 +407,32 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                   <option value="off">关闭</option>
                 </select>
               </label>
-              {error && <p className="form-error">{error}</p>}
-              <div className="instance-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+              {error && <p className="cc-form-error">{error}</p>}
+              <div className="cc-instance-actions">
+                <CCButton
+                  variant="primary"
+                  icon={saving ? <Loader2 size={14} className="spin" /> : <Settings2 size={14} />}
                   disabled={saving}
                   onClick={() => void saveSettings()}
                 >
-                  {saving ? <Loader2 size={14} className="spin" /> : <Settings2 size={14} />}
                   保存实例设置
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
+                </CCButton>
+                <CCButton
+                  variant="ghost"
+                  icon={<RefreshCw size={14} />}
                   onClick={() => void refresh(true)}
                 >
-                  <RefreshCw size={14} />
                   重新读取
-                </button>
+                </CCButton>
               </div>
             </div>
           )}
 
           {CONTENT_KINDS.has(tab) && (
-            <div className="instance-section">
-              <div className="instance-section-head">
+            <div className="cc-instance-section">
+              <div className="cc-instance-section-head">
                 <strong>{TABS.find((item) => item.id === tab)?.label}</strong>
-                <div className="instance-section-actions">
+                <div className="cc-instance-section-actions">
                   {tab === "mods" && (
                     <button type="button" className="text-button" onClick={() => void openMods()}>
                       打开模组管理
@@ -457,8 +453,8 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
           )}
 
           {tab === "backups" && (
-            <div className="instance-section">
-              <div className="instance-section-head">
+            <div className="cc-instance-section">
+              <div className="cc-instance-section-head">
                 <strong>备份</strong>
                 <button
                   type="button"
@@ -472,20 +468,20 @@ export function InstanceDialog({ open, versionId, onClose, coverUrl }: InstanceD
                 </button>
               </div>
               {loading ? (
-                <div className="instance-empty">
+                <div className="cc-instance-empty">
                   <Loader2 size={16} className="spin" />
                   正在读取…
                 </div>
               ) : backups.length === 0 ? (
-                <div className="instance-empty">
+                <div className="cc-instance-empty">
                   <Archive size={22} />
                   还没有这个版本的备份
                 </div>
               ) : (
-                <div className="instance-entry-list">
+                <div className="cc-instance-entry-list">
                   {backups.map((backup) => (
-                    <div className="instance-entry" key={backup.id}>
-                      <span className="instance-entry-icon">
+                    <div className="cc-instance-entry" key={backup.id}>
+                      <span className="cc-instance-entry-icon">
                         <Archive size={15} />
                       </span>
                       <div>

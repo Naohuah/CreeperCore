@@ -2,6 +2,7 @@ import { Check, Download, Layers } from "lucide-react";
 import { Modal } from "./Modal";
 import { useAppStore } from "../store";
 import { cx, loaderLabel, versionTitle } from "../lib/format";
+import { CCBadge, CCButton } from "../ui/primitives";
 
 interface VersionSelectDialogProps {
   open: boolean;
@@ -21,71 +22,75 @@ export function VersionSelectDialog({ open, onClose }: VersionSelectDialogProps)
     <Modal
       open={open}
       onClose={onClose}
-      title="版本选择"
+      title="选择版本"
       description="选中的版本会成为启动按钮使用的版本"
       size="sm"
+      className="cc-version-modal"
     >
-      <div className="version-picker">
+      <div className="cc-version-picker">
         {versions.length === 0 ? (
-          <div className="version-picker-empty">
-            <Layers size={24} />
-            <span>还没有安装任何版本</span>
+          <div className="cc-version-picker-empty">
+            <Layers size={28} />
+            <strong>还没有安装任何版本</strong>
+            <span>安装一个版本后就能在这里切换。</span>
           </div>
         ) : (
-          <div className="version-picker-list">
+          <div className="cc-version-picker-list">
             {versions.map((version) => {
               const active = version.id === selectedId;
               return (
                 <button
                   type="button"
                   key={version.id}
-                  className={cx("version-picker-row", active && "is-active")}
+                  className={cx("cc-version-picker-row", active && "is-active")}
                   onClick={() => {
                     if (!active) void selectVersion(version.id);
                     onClose();
                   }}
                 >
-                  <span className={cx("version-avatar", `is-${version.loader}`)}>
+                  <span className={cx("cc-version-picker-mark", `is-${version.loader}`)}>
                     {loaderLabel(version.loader).slice(0, 1)}
                   </span>
-                  <span className="version-picker-copy">
+                  <span className="cc-version-picker-copy">
                     <strong>
                       {versionTitle(version.id, version.inheritsFrom, version.loader)}
                     </strong>
                     <small>
                       {loaderLabel(version.loader)}
                       {version.javaMajor ? ` · Java ${version.javaMajor}` : ""}
-                      {!version.hasClient ? " · 文件不全" : ""}
                     </small>
                   </span>
-                  {active && <Check size={14} />}
+                  {!version.hasClient && <CCBadge tone="warn">文件不全</CCBadge>}
+                  {active && (
+                    <span className="cc-version-picker-check">
+                      <Check size={13} />
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
         )}
-        <div className="version-picker-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+        <div className="cc-version-picker-actions">
+          <CCButton
+            variant="primary"
+            icon={<Download size={14} />}
             onClick={() => {
               onClose();
               navigate("downloads");
             }}
           >
-            <Download size={14} />
             安装新版本
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
+          </CCButton>
+          <CCButton
+            variant="ghost"
             onClick={() => {
               onClose();
               navigate("versions");
             }}
           >
             版本管理
-          </button>
+          </CCButton>
         </div>
       </div>
     </Modal>
