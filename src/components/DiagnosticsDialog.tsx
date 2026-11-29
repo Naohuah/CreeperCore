@@ -10,6 +10,7 @@ import {
 import { useAppStore } from "../store";
 import { Modal } from "./Modal";
 import { cx } from "../lib/format";
+import { CCBadge, CCButton } from "../ui/primitives";
 
 interface DiagnosticsDialogProps {
   open: boolean;
@@ -53,37 +54,36 @@ export function DiagnosticsDialog({
       title="运行检查"
       description="检查 Java、核心文件、资源和当前版本的模组状态。"
       size="md"
+      className="cc-diagnostics-modal"
       footer={
         <>
-          <button
-            type="button"
-            className="btn btn-ghost"
+          <CCButton
+            variant="ghost"
+            icon={<RefreshCw size={14} />}
             onClick={() => {
               void refresh(true);
             }}
           >
-            <RefreshCw size={14} />
             重新检查
-          </button>
+          </CCButton>
           {report?.hasMissingFiles ? (
-            <button type="button" className="btn btn-primary" onClick={onRepair}>
-              <Wrench size={14} />
+            <CCButton variant="primary" icon={<Wrench size={14} />} onClick={onRepair}>
               修复核心文件
-            </button>
+            </CCButton>
           ) : (
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <CCButton variant="secondary" onClick={onClose}>
               完成
-            </button>
+            </CCButton>
           )}
         </>
       }
     >
       {!report ? (
-        <div className="diagnostics-empty">正在读取运行环境…</div>
+        <div className="cc-instance-empty">正在读取运行环境…</div>
       ) : (
-        <div className="diagnostics">
-          <div className={cx("diagnostics-summary", `is-${tone}`)}>
-            <span className="diagnostics-score">{report.score}</span>
+        <div className="cc-diagnostics">
+          <div className={cx("cc-diagnostics-summary", `is-${tone}`)}>
+            <span className="cc-diagnostics-score">{report.score}</span>
             <div>
               <strong>
                 {tone === "attention"
@@ -92,23 +92,23 @@ export function DiagnosticsDialog({
               </strong>
               <span>满分 100 · 所有检查均在本地完成</span>
             </div>
-            <SummaryIcon size={22} />
+            <SummaryIcon size={21} />
           </div>
 
-          <div className="diagnostics-list">
+          <div className="cc-diagnostics-list">
             {report.items.map((item) => {
               const Icon = ICONS[item.severity as keyof typeof ICONS] ?? Info;
               return (
-                <div className={cx("diagnostic-row", `is-${item.severity}`)} key={item.id}>
-                  <span className="diagnostic-icon">
-                    <Icon size={15} />
+                <article className={cx("cc-diagnostic-row", `is-${item.severity}`)} key={item.id}>
+                  <span className="cc-diagnostic-icon">
+                    <Icon size={14} />
                   </span>
                   <div>
                     <strong>{item.title}</strong>
                     <p>{item.detail}</p>
                   </div>
-                  {item.fixable && <span className="diagnostic-fixable">可修复</span>}
-                </div>
+                  {item.fixable && <CCBadge tone="warn">可修复</CCBadge>}
+                </article>
               );
             })}
           </div>
@@ -116,7 +116,7 @@ export function DiagnosticsDialog({
           {report.items.some((item) => item.action === "mods") && (
             <button
               type="button"
-              className="text-button diagnostics-link"
+              className="cc-text-button"
               onClick={() => {
                 onClose();
                 navigate("mods");

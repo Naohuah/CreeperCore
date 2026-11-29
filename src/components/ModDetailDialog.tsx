@@ -19,6 +19,7 @@ import type {
   ModrinthVersionInfo,
 } from "../lib/types";
 import { Modal } from "./Modal";
+import { CCBadge, CCButton } from "../ui/primitives";
 
 interface ModDetailDialogProps {
   open: boolean;
@@ -245,10 +246,10 @@ export function ModDetailDialog({
       title={hit.title}
       description={`by ${hit.author || "未知作者"}`}
       size="lg"
-      className="mod-detail-modal"
+      className="cc-mod-detail-modal"
     >
-      <div className="mod-detail-head">
-        <span className="mod-detail-icon">
+      <div className="cc-mod-detail-head">
+        <span className="cc-mod-detail-icon">
           <span>{hit.title.trim()[0]?.toUpperCase() ?? "?"}</span>
           {hit.iconUrl && (
             <img
@@ -262,43 +263,40 @@ export function ModDetailDialog({
             />
           )}
         </span>
-        <div className="mod-detail-copy">
+        <div className="cc-mod-detail-copy">
           <p>{translatedDescription ?? hit.description}</p>
-          <div className="mod-detail-meta">
+          <div className="cc-mod-detail-meta">
             <span>{hit.downloads.toLocaleString("zh-CN")} 次下载</span>
             {hit.dateModified && <span>更新于 {formatRelative(hit.dateModified)}</span>}
             <span>Modrinth</span>
           </div>
-          <div className="mod-detail-links">
-            <button type="button" className="btn btn-sm btn-secondary" onClick={openModrinth}>
-              <ExternalLink size={13} />
+          <div className="cc-mod-detail-links">
+            <CCButton size="sm" variant="secondary" icon={<ExternalLink size={13} />} onClick={openModrinth}>
               转到 Modrinth
-            </button>
-            <button type="button" className="btn btn-sm btn-secondary" onClick={openMcmod}>
-              <BookOpen size={13} />
+            </CCButton>
+            <CCButton size="sm" variant="secondary" icon={<BookOpen size={13} />} onClick={openMcmod}>
               转到 MC 百科
-            </button>
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => void copyName()}>
-              <Copy size={13} />
+            </CCButton>
+            <CCButton size="sm" variant="ghost" icon={<Copy size={13} />} onClick={() => void copyName()}>
               复制名称
-            </button>
+            </CCButton>
           </div>
         </div>
       </div>
 
       {selectedVersion && selectedVersion.requiredDependencies > 0 && (
-        <div className="mod-prereq">
-          <div className="mod-prereq-head">
+        <div className="cc-mod-prereq">
+          <div className="cc-mod-prereq-head">
             <strong>前置资源</strong>
             <span>安装时自动补齐</span>
           </div>
           {dependencyIds.length > 0 ? (
-            <div className="mod-prereq-list">
+            <div className="cc-mod-prereq-list">
               {dependencyIds.map((id) => {
                 const project = prerequisites[id];
                 return (
-                  <div className="mod-prereq-item" key={id}>
-                    <span className="mod-prereq-icon">
+                  <div className="cc-mod-prereq-item" key={id}>
+                    <span className="cc-mod-prereq-icon">
                       {project?.iconUrl ? (
                         <img
                           src={project.iconUrl}
@@ -324,18 +322,18 @@ export function ModDetailDialog({
         </div>
       )}
 
-      <div className="mod-detail-versions-head">
+      <div className="cc-mod-versions-head">
         <strong>选择版本</strong>
         <span>仅显示可安装到 {targetLabel} 的版本</span>
       </div>
 
       {loading ? (
-        <div className="loading-panel">
+        <div className="cc-instance-empty">
           <Loader2 size={18} className="spin" />
           正在读取版本…
         </div>
       ) : error ? (
-        <div className="inline-alert warn">
+        <div className="cc-notice cc-notice-warn">
           <AlertTriangle size={16} />
           <div>
             <strong>无法读取版本</strong>
@@ -343,13 +341,13 @@ export function ModDetailDialog({
           </div>
         </div>
       ) : versions.length === 0 ? (
-        <div className="table-empty">没有找到与当前版本兼容的文件。</div>
+        <div className="cc-instance-empty">没有找到与当前版本兼容的文件。</div>
       ) : (
-        <div className="mod-version-list">
+        <div className="cc-mod-version-list">
           {versions.map((version) => (
             <div
               className={cx(
-                "mod-version-row",
+                "cc-mod-version-row",
                 version.id === selectedVersion?.id && "is-selected",
                 isInstalled(version) && "is-installed",
               )}
@@ -365,14 +363,14 @@ export function ModDetailDialog({
                 }
               }}
             >
-              <div className="mod-version-main">
-                <div className="mod-version-title">
+              <div className="cc-mod-version-main">
+                <div className="cc-mod-version-title">
                   <strong>{version.versionNumber || version.name}</strong>
-                  <span className={version.versionType === "release" ? "tag" : "tag tag-warn"}>
+                  <CCBadge tone={version.versionType === "release" ? "neutral" : "warn"}>
                     {TYPE_LABEL[version.versionType] ?? version.versionType}
-                  </span>
+                  </CCBadge>
                 </div>
-                <div className="mod-version-meta">
+                <div className="cc-mod-version-meta">
                   <span>
                     {version.gameVersions.slice(-3).join(" / ")} · {version.loaders.join(" / ")}
                   </span>
@@ -381,18 +379,19 @@ export function ModDetailDialog({
                   {version.requiredDependencies > 0 && (
                     <span>{version.requiredDependencies} 个必需依赖</span>
                   )}
-                  {version.fileName && <span className="mod-version-file">{version.fileName}</span>}
+                  {version.fileName && <span className="cc-mod-version-file">{version.fileName}</span>}
                 </div>
               </div>
               {isInstalled(version) && installing !== version.id ? (
-                <span className="installed-chip">
+                <CCBadge tone="accent">
                   <Check size={11} />
                   已安装
-                </span>
+                </CCBadge>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-secondary"
+                <CCButton
+                  size="sm"
+                  variant={installing === version.id ? "danger" : "secondary"}
+                  icon={installing === version.id ? <X size={12} /> : <Download size={12} />}
                   disabled={installing !== null && installing !== version.id}
                   onClick={() => {
                     if (installing === version.id) {
@@ -402,9 +401,8 @@ export function ModDetailDialog({
                     }
                   }}
                 >
-                  {installing === version.id ? <X size={12} /> : <Download size={12} />}
                   {installing === version.id ? "取消下载" : "安装"}
-                </button>
+                </CCButton>
               )}
             </div>
           ))}
