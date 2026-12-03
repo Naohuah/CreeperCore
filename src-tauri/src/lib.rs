@@ -1,8 +1,88 @@
 mod commands;
 mod state;
 
+use serde::{Deserialize, Serialize};
 use std::io::Write;
-use tauri::Manager;
+use std::path::PathBuf;
+use tauri::{LogicalSize, Manager, WebviewWindow};
+
+#[derive(Debug, Serialize, Deserialize)]
+struct LauncherWindowState {
+    width: f64,
+    height: f64,
+}
+
+fn window_state_path() -> PathBuf {
+    creeper_core::config::config_dir().join("window.json")
+}
+
+fn saved_window_size() -> Option<(f64, f64)> {
+    let text = std::fs::read_to_string(window_state_path()).ok()?;
+    let state: LauncherWindowState = serde_json::from_str(&text).ok()?;
+    // Ignore nonsense from a corrupted file or a wildly different display.
+    if !(880.0..=1400.0).contains(&state.width) || !(560.0..=1000.0).contains(&state.height) {
+        return None;
+    }
+    Some((state.width.round(), state.height.round()))
+}
+
+/// First launch: pick a compact window that leaves the desktop visible. The
+/// launcher only needs a focused launch stage; pages scroll. Roughly 52% x 63%
+/// of the working area, bounded to the range the layout was designed for.
+/// Resizes are remembered for the next launch.
+fn adaptive_window_size(window: &WebviewWindow) -> (f64, f64) {
+    if let Ok(Some(monitor)) = window.current_monitor() {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area();
+        let width = area.size.width as f64 / scale;
+        let height = area.size.height as f64 / scale;
+        if width > 0.0 && height > 0.0 {
+            return (
+                (width * 0.52).clamp(960.0, 1040.0).round(),
+                (height * 0.63).clamp(600.0, 700.0).round(),
+            );
+        }
+    }
+    (1000.0, 640.0)
+}
+
+fn apply_window_geometry(window: &WebviewWindow) {
+    let mut size = saved_window_size().unwrap_or_else(|| adaptive_window_size(window));
+    // Keep a restored size inside the current monitor even after moving screens.
+    if let Ok(Some(monitor)) = window.current_monitor() {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area();
+        let max_width = area.size.width as f64 / scale - 60.0;
+        let max_height = area.size.height as f64 / scale - 60.0;
+        if max_width >= 880.0 {
+            size.0 = size.0.min(max_width.round());
+        }
+        if max_height >= 560.0 {
+            size.1 = size.1.min(max_height.round());
+        }
+    }
+    let _ = window.set_size(LogicalSize::new(size.0, size.1));
+    let _ = window.center();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+fn remember_window_size(window: &WebviewWindow) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    if let Ok(size) = window.inner_size() {
+        let logical = size.to_logical::<f64>(scale);
+        let state = LauncherWindowState {
+            width: logical.width.round(),
+            height: logical.height.round(),
+        };
+        if let Some(parent) = window_state_path().parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(text) = serde_json::to_string(&state) {
+            let _ = std::fs::write(window_state_path(), text);
+        }
+    }
+}
 
 fn install_panic_hook() {
     let previous = std::panic::take_hook();
@@ -44,6 +124,13 @@ pub fn run() {
                 {
                     let _ = window.set_icon(icon);
                 }
+                apply_window_geometry(&window);
+                let handle = window.clone();
+                window.on_window_event(move |event| {
+                    if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+                        remember_window_size(&handle);
+                    }
+                });
             }
             Ok(())
         })

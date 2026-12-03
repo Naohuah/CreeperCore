@@ -1,15 +1,17 @@
 import { create } from "zustand";
+
 import { api, listenEvent } from "./lib/bridge";
-import {
-  applyAppearance,
-  readAppearance,
-  saveAppearance,
-  type Appearance,
-  type AppearancePatch,
-} from "./lib/appearance";
-import { errorMessage, versionTitle } from "./lib/format";
 import { readCachedBootstrap, writeCachedBootstrap } from "./lib/bootCache";
+import { errorMessage } from "./lib/format";
+import { recordLaunch, recordSession } from "./lib/history";
+import {
+  applyTheme,
+  readTheme,
+  saveTheme,
+  type ThemePrefs,
+} from "./lib/theme";
 import type {
+  AppConfig,
   BootstrapData,
   CrashReport,
   GameLogPayload,
@@ -29,8 +31,8 @@ export type DownloadSection =
   | "datapack";
 
 export const PAGES: PageId[] = [
-  "launch",
-  "versions",
+  "home",
+  "instances",
   "downloads",
   "mods",
   "backups",
@@ -38,11 +40,22 @@ export const PAGES: PageId[] = [
   "settings",
 ];
 
-export function pageFromHash(): PageId {
-  const raw = window.location.hash.replace(/^#\/?/, "").split("?")[0];
-  if (raw === "home") return "launch";
-  if (raw === "about") return "settings";
-  return (PAGES as string[]).includes(raw) ? (raw as PageId) : "launch";
+const LEGACY_ROUTES: Record<string, PageId> = {
+  launch: "home",
+  home: "home",
+  versions: "instances",
+  instances: "instances",
+  downloads: "downloads",
+  mods: "mods",
+  backups: "backups",
+  skin: "skin",
+  settings: "settings",
+  about: "settings",
+};
+
+export function pageFromHash(hash = window.location.hash): PageId {
+  const raw = hash.replace(/^#\/?/, "").split("?")[0].trim();
+  return LEGACY_ROUTES[raw] ?? "home";
 }
 
 export type ToastKind = "info" | "success" | "warning" | "error";
@@ -112,13 +125,15 @@ interface AppStore {
   toasts: ToastMessage[];
   confirmDialog: ConfirmState | null;
   accountDialogOpen: boolean;
-  appearance: Appearance;
+  paletteOpen: boolean;
+  instanceDrawerId: string | null;
+  diagnosticsOpen: boolean;
+  theme: ThemePrefs;
+  sidebarCollapsed: boolean;
   install: InstallUiState | null;
   contentTask: ContentTask | null;
   game: GameUiState;
   initialize: () => Promise<void>;
-  setAppearance: (patch: AppearancePatch) => void;
-  setContentTask: (task: ContentTask | null) => void;
   refresh: (quiet?: boolean) => Promise<void>;
   navigate: (page: PageId) => void;
   setDownloadSection: (section: DownloadSection) => void;
@@ -128,6 +143,13 @@ interface AppStore {
   askConfirm: (options: ConfirmOptions) => Promise<boolean>;
   finishConfirm: (value: boolean) => void;
   setAccountDialogOpen: (open: boolean) => void;
+  setPaletteOpen: (open: boolean) => void;
+  openInstanceDrawer: (versionId: string) => void;
+  closeInstanceDrawer: () => void;
+  setDiagnosticsOpen: (open: boolean) => void;
+  setTheme: (patch: Partial<ThemePrefs>) => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  setContentTask: (task: ContentTask | null) => void;
   selectVersion: (versionId: string) => Promise<void>;
   startInstall: (
     versionId: string,
@@ -137,6 +159,7 @@ interface AppStore {
   repair: (versionId?: string) => Promise<void>;
   launch: (versionId?: string, quickPlayWorld?: string) => Promise<void>;
   stopGame: () => Promise<void>;
+  confirmStopGame: () => Promise<void>;
   restartGame: () => Promise<void>;
   showOverlay: () => void;
   hideOverlay: () => void;
@@ -144,6 +167,7 @@ interface AppStore {
   noteGameStarted: (payload: GameStartPayload, warnings?: string[]) => void;
   noteGameLog: (payload: GameLogPayload) => void;
   noteGameExit: (report: CrashReport) => void;
+  applyConfig: (config: AppConfig) => void;
 }
 
 const emptyGame: GameUiState = {
@@ -162,9 +186,23 @@ const emptyGame: GameUiState = {
   warnings: [],
 };
 
+const SIDEBAR_KEY = "creeper-sidebar-collapsed";
+
+function readSidebarCollapsed(): boolean {
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_KEY);
+    if (stored === "1") return true;
+    if (stored === "0") return false;
+    // Default: labels are useful; only collapse automatically on narrow screens.
+    return window.innerWidth < 980;
+  } catch {
+    return false;
+  }
+}
+
 let toastSeq = 0;
-const initialAppearance = readAppearance();
-applyAppearance(initialAppearance);
+const initialTheme = readTheme();
+applyTheme(initialTheme);
 const cachedBoot = readCachedBootstrap();
 
 export const useAppStore = create<AppStore>((set, get) => ({
@@ -177,22 +215,30 @@ export const useAppStore = create<AppStore>((set, get) => ({
   toasts: [],
   confirmDialog: null,
   accountDialogOpen: false,
-  appearance: initialAppearance,
+  paletteOpen: false,
+  instanceDrawerId: null,
+  diagnosticsOpen: false,
+  theme: initialTheme,
+  sidebarCollapsed: readSidebarCollapsed(),
   install: null,
   contentTask: null,
   game: { ...emptyGame },
 
   setContentTask: (task) => set({ contentTask: task }),
 
-  setAppearance: (patch) => {
-    const current = get().appearance;
-    const appearance: Appearance = {
-      ...current,
-      ...patch,
-      layout: { ...current.layout, ...patch.layout },
-    };
-    saveAppearance(appearance);
-    set({ appearance });
+  setTheme: (patch) => {
+    const theme: ThemePrefs = { ...get().theme, ...patch };
+    saveTheme(theme);
+    set({ theme });
+  },
+
+  setSidebarCollapsed: (collapsed) => {
+    try {
+      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
+    } catch {
+      // preference-only
+    }
+    set({ sidebarCollapsed: collapsed });
   },
 
   initialize: async () => {
@@ -220,6 +266,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
           running: true,
           ready: true,
           launching: false,
+          stopping: false,
           pid: boot.gameStatus.pid,
           versionId: boot.gameStatus.versionId,
           startedAt: boot.gameStatus.startedAt,
@@ -239,6 +286,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
           running: false,
           ready: false,
           launching: false,
+          stopping: false,
           pid: null,
           versionId: previous.result ? previous.versionId : null,
           startedAt: previous.result ? previous.startedAt : null,
@@ -280,8 +328,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
+  applyConfig: (config) => {
+    const boot = get().boot;
+    if (!boot) return;
+    const next: BootstrapData = { ...boot, config };
+    writeCachedBootstrap(next);
+    set({ boot: next });
+  },
+
   navigate: (page) => {
-    if (get().route === page) return;
+    const current = get().route;
+    if (current === page) return;
     window.location.hash = `#/${page}`;
     set({ route: page });
   },
@@ -298,9 +355,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => ({
       toasts: [...state.toasts.slice(-3), { id, kind, title, detail }],
     }));
-    window.setTimeout(() => {
-      set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) }));
-    }, kind === "error" ? 6500 : 4500);
+    window.setTimeout(
+      () => {
+        set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) }));
+      },
+      kind === "error" ? 6500 : 4200,
+    );
   },
 
   dismissToast: (id) => {
@@ -319,14 +379,18 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   setAccountDialogOpen: (open) => set({ accountDialogOpen: open }),
+  setPaletteOpen: (open) => set({ paletteOpen: open }),
+  openInstanceDrawer: (versionId) => set({ instanceDrawerId: versionId }),
+  closeInstanceDrawer: () => set({ instanceDrawerId: null }),
+  setDiagnosticsOpen: (open) => set({ diagnosticsOpen: open }),
 
   selectVersion: async (versionId) => {
     try {
       await api.selectVersion(versionId);
       await get().refresh(true);
-      get().toast("success", "已切换版本", versionId);
+      get().toast("success", "已切换实例", versionId);
     } catch (error) {
-      get().toast("error", "切换版本失败", errorMessage(error));
+      get().toast("error", "切换实例失败", errorMessage(error));
     }
   },
 
@@ -356,13 +420,23 @@ export const useAppStore = create<AppStore>((set, get) => ({
       await get().refresh(true);
     } catch (error) {
       const message = errorMessage(error);
+      const cancelled = message.includes("已取消") || /cancel/i.test(message);
+      if (cancelled) {
+        set((state) => ({
+          install: state.install
+            ? { ...state.install, running: false, error: null, progress: null }
+            : null,
+        }));
+        get().toast("info", "已取消安装", "未完成的文件会在下次安装时重新校验");
+        return;
+      }
       const alreadyNotified = get().install?.error === message;
       set((state) => ({
         install: state.install
           ? { ...state.install, running: false, error: message }
           : null,
       }));
-      if (!alreadyNotified && !message.includes("已取消")) {
+      if (!alreadyNotified) {
         get().toast("error", "安装失败", message);
       }
     }
@@ -371,7 +445,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
   cancelInstall: async () => {
     try {
       await api.cancelInstall();
-      get().toast("info", "正在取消", "已向下载管线发送中止信号");
     } catch (error) {
       get().toast("error", "取消失败", errorMessage(error));
     }
@@ -381,7 +454,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const boot = get().boot;
     const target = versionId ?? boot?.config.selectedVersion;
     if (!target) {
-      get().toast("warning", "还没有选择版本", "先安装或选择一个版本再修复");
+      get().toast("warning", "还没有选择实例", "先安装或选择一个实例再修复");
       return;
     }
     if (get().install?.running) {
@@ -401,7 +474,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     try {
       await api.repairGame(target);
       await get().refresh(true);
-      get().toast("success", "核心校验完成", "缺失文件已补全，索引已刷新");
+      get().toast("success", "文件校验完成", "缺失文件已补全，索引已刷新");
     } catch (error) {
       const message = errorMessage(error);
       set((state) => ({
@@ -418,11 +491,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
     if (!boot) return;
     const target = versionId ?? boot.config.selectedVersion;
     if (!target) {
-      get().toast("warning", "没有可启动的版本", "先在版本库中安装一个版本");
+      get().toast("warning", "没有可启动的实例", "先在资源中心安装一个游戏版本");
       return;
     }
     if (get().game.running || get().game.launching) {
-      get().toast("info", "游戏已经在运行", "双击苦力怕也无法叠加一只");
+      get().toast("info", "游戏已经在运行", "正在把窗口切回游戏状态");
       set((state) => ({ game: { ...state.game, overlayOpen: true } }));
       return;
     }
@@ -467,7 +540,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         versionId: target,
         logs: [
           {
-            line: "正在构建 Creeper Core 启动链…",
+            line: "正在构建启动链…",
             stream: "system",
             timestamp: new Date().toISOString(),
           },
@@ -476,6 +549,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }));
     try {
       const result = await api.launchGame(target, quickPlayWorld);
+      recordLaunch(target);
       set((state) => ({
         game: {
           ...state.game,
@@ -490,7 +564,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
           warnings: result.warnings,
         },
       }));
-
     } catch (error) {
       const message = errorMessage(error);
       set((state) => ({
@@ -507,7 +580,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
             summary: message,
             suggestions: [
               "打开「运行检查」检查 Java、核心文件与模组依赖",
-              "尝试在设置中选择版本匹配的 Java",
+              "尝试在设置中选择与版本匹配的 Java",
             ],
             logPath: state.game.logPath ?? "",
             signalLine: null,
@@ -530,11 +603,24 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
+  confirmStopGame: async () => {
+    if (!get().game.running) return;
+    const proceed = await get().askConfirm({
+      title: "停止游戏？",
+      description:
+        "将强制结束游戏进程。世界通常会保留最近一次自动保存，但未保存的进度可能丢失。",
+      confirmLabel: "停止游戏",
+      cancelLabel: "继续游戏",
+      danger: true,
+    });
+    if (proceed) await get().stopGame();
+  },
+
   restartGame: async () => {
     const current = get().game;
     const versionId = current.versionId ?? get().boot?.config.selectedVersion;
     if (!versionId) {
-      get().toast("warning", "没有可重启的版本", "先选择一个游戏版本");
+      get().toast("warning", "没有可重启的实例", "先选择一个游戏版本");
       return;
     }
     if (current.launching) return;
@@ -543,7 +629,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return;
     }
     await get().stopGame();
-    // stop_game returns before the process-exit event updates the UI; wait for it.
     for (let attempt = 0; attempt < 40 && get().game.running; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 150));
     }
@@ -557,7 +642,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   showOverlay: () => set((state) => ({ game: { ...state.game, overlayOpen: true } })),
   hideOverlay: () =>
-    set((state) => ({ game: { ...state.game, overlayOpen: false, collapsed: state.game.running } })),
+    set((state) => ({
+      game: { ...state.game, overlayOpen: false, collapsed: state.game.running },
+    })),
   dismissGameResult: () =>
     set((state) => ({
       game: {
@@ -604,20 +691,32 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   noteGameExit: (report) => {
-    const showPanel = get().boot?.config.showLogOnCrash ?? true;
-    set((state) => ({
+    const state = get();
+    const versionId = state.game.versionId;
+    if (versionId) {
+      const started = state.game.startedAt ? new Date(state.game.startedAt).getTime() : null;
+      const fallback = started ? (Date.now() - started) / 1000 : 0;
+      recordSession(versionId, report.playTimeSecs || fallback);
+    }
+    const showPanel = state.boot?.config.showLogOnCrash ?? true;
+    set((current) => ({
       game: {
-        ...state.game,
+        ...current.game,
         launching: false,
         running: false,
         ready: false,
         stopping: false,
         pid: null,
         result: report,
-        overlayOpen: showPanel,
+        overlayOpen: report.level !== "info" && showPanel ? true : report.level !== "info",
         collapsed: false,
       },
     }));
+    if (report.level === "info") {
+      state.toast("info", report.title, report.summary);
+    } else {
+      state.toast("error", report.title, report.summary);
+    }
   },
 }));
 
@@ -626,7 +725,6 @@ let eventsConnected: Promise<void> | null = null;
 async function connectEvents(): Promise<void> {
   if (eventsConnected) return eventsConnected;
   eventsConnected = (async () => {
-    const store = useAppStore.getState;
     await listenEvent<InstallStartPayload>("install-start", (payload) => {
       useAppStore.setState({
         install: {
@@ -640,7 +738,7 @@ async function connectEvents(): Promise<void> {
       });
     });
     await listenEvent<InstallProgress>("install-progress", (payload) => {
-      const state = store();
+      const state = useAppStore.getState();
       useAppStore.setState({
         install: {
           taskId: payload.taskId,
@@ -654,60 +752,46 @@ async function connectEvents(): Promise<void> {
     });
     await listenEvent<{ versionId?: string }>("install-finish", (payload) => {
       useAppStore.setState((state) => ({
-        install: state.install
-          ? { ...state.install, running: false, error: null }
-          : null,
+        install: state.install ? { ...state.install, running: false, error: null } : null,
       }));
-      store().toast(
-        "success",
-        "安装完成",
-        payload?.versionId ? `${payload.versionId} 已加入版本库` : "文件已就绪",
-      );
+      useAppStore
+        .getState()
+        .toast(
+          "success",
+          "安装完成",
+          payload?.versionId ? `${payload.versionId} 已加入实例库` : "文件已就绪",
+        );
       window.setTimeout(() => {
-        void store().refresh(true);
+        void useAppStore.getState().refresh(true);
       }, 600);
     });
     await listenEvent<string>("install-error", (message) => {
       useAppStore.setState((state) => ({
-        install: state.install
-          ? { ...state.install, running: false, error: message }
-          : null,
+        install: state.install ? { ...state.install, running: false, error: message } : null,
       }));
       if (!message.includes("已取消")) {
-        store().toast("error", "任务中断", message);
+        useAppStore.getState().toast("error", "任务中断", message);
       }
     });
     await listenEvent<GameStartPayload & { warnings?: string[] }>("game-start", (payload) => {
-      store().noteGameStarted(payload, payload.warnings ?? []);
+      useAppStore.getState().noteGameStarted(payload, payload.warnings ?? []);
     });
     await listenEvent<{ pid: number; versionId: string }>("game-ready", (payload) => {
-      const state = store();
-      const version = state.boot?.versions.find((item) => item.id === payload.versionId);
-      const label = version
-        ? versionTitle(version.id, version.inheritsFrom, version.loader)
-        : payload.versionId;
-      useAppStore.setState((current) => ({
-        game: { ...current.game, ready: true },
-      }));
+      void payload;
+      const state = useAppStore.getState();
+      useAppStore.setState((current) => ({ game: { ...current.game, ready: true } }));
       if (!state.game.overlayOpen) {
-        state.toast("success", "游戏已打开", label);
+        state.toast("success", "游戏已打开", "窗口已经出现，可以开始游戏了");
       }
     });
     await listenEvent<GameLogPayload>("game-log", (payload) => {
-      store().noteGameLog(payload);
+      useAppStore.getState().noteGameLog(payload);
     });
     await listenEvent<CrashReport>("game-exit", (report) => {
-      store().noteGameExit(report);
-      if (report.level === "info") {
-        store().toast("info", report.title, report.summary);
-      } else {
-        store().toast("error", report.title, report.summary);
-      }
+      useAppStore.getState().noteGameExit(report);
     });
     await listenEvent<{ pid: number }>("game-stopping", () => {
-      useAppStore.setState((state) => ({
-        game: { ...state.game, stopping: true },
-      }));
+      useAppStore.setState((state) => ({ game: { ...state.game, stopping: true } }));
     });
   })();
   return eventsConnected;

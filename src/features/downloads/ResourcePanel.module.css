@@ -1,0 +1,189 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fullEmpty {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+}
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--page-pad-x)) 2px;
+  padding: 10px var(--page-pad-x);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.target {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolLabel {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.search {
+  flex: 1 1 220px;
+  min-width: 170px;
+}
+
+.search :global(input[type="search"]::-webkit-search-cancel-button),
+.search :global(input[type="search"]::-webkit-search-decoration) {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--info) 24%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.notice svg {
+  flex: none;
+  color: var(--info);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 12px;
+  transition: opacity var(--dur) ease;
+}
+
+.grid[data-loading="true"] {
+  opacity: 0.55;
+}
+
+.skeletonCard {
+  display: flex;
+  min-height: 184px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px 14px;
+}
+
+.skeletonHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.skeletonCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.skeletonFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.errorCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-color: color-mix(in srgb, var(--warning) 26%, var(--border));
+  background:
+    radial-gradient(120% 140% at 0% 0%, var(--warning-soft), transparent 60%),
+    var(--surface-1);
+}
+
+.errorIcon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.errorCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.errorTitle {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.errorText {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.moreHint {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1180px) {
+  .toolLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .toolbar {
+    margin-right: -18px;
+    margin-left: -18px;
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .search {
+    flex-basis: 100%;
+    order: 4;
+  }
+}

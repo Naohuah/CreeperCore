@@ -1,0 +1,629 @@
+/* 皮肤工作室：左 3D 预览 + 右工作区（皮肤库 / 披风 / 我的账户）。 */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 页头账户切换入口 */
+.accountChip {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.accountChip:hover {
+  border-color: var(--text-3);
+  background: var(--surface-3);
+}
+
+.accountChip:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.accountChipAvatar {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-3);
+}
+
+.accountChipCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  line-height: 1.2;
+}
+
+.accountChipName {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.accountChipKind {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.accountChipChevron {
+  flex: none;
+  color: var(--text-3);
+}
+
+/* 布局 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.emptyCard {
+  display: flex;
+  min-height: 420px;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tabsWrap {
+  flex: none;
+  padding: 6px 14px 0;
+}
+
+/* 工作区面板 */
+.panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 18px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panelHeadCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.panelTitle {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.panelDesc {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.panelActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.panelEmpty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.panelNote {
+  margin-top: auto;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* 皮肤库 */
+.libraryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+.skinCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur) ease;
+}
+
+.skinCard:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-1);
+}
+
+.skinCardSelected,
+.skinCardSelected:hover {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.skinCardPreview {
+  position: relative;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(120% 84% at 50% 100%, var(--accent-soft), transparent 68%),
+    var(--surface-inset);
+}
+
+.skinCardPreview:hover {
+  background:
+    radial-gradient(120% 84% at 50% 100%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%),
+    var(--surface-inset);
+}
+
+.skinCardPreview:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.skinCardGlow {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  width: 68%;
+  height: 16%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent 76%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+.skinCardBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.skinCardPreview:hover .skinCardBody {
+  transform: translateY(-3px) scale(1.03);
+}
+
+.skinCardBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+}
+
+.skinCardCheck {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-1);
+}
+
+.skinCardFoot {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 8px 8px;
+}
+
+.skinCardName {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skinCardVariant {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.skinCardActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.skinCardActions > button:first-child {
+  flex: 1;
+}
+
+/* 披风 */
+.capeList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.capeRow {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.capePreview {
+  display: flex;
+  width: 36px;
+  height: 56px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-inset);
+}
+
+.capePreview canvas {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+
+.capeFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+}
+
+.capeCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.capeName {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capeMeta {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.capeRowSkeleton {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.capeSkeletonCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 错误条 */
+.errorBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.errorBox > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.errorCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.errorCopy strong {
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.errorCopy p {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.errorCopy button {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+/* 我的账户 */
+.accountHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.accountAvatar {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.accountCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.accountNameRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.accountName {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountUuid {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.accountActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.infoItem {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.infoLabel {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.infoValue {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.noteBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.noteBox svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+/* 上传对话框 */
+.uploadBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.uploadPreview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.uploadPreviewSkin {
+  display: flex;
+  width: 44px;
+  height: 74px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+}
+
+.uploadCopy {
+  min-width: 0;
+}
+
+.uploadName {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.uploadSource {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.uploadField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.uploadLabel {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.uploadHint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.uploadError {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.uploadError svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.fileInput {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .libraryGrid {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .infoGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .accountActions {
+    width: 100%;
+    margin-left: 0;
+  }
+}

@@ -1,6 +1,6 @@
 export type PageId =
-  | "launch"
-  | "versions"
+  | "home"
+  | "instances"
   | "downloads"
   | "mods"
   | "backups"

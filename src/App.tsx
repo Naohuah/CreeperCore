@@ -1,229 +1,127 @@
-import { useEffect, useRef, useState, type CSSProperties, type JSX } from "react";
+import { Suspense, useEffect, useRef } from "react";
 
+import { ErrorBoundary } from "./app/ErrorBoundary";
+import { useHashRouter } from "./app/router";
+import { LazyPages, preloadAllPages } from "./app/lazyPages";
+import { useGlobalShortcuts } from "./app/shortcuts";
 import { cx } from "./lib/format";
 import { useAppStore } from "./store";
-import { Titlebar } from "./components/Titlebar";
-import { Sidebar } from "./components/Sidebar";
-import { Toasts } from "./components/Toasts";
-import { AccountDialog } from "./components/AccountDialog";
-import { ConfirmDialog } from "./components/ConfirmDialog";
-import { InstallDock } from "./components/InstallDock";
-import { GamePill, LaunchOverlay } from "./components/LaunchOverlay";
-import { BootError } from "./components/BootError";
-import { ErrorBoundary } from "./components/ErrorBoundary";
-import { SimpleLaunch } from "./pages/SimpleLaunch";
-import { VersionsPage } from "./pages/VersionsPage";
-import { DownloadsPage } from "./pages/DownloadsPage";
-import { ModsPage } from "./pages/ModsPage";
-import { BackupsPage } from "./pages/BackupsPage";
-import { SkinPage } from "./pages/SkinPage";
-import { SettingsPage } from "./pages/SettingsPage";
 import type { PageId } from "./lib/types";
+import { ConfirmDialog, Toasts } from "./ui";
+import { CreeperLoader } from "./components/CreeperMark";
+import { Titlebar } from "./features/shell/Titlebar";
+import { NavRail } from "./features/shell/NavRail";
+import { CommandPalette } from "./features/shell/CommandPalette";
+import { DiagnosticsDialog } from "./features/shell/DiagnosticsDialog";
+import { LaunchOverlay } from "./features/launch/LaunchOverlay";
+import { GamePill } from "./features/launch/GamePill";
+import { InstallDock } from "./features/launch/InstallDock";
+import { HomePage } from "./features/home/HomePage";
+import { InstanceDrawer } from "./features/instances/InstanceDrawer";
+import { AccountDialog } from "./features/accounts/AccountDialog";
+import styles from "./features/shell/Shell.module.css";
 
-const PAGE_COMPONENT: Record<PageId, () => JSX.Element | null> = {
-  launch: SimpleLaunch,
-  versions: VersionsPage,
-  downloads: DownloadsPage,
-  mods: ModsPage,
-  backups: BackupsPage,
-  skin: SkinPage,
-  settings: SettingsPage,
-};
-
-const PAGE_TITLE: Record<PageId, string> = {
-  launch: "启动游戏",
-  versions: "版本管理",
-  downloads: "下载游戏",
-  mods: "模组管理",
-  backups: "备份与恢复",
+const PAGE_TITLES: Record<PageId, string> = {
+  home: "主页",
+  instances: "实例",
+  downloads: "资源中心",
+  mods: "模组",
+  backups: "备份",
   skin: "皮肤",
   settings: "设置",
 };
 
-const NAV_SHORTCUTS: Record<string, PageId> = {
-  "1": "launch",
-  "2": "versions",
-  "3": "downloads",
-  "4": "mods",
-  "5": "backups",
-  "6": "settings",
-};
+function PageFallback() {
+  return (
+    <div className={styles.pageFallback} role="status" aria-live="polite">
+      <CreeperLoader size={30} label="正在加载页面" />
+    </div>
+  );
+}
+
+function renderPage(route: PageId) {
+  if (route === "home") return <HomePage />;
+  const Page = LazyPages[route];
+  return <Page />;
+}
 
 export default function App() {
-  const boot = useAppStore((s) => s.boot);
-  const bootError = useAppStore((s) => s.bootError);
-  const route = useAppStore((s) => s.route);
-  const game = useAppStore((s) => s.game);
-  const initialize = useAppStore((s) => s.initialize);
-  const navigate = useAppStore((s) => s.navigate);
-  const launch = useAppStore((s) => s.launch);
-  const showOverlay = useAppStore((s) => s.showOverlay);
-  const appearance = useAppStore((s) => s.appearance);
-  const [wallpaperTone, setWallpaperTone] = useState<"light" | "dark">("dark");
+  const route = useAppStore((state) => state.route);
+  const boot = useAppStore((state) => state.boot);
+  const bootError = useAppStore((state) => state.bootError);
+  const initialize = useAppStore((state) => state.initialize);
+  const diagnosticsOpen = useAppStore((state) => state.diagnosticsOpen);
+  const setDiagnosticsOpen = useAppStore((state) => state.setDiagnosticsOpen);
+  const hasWallpaper = useAppStore((state) => Boolean(state.theme.background));
   const mainRef = useRef<HTMLElement>(null);
+
+  useHashRouter();
+  useGlobalShortcuts();
 
   useEffect(() => {
     void initialize();
   }, [initialize]);
 
   useEffect(() => {
-    const onHash = () => {
-      const raw = window.location.hash.replace(/^#\/?/, "").split("?")[0];
-      const valid: PageId[] = [
-        "launch",
-        "versions",
-        "downloads",
-        "mods",
-        "backups",
-        "skin",
-        "settings",
-      ];
-      const page: PageId =
-        raw === "home"
-          ? "launch"
-          : raw === "about"
-            ? "settings"
-            : valid.includes(raw as PageId)
-              ? (raw as PageId)
-              : "launch";
-      useAppStore.setState({ route: page });
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(() => preloadAllPages(), { timeout: 2500 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(preloadAllPages, 1600);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    const source = appearance.background;
-    if (!source) {
-      setWallpaperTone("dark");
-      return;
-    }
-    let active = true;
-    const image = new Image();
-    image.onload = () => {
-      if (!active) return;
-      const canvas = document.createElement("canvas");
-      canvas.width = 32;
-      canvas.height = 32;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) return;
-      context.drawImage(image, 0, 0, 32, 32);
-      const pixels = context.getImageData(0, 0, 32, 32).data;
-      let total = 0;
-      let count = 0;
-      for (let index = 0; index < pixels.length; index += 4) {
-        if (pixels[index + 3] < 32) continue;
-        total +=
-          pixels[index] * 0.2126 +
-          pixels[index + 1] * 0.7152 +
-          pixels[index + 2] * 0.0722;
-        count += 1;
-      }
-      const effective = (total / count / 255) * (1 - appearance.dim);
-      setWallpaperTone(effective > 0.58 ? "light" : "dark");
-    };
-    image.onerror = () => {
-      if (active) setWallpaperTone("dark");
-    };
-    image.src = source;
-    return () => {
-      active = false;
-    };
-  }, [appearance.background, appearance.dim]);
-
-  useEffect(() => {
-    document.title = `${PAGE_TITLE[route]} · 苦力怕启动器`;
-    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    document.title = `${PAGE_TITLES[route]} · 苦力怕启动器`;
+    mainRef.current?.scrollTo({ top: 0 });
   }, [route]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-        event.preventDefault();
-        if (!boot) return;
-        if (game.running) showOverlay();
-        else void launch();
-      }
-      if (event.ctrlKey && NAV_SHORTCUTS[event.key]) {
-        const target = event.target as HTMLElement | null;
-        if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
-        event.preventDefault();
-        navigate(NAV_SHORTCUTS[event.key]);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [boot, game.running, launch, navigate, showOverlay]);
-
-  if (!boot && bootError) {
-    return (
-      <div className="app boot-state">
-        <BootError
-          message={bootError}
-          onRetry={() => {
-            useAppStore.setState({ bootError: null });
-            void initialize();
-          }}
-        />
-      </div>
-    );
-  }
-  if (!boot) {
-    return (
-      <div className="app app-booting">
-        <Titlebar />
-        <div className="cc-app-shell">
-          <Sidebar />
-          <main className="cc-main main">
-            <div className="page-stage boot-stage" aria-hidden="true" />
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  const Page = PAGE_COMPONENT[route];
-  const wallpaper = appearance.background;
-  const appStyle = wallpaper
-    ? ({
-        backgroundImage: `url(${wallpaper})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center center",
-        backgroundRepeat: "no-repeat",
-        "--wallpaper-dim": appearance.dim,
-        "--wallpaper-image": `url(${wallpaper})`,
-      } as CSSProperties)
-    : undefined;
-
   return (
-    <div
-      className={cx(
-        "app",
-        route === "launch" && "is-launch-route",
-        route === "skin" && "is-skin-route",
-        wallpaper && "has-wallpaper",
-        wallpaper && wallpaperTone === "light" && "is-wallpaper-light",
-        wallpaper && wallpaperTone === "dark" && "is-wallpaper-dark",
-      )}
-      style={appStyle}
-    >
+    <div className={styles.app}>
+      {hasWallpaper && <div className={styles.wallpaper} aria-hidden="true" />}
+      <div className={styles.ambient} aria-hidden="true" />
+      <div className={styles.noise} aria-hidden="true" />
       <Titlebar />
-      <div className="cc-app-shell">
-        <Sidebar />
-        <main className="cc-main main" ref={mainRef}>
-          <div className="cc-page-stage page-stage" key={route}>
-            <ErrorBoundary resetKey={route}>
-              <Page />
+      <div className={styles.body}>
+        <NavRail />
+        <main className={styles.main} ref={mainRef}>
+          <div className={cx(styles.stage, route === "home" && styles.stageHome)} key={route}>
+            <ErrorBoundary key={route}>
+              <Suspense fallback={<PageFallback />}>{renderPage(route)}</Suspense>
             </ErrorBoundary>
           </div>
         </main>
       </div>
       <Toasts />
-      <AccountDialog />
       <ConfirmDialog />
+      <CommandPalette />
+      <DiagnosticsDialog open={diagnosticsOpen} onClose={() => setDiagnosticsOpen(false)} />
+      <AccountDialog />
+      <InstanceDrawer />
       <LaunchOverlay />
-      <InstallDock />
       <GamePill />
+      <InstallDock />
+      {!boot && (
+        <div className={styles.splash}>
+          <CreeperLoader size={64} label="正在启动启动器" />
+          <p>{bootError ? "启动失败" : "正在读取本地数据…"}</p>
+          {bootError && (
+            <div className={styles.splashError}>
+              <p>{bootError}</p>
+              <button
+                type="button"
+                className={styles.splashRetry}
+                onClick={() => {
+                  useAppStore.setState({ bootError: null });
+                  void initialize();
+                }}
+              >
+                重试
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

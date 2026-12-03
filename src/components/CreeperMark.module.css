@@ -1,0 +1,12 @@
+.mark {
+  display: inline-flex;
+  flex: none;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 28%));
+}
+
+.halo { filter: drop-shadow(0 0 14px rgb(84 204 95 / 38%)); }
+.muted { opacity: 0.5; filter: grayscale(0.35); }
+
+.loader { display: inline-flex; align-items: center; justify-content: center; }
+.loader .face { animation: sl-breathe 2.6s var(--ease-in-out) infinite; }
+.loader .eyes { animation: sl-blink 4.6s steps(1) infinite; transform-origin: center; }

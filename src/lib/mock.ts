@@ -430,7 +430,7 @@ const diagnosticReport = {
     {
       id: "account",
       severity: "info",
-      title: "离线档案 · Creeper_Steve",
+      title: "离线账户 · Creeper_Steve",
       detail: "单人游戏可用；正版多人服务器需要在线登录。",
       action: "settings",
       fixable: false,
@@ -475,7 +475,7 @@ let mockState: BootstrapData = {
     cpuThreads: 24,
     totalMemoryMb: 32604,
     usedMemoryMb: 14022,
-    launcherVersion: "0.2.0",
+    launcherVersion: "0.1.7",
   },
   diagnostics: diagnosticReport,
   mods,
@@ -609,7 +609,7 @@ export async function mockInvoke<T>(
         throw new Error("玩家名仅支持 3–16 位英文字母、数字和下划线");
       }
       if (mockState.config.accounts.some((item) => item.username === username)) {
-        throw new Error("已存在同名离线档案");
+        throw new Error("已存在同名离线账户");
       }
       const profile: AccountProfile = {
         id: `mock-${Date.now()}`,
@@ -1174,6 +1174,9 @@ export async function mockInvoke<T>(
           timestamp: new Date().toISOString(),
         });
       }, 260);
+      window.setTimeout(() => {
+        mockEventBus.emit("game-ready", { pid: result.pid, versionId });
+      }, 2600);
       return result as T;
     }
 
@@ -1218,6 +1221,34 @@ export async function mockInvoke<T>(
       );
       return undefined as T;
 
+    case "instance_covers":
+      return [] as T;
+
+    case "translate_installed_mods":
+      return {} as T;
+
+    case "check_mod_updates": {
+      const sodium = mockState.mods.find((item) => /sodium/i.test(item.name));
+      if (!sodium) return [] as T;
+      return [
+        {
+          fileName: sodium.fileName,
+          name: sodium.name,
+          currentVersion: sodium.version ?? "0.6.13",
+          latestVersion: "0.6.15",
+          latestVersionId: "mock-sodium-0615",
+          projectId: "AANobbMI",
+        },
+      ] as T;
+    }
+
+    case "update_modrinth_mod":
+      return {
+        installed: [String(args.oldFileName ?? "sodium-0.6.15.jar")],
+        skipped: [],
+        warnings: [],
+      } as T;
+
     case "open_external":
       return undefined as T;
 
@@ -1228,7 +1259,7 @@ export async function mockInvoke<T>(
     case "get_app_info":
       return {
         name: "CreeperCore",
-        version: "0.2.0",
+        version: "0.1.7",
         identifier: "com.creepercore.launcher",
         debugBuild: true,
       } as T;

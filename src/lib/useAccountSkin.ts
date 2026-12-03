@@ -4,7 +4,7 @@ import { readLocalSkin, readOnlineSkin } from "./skins";
 
 export const SKIN_CHANGED_EVENT = "creeper-skin-changed";
 
-export function accountSkin(account: AccountProfile | undefined): string | null {
+function accountSkin(account: AccountProfile | undefined): string | null {
   if (!account) return null;
   return (
     readLocalSkin(account) ??

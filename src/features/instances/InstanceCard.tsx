@@ -1,0 +1,449 @@
+import {
+  Archive,
+  CircleAlert,
+  EllipsisVertical,
+  FolderOpen,
+  LogIn,
+  MonitorPlay,
+  Play,
+  Settings2,
+  Trash,
+  Wrench,
+} from "lucide-react";
+
+import {
+  cx,
+  formatRelative,
+  instanceLabel,
+  loaderAccent,
+  loaderLabel,
+} from "../../lib/format";
+import { useAppStore } from "../../store";
+import type { VersionSummary } from "../../lib/types";
+import {
+  Button,
+  IconButton,
+  InstanceIcon,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Skeleton,
+  Spinner,
+} from "../../ui";
+import type { InstanceMeta } from "./useInstanceMeta";
+import { BUSY_LABEL, useInstanceActions } from "./useInstanceActions";
+import styles from "./InstancesPage.module.css";
+
+export type InstanceView = "grid" | "list";
+
+export function gameVersionOf(version: VersionSummary): string {
+  return version.inheritsFrom ?? version.id;
+}
+
+export function isInstanceBroken(version: VersionSummary): boolean {
+  return !version.hasJson || !version.hasClient || Boolean(version.readError);
+}
+
+interface InstanceMenuProps {
+  current: boolean;
+  disabled: boolean;
+  onSetCurrent: () => void;
+  onOpenDirectory: () => void;
+  onBackup: () => void;
+  onRepair: () => void;
+  onDelete: () => void;
+}
+
+function InstanceMenuItems({
+  current,
+  disabled,
+  onSetCurrent,
+  onOpenDirectory,
+  onBackup,
+  onRepair,
+  onDelete,
+}: InstanceMenuProps) {
+  return (
+    <>
+      <MenuItem
+        icon={<MonitorPlay size={15} />}
+        disabled={current || disabled}
+        hint={current ? "当前" : undefined}
+        onSelect={onSetCurrent}
+      >
+        设为当前实例
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon={<FolderOpen size={15} />} disabled={disabled} onSelect={onOpenDirectory}>
+        打开游戏目录
+      </MenuItem>
+      <MenuItem icon={<Archive size={15} />} disabled={disabled} onSelect={onBackup}>
+        创建备份
+      </MenuItem>
+      <MenuItem icon={<Wrench size={15} />} disabled={disabled} onSelect={onRepair}>
+        校验并修复
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem danger icon={<Trash size={15} />} disabled={disabled} onSelect={onDelete}>
+        删除实例
+      </MenuItem>
+    </>
+  );
+}
+
+interface InstanceItemProps {
+  version: VersionSummary;
+  view: InstanceView;
+  coverUrl?: string | null;
+  current: boolean;
+  running: boolean;
+  launching: boolean;
+  locked: boolean;
+  lastPlayedAt: number | null;
+  meta: InstanceMeta | undefined;
+  onOpenSettings: () => void;
+}
+
+export function InstanceItem({
+  version,
+  view,
+  coverUrl,
+  current,
+  running,
+  launching,
+  locked,
+  lastPlayedAt,
+  meta,
+  onOpenSettings,
+}: InstanceItemProps) {
+  const actions = useInstanceActions();
+  const launch = useAppStore((state) => state.launch);
+  const showOverlay = useAppStore((state) => state.showOverlay);
+  const openAccountDialog = useAppStore((state) => state.setAccountDialogOpen);
+  const hasAccount = useAppStore((state) => (state.boot?.config.accounts.length ?? 0) > 0);
+
+  const label = instanceLabel(version.id, version.inheritsFrom, version.loader);
+  const gameVersion = gameVersionOf(version);
+  const broken = isInstanceBroken(version);
+  const busy = actions.busy?.versionId === version.id ? actions.busy : null;
+
+  const play = () => {
+    if (running) {
+      showOverlay();
+      return;
+    }
+    if (launching || busy) return;
+    if (broken) {
+      void actions.repairFiles(version);
+      return;
+    }
+    if (!hasAccount) {
+      openAccountDialog(true);
+      return;
+    }
+    void launch(version.id);
+  };
+
+  const playButton = running
+    ? {
+        label: "回到游戏",
+        variant: "soft" as const,
+        icon: <MonitorPlay size={15} />,
+        loading: false,
+        disabled: false,
+      }
+    : launching
+      ? {
+          label: "正在启动…",
+          variant: "primary" as const,
+          icon: null,
+          loading: true,
+          disabled: true,
+        }
+      : broken
+        ? {
+            label: "校验并修复",
+            variant: "secondary" as const,
+            icon: <Wrench size={15} />,
+            loading: busy?.kind === "repair",
+            disabled: Boolean(busy),
+          }
+        : locked
+          ? {
+              label: "进入游戏",
+              variant: "primary" as const,
+              icon: <Play size={15} fill="currentColor" />,
+              loading: false,
+              disabled: true,
+            }
+          : !hasAccount
+            ? {
+                label: "创建账户",
+                variant: "primary" as const,
+                icon: <LogIn size={15} />,
+                loading: false,
+                disabled: false,
+              }
+            : {
+                label: "进入游戏",
+                variant: "primary" as const,
+                icon: <Play size={15} fill="currentColor" />,
+                loading: false,
+                disabled: false,
+              };
+
+  const metaText = meta?.error
+    ? "统计不可用"
+    : `${meta?.mods ?? 0} 个模组 · ${meta?.saves ?? 0} 个存档`;
+  const recent = lastPlayedAt
+    ? formatRelative(new Date(lastPlayedAt).toISOString())
+    : "从未启动";
+
+  const stateChip = running ? (
+    <span className={cx(styles.stateChip, styles.stateRunning)}>
+      <span className={styles.statusDot} />
+      运行中
+    </span>
+  ) : launching ? (
+    <span className={styles.stateChip}>
+      <Spinner size={11} />
+      启动中
+    </span>
+  ) : broken ? (
+    <span className={cx(styles.stateChip, styles.stateDanger)}>
+      <CircleAlert size={11} />
+      文件缺失
+    </span>
+  ) : current ? (
+    <span className={cx(styles.stateChip, styles.stateCurrent)}>
+      当前实例
+    </span>
+  ) : null;
+
+  const menu = (
+    <InstanceMenuItems
+      current={current}
+      disabled={Boolean(busy)}
+      onSetCurrent={() => actions.setCurrent(version.id)}
+      onOpenDirectory={() => actions.openDirectory(version.id)}
+      onBackup={() => void actions.createBackup(version)}
+      onRepair={() => void actions.repairFiles(version)}
+      onDelete={() => void actions.deleteInstance(version)}
+    />
+  );
+
+  if (view === "list") {
+    return (
+      <div
+        className={cx(styles.row, current && styles.rowCurrent, running && styles.rowRunning)}
+        aria-busy={Boolean(busy)}
+      >
+        <button
+          type="button"
+          className={styles.rowMain}
+          onClick={onOpenSettings}
+          title={`${version.id} · 打开实例设置`}
+        >
+          <InstanceIcon
+            versionId={version.id}
+            loader={version.loader}
+            coverUrl={coverUrl}
+            size={40}
+          />
+          <span className={styles.rowCopy}>
+            <span className={styles.rowTitle}>
+              <span className={styles.rowName}>{label}</span>
+              {running && (
+                <span className={cx(styles.miniBadge, styles.miniRunning)}>
+                  <span className={styles.statusDot} />
+                  运行中
+                </span>
+              )}
+              {!running && launching && <span className={styles.miniBadge}>启动中</span>}
+              {!running && !launching && broken && (
+                <span className={cx(styles.miniBadge, styles.miniDanger)}>文件缺失</span>
+              )}
+              {!running && !launching && !broken && current && (
+                <span className={cx(styles.miniBadge, styles.miniCurrent)}>当前</span>
+              )}
+            </span>
+            <span className={styles.rowMeta}>
+              <span>{loaderLabel(version.loader)}</span>
+              <span className={styles.metaDot}>·</span>
+              <span className="sl-mono">{gameVersion}</span>
+              <span className={styles.metaDot}>·</span>
+              {!current ? (
+                <span>Java {version.javaMajor ?? "自动"}</span>
+              ) : !meta || meta.loading ? (
+                <Skeleton width={78} height={9} style={{ display: "inline-block" }} />
+              ) : (
+                <span title={meta.error ?? undefined}>{metaText}</span>
+              )}
+            </span>
+          </span>
+        </button>
+        <span className={styles.rowTime} title={busy ? undefined : "最近游玩"}>
+          {busy ? BUSY_LABEL[busy.kind] : recent}
+        </span>
+        <div className={styles.rowActions}>
+          {busy || launching ? (
+            <span className={styles.rowSpinner}>
+              <Spinner size={16} />
+            </span>
+          ) : (
+            <IconButton
+              size="sm"
+              label={
+                running
+                  ? "回到游戏"
+                  : broken
+                    ? "校验并修复"
+                    : locked
+                      ? "另一个实例正在运行"
+                      : hasAccount
+                        ? `启动 ${label}`
+                        : "创建账户"
+              }
+              disabled={locked}
+              icon={
+                running ? (
+                  <MonitorPlay size={15} />
+                ) : broken ? (
+                  <Wrench size={15} />
+                ) : hasAccount ? (
+                  <Play size={15} fill="currentColor" />
+                ) : (
+                  <LogIn size={15} />
+                )
+              }
+              onClick={play}
+            />
+          )}
+          <IconButton
+            size="sm"
+            label="实例设置"
+            icon={<Settings2 size={15} />}
+            onClick={onOpenSettings}
+          />
+          <Menu
+            trigger={
+              <IconButton
+                size="sm"
+                label={`${label} 的更多操作`}
+                icon={<EllipsisVertical size={15} />}
+              />
+            }
+          >
+            {menu}
+          </Menu>
+        </div>
+      </div>
+    );
+  }
+
+   return (
+    <article
+      className={cx(styles.card, current && styles.cardCurrent, running && styles.cardRunning)}
+      aria-busy={Boolean(busy)}
+    >
+      <div
+        className={styles.accentBar}
+        style={{ background: `linear-gradient(90deg, ${loaderAccent(version.loader)} 0%, transparent 78%)` }}
+        aria-hidden="true"
+      />
+      <div className={styles.cardBody}>
+        <div className={styles.cardHead}>
+          <InstanceIcon
+            versionId={version.id}
+            loader={version.loader}
+            coverUrl={coverUrl}
+            size={46}
+          />
+          <div className={styles.headCopy}>
+            <button
+              type="button"
+              className={styles.nameButton}
+              onClick={onOpenSettings}
+              title={`${version.id} · 打开实例设置`}
+            >
+              {label}
+            </button>
+            <div className={styles.chips}>
+              <span className={styles.loaderChip} title={loaderLabel(version.loader)}>
+                <span
+                  className={styles.loaderDot}
+                  style={{ background: loaderAccent(version.loader) }}
+                />
+                {loaderLabel(version.loader)}
+              </span>
+              <span className={cx(styles.versionChip, "sl-mono")} title={version.id}>
+                {gameVersion}
+              </span>
+              {version.versionType === "snapshot" && <span className={styles.typeTag}>快照</span>}
+            </div>
+          </div>
+          <div className={styles.headSide}>
+            {stateChip}
+            <Menu
+              trigger={
+                <IconButton
+                  size="sm"
+                  label={`${label} 的更多操作`}
+                  icon={<EllipsisVertical size={15} />}
+                />
+              }
+            >
+              {menu}
+            </Menu>
+          </div>
+        </div>
+        <div className={styles.meta}>
+          {busy ? (
+            <span className={styles.busyText}>
+              <Spinner size={11} />
+              {BUSY_LABEL[busy.kind]}
+            </span>
+          ) : (
+            <>
+              {!current ? (
+                <span>Java {version.javaMajor ?? "自动"}</span>
+              ) : !meta || meta.loading ? (
+                <Skeleton width={96} height={10} style={{ display: "inline-block" }} />
+              ) : (
+                <span title={meta.error ?? undefined}>{metaText}</span>
+              )}
+              <span className={styles.metaDot}>·</span>
+              <span>{recent}</span>
+            </>
+          )}
+        </div>
+        <div className={styles.cardActions}>
+          <Button
+            className={styles.playButton}
+            size="md"
+            variant={playButton.variant}
+            icon={playButton.icon ?? undefined}
+            loading={playButton.loading}
+            disabled={playButton.disabled || Boolean(busy)}
+            title={locked ? "另一个实例正在运行，请先停止游戏" : undefined}
+            onClick={play}
+          >
+            {playButton.label}
+          </Button>
+          <IconButton
+            size="md"
+            label="实例设置"
+            icon={<Settings2 size={16} />}
+            onClick={onOpenSettings}
+          />
+        </div>
+      </div>
+      {busy && (
+        <div className={styles.busyOverlay} role="status" aria-live="polite">
+          <Spinner size={20} />
+          <span>{BUSY_LABEL[busy.kind]}</span>
+        </div>
+      )}
+    </article>
+  );
+}

@@ -1,0 +1,127 @@
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 12% 0%, var(--ambient-1), transparent 70%),
+    radial-gradient(55% 60% at 92% 18%, var(--ambient-2), transparent 72%),
+    radial-gradient(70% 60% at 50% 120%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%);
+}
+
+.noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--ambient-noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--wallpaper-image, none);
+  background-size: cover;
+  background-position: center;
+}
+
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(4 8 6 / var(--wallpaper-dim, 0.35));
+}
+
+:global(:root[data-theme="light"]) .wallpaper::after {
+  background: rgb(244 248 242 / calc(var(--wallpaper-dim, 0.35) * 0.9));
+}
+
+.app {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100vh;
+  min-height: 480px;
+  grid-template-rows: var(--titlebar-h) 1fr;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  color: var(--text);
+}
+
+.body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  scroll-behavior: smooth;
+  background: transparent;
+}
+
+.stage {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--page-pad-y) var(--page-pad-x) calc(var(--page-pad-y) + 48px);
+  animation: sl-fade-in var(--dur-slow) var(--ease-out);
+}
+
+.stageHome {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+@media (max-width: 900px) {
+  .stage { padding: 20px 18px 28px; }
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background:
+    radial-gradient(50% 45% at 50% 42%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--text-3);
+  font-size: var(--text-md);
+}
+
+.splashError {
+  display: flex;
+  max-width: 480px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--danger);
+  text-align: center;
+}
+
+.splashRetry {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.pageFallback {
+  display: flex;
+  flex: 1;
+  min-height: 240px;
+  align-items: center;
+  justify-content: center;
+}

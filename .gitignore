@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 dist/
 target/
 src-tauri/target/
@@ -12,7 +12,12 @@ CreeperCore-Preview.exe
 .DS_Store
 Thumbs.db
 .playwright/
+shots/
 screenshots/
+!docs/screenshots/
+docs/screenshots/*
+!docs/screenshots/0.1.7-*.png
+!docs/screenshots/icon.png
 .edge-profile*/
 docs/screenshots/*.tmp
 docs/prototypes/
@@ -20,7 +25,11 @@ release/
 .cargo/
 src-tauri/gen/
 promo/
+!scripts/promo/
+!scripts/promo/**
 *.zip
 !docs/*.zip
 .env
 .env.local
+docs/media/_work/
+docs/media/_work-video/

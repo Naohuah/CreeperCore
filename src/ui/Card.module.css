@@ -1,0 +1,30 @@
+.card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(var(--surface-blur));
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease, transform var(--dur) ease;
+}
+
+.padded { padding: var(--space-5); }
+
+.surface2 { background: var(--surface-2); }
+.surface3 { background: var(--surface-3); }
+
+.interactive {
+  cursor: pointer;
+}
+
+.interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+
+.interactive:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.flat { box-shadow: none; }

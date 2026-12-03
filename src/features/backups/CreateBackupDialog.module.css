@@ -1,0 +1,64 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.segmented {
+  align-self: flex-start;
+}
+
+.typeHint {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.safety {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.safety > :global(svg) {
+  flex: none;
+  margin-top: 1px;
+  color: var(--success);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.error > :global(svg) {
+  flex: none;
+  margin-top: 2px;
+}

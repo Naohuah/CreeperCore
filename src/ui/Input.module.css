@@ -1,0 +1,98 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+
+.field:hover { border-color: var(--border-strong); }
+
+.field:focus-within {
+  border-color: var(--accent-border);
+  background: var(--surface-1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.invalid { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 8px 0;
+  font-size: var(--text-md);
+  background: transparent;
+  color: var(--text);
+}
+
+.field input::placeholder { color: var(--text-3); }
+
+.leading {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+}
+
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--text-3);
+}
+
+.clearButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--text-3);
+}
+
+.clearButton:hover { background: var(--surface-3); color: var(--text); }
+
+.lg { min-height: 42px; padding: 0 14px; border-radius: var(--radius-md); }
+.lg input { font-size: var(--text-lg); }
+
+.textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 9px 11px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.textarea:hover { border-color: var(--border-strong); }
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent-border);
+  background: var(--surface-1);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.hint { margin-top: 6px; font-size: var(--text-xs); color: var(--text-3); }
+.error { margin-top: 6px; font-size: var(--text-xs); color: var(--danger); }
+/* The component renders its own clear button; hide the native WebKit one. */
+.field input[type="search"]::-webkit-search-cancel-button,
+.field input[type="search"]::-webkit-search-decoration,
+.field input[type="search"]::-webkit-search-results-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}

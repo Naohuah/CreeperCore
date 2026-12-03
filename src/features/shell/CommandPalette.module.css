@@ -1,0 +1,104 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  justify-content: center;
+  padding-top: 12vh;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+  animation: sl-fade-in var(--dur-fast) ease;
+}
+
+.panel {
+  display: flex;
+  width: min(640px, calc(100vw - 48px));
+  max-height: min(560px, 72vh);
+  flex-direction: column;
+  align-self: flex-start;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-3);
+  animation: sl-scale-in var(--dur) var(--ease-out);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-lg);
+  outline: none;
+}
+
+.input::placeholder { color: var(--text-3); }
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  flex: none;
+}
+
+.list { overflow: auto; padding: 6px; }
+
+.group {
+  padding: 8px 10px 4px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.item[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.itemIcon { display: inline-flex; flex: none; color: var(--text-3); }
+.item[data-active="true"] .itemIcon { color: var(--accent); }
+.itemLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itemHint { color: var(--text-3); font-size: var(--text-xs); }
+
+.empty {
+  padding: 36px 16px;
+  color: var(--text-3);
+  font-size: var(--text-md);
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}

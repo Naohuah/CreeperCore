@@ -1,0 +1,8 @@
+.block {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.lines { display: flex; flex-direction: column; gap: 8px; }

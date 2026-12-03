@@ -1,0 +1,349 @@
+/* 实例设置抽屉 — 封面头 / 启动设置 / 实例操作 / 危险区。只消费 tokens。 */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ---------- 封面头 ---------- */
+
+.cover {
+  height: 148px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.coverOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+.coverTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.coverLabel {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: rgb(8 14 10 / 46%);
+  color: rgb(255 255 255 / 82%);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: var(--radius-full);
+  background: rgb(8 14 10 / 46%);
+  color: rgb(255 255 255 / 86%);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+}
+
+.statusRunning {
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  background: color-mix(in srgb, var(--accent) 28%, rgb(8 14 10 / 62%));
+  color: #ffffff;
+}
+
+.statusCurrent { color: rgb(255 255 255 / 88%); }
+
+.statusDanger {
+  border-color: color-mix(in srgb, var(--danger) 48%, transparent);
+  background: color-mix(in srgb, var(--danger) 26%, rgb(8 14 10 / 62%));
+  color: #ffe9e6;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.statusRunning .statusDot { animation: sl-pulse 1.8s ease-in-out infinite; }
+
+/* ---------- 主操作 ---------- */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryAction { flex: 1; }
+
+.runningLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.runningLine button { margin-left: auto; }
+
+.runningDot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: sl-pulse 1.8s ease-in-out infinite;
+}
+
+/* ---------- 事实行 ---------- */
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.factLabel {
+  flex: none;
+  width: 60px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.factValue {
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+code.factValue { font-family: var(--font-mono); }
+
+/* ---------- 设置行 ---------- */
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settingRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.settingRow:first-child { border-top: 0; padding-top: 0; }
+
+.settingCopy { flex: 1; min-width: 0; }
+
+.settingLabel {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.settingDesc {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.settingControl {
+  display: flex;
+  width: 208px;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.controlSelect { width: 100%; }
+
+.controlSlider { width: 100%; }
+
+.fieldHint {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  text-align: right;
+  line-height: 1.5;
+}
+
+.fieldWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  color: var(--warning);
+  font-size: var(--text-xs);
+  text-align: left;
+  line-height: 1.45;
+}
+
+.settingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.blockHint {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.linkButton {
+  color: var(--accent);
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--dur-fast) ease;
+}
+
+.linkButton:hover { color: var(--accent-hover); }
+.linkButton:focus-visible { box-shadow: var(--focus-ring); border-radius: 3px; }
+
+.formError {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- 实例操作 ---------- */
+
+.actionList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.actionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.actionRow:first-child { border-top: 0; padding-top: 0; }
+
+.actionCopy { flex: 1; min-width: 0; }
+
+.actionLabel {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.actionDesc {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- 底部保存条 ---------- */
+
+.footerHint {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+/* ---------- 危险区 ---------- */
+
+.danger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 6%, var(--surface-1));
+}
+
+.dangerCopy { flex: 1; min-width: 0; }
+
+.dangerTitle {
+  color: var(--danger);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.dangerText {
+  margin-top: 3px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.dangerNote {
+  display: block;
+  margin-top: 4px;
+  color: var(--warning);
+}
+
+@media (max-width: 900px) {
+  .settingControl { width: 184px; }
+}

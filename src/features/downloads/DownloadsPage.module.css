@@ -1,0 +1,23 @@
+.page {
+  display: block;
+}
+
+.tabs {
+  margin-bottom: 18px;
+}
+
+.content {
+  animation: sl-fade-in var(--dur-slow) var(--ease-out);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}

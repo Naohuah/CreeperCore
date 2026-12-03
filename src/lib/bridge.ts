@@ -44,7 +44,7 @@ export const isTauri = (): boolean =>
 
 type UnlistenFn = () => void;
 
-export async function invokeCommand<T>(
+async function invokeCommand<T>(
   command: string,
   args?: Record<string, unknown>,
 ): Promise<T> {

@@ -1,7 +1,7 @@
 {
   "name": "creeper-core-launcher",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.1.7",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
@@ -10,7 +10,10 @@
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "desktop:exe": "tauri build --no-bundle"
+    "desktop:exe": "tauri build --no-bundle",
+    "shot": "node scripts/qa/shot.mjs",
+    "audit": "node scripts/qa/audit.mjs",
+    "screenshots": "node scripts/qa/screenshots.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

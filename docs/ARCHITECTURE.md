@@ -1,14 +1,14 @@
 # 架构 · Creeper Core
 
-> 版本：0.1.0（M0）  
+> 版本：0.1.7  
 > 目标：让启动器核心可以脱离 UI 被阅读、测试和复用。
 
 ## 1. 分层
 
 ```text
 ┌────────────────────────────────────────────────────────────┐
-│ React 19 UI                                                 │
-│ pages / components / Zustand store / bridge.ts              │
+│ React 19 UI（0.1.7）                                        │
+│ design tokens / ui primitives / features / Zustand / bridge │
 └──────────────────────────┬─────────────────────────────────┘
                            │ typed IPC (invoke + events)
 ┌──────────────────────────▼─────────────────────────────────┐
@@ -27,6 +27,7 @@
 - `core/` 不依赖 Tauri，也不依赖 React。
 - `src-tauri/` 只做状态、IPC 编排、窗口与事件；不重复实现业务规则。
 - `src/` 不直接访问文件系统或启动 Java；全部经 `bridge.ts` 的命令白名单。
+- `src/features/*` 只通过 `src/ui` 原语、`src/design` token 和 `src/store.ts` 组织界面；不写全局样式覆盖。
 - 浏览器里的 mock backend 只用于 UI 开发，Tauri 中永不启用。判断依据是 `window.__TAURI_INTERNALS__`。
 
 ## 2. 关键数据流
@@ -252,3 +253,53 @@ game-start / game-log / game-exit / game-stopping
 - 配置策略暂无 schema version migration，仅有字段级 normalize。
 
 这些债务是路线图的一部分，而不是隐藏的“已完成”。
+
+## 12. 前端架构（0.1.7）
+
+### 12.1 分层
+
+```text
+src/
+  design/      tokens.css / base.css / motion.css        设计契约，唯一定义颜色与动效
+  ui/          Button / Card / Dialog / Drawer / Menu …  无业务原语，页面只用这些
+  features/    shell / home / instances / downloads / mods / backups / skin / settings / accounts / launch
+  lib/         bridge / types / format / theme / history / mock / skins
+  app/         router / shortcuts / ErrorBoundary
+  store.ts     Zustand：boot、路由、安装、启动、Toast、确认框、主题、命令面板
+```
+
+- **design**：`:root` 深色 token、`[data-theme=light]` 全量镜像、`[data-accent]` 只覆盖 accent 家族；tokens 之外不得写死颜色。
+- **ui**：CSS Modules；每个原语带 hover / focus-visible / disabled / aria；Dialog/Drawer 内建 portal、焦点陷阱、Esc 与遮罩关闭。
+- **features**：页面 = PageHeader + 工具栏 + 内容；同一目录内共享自己的组件与 CSS Module；不同 feature 之间不互相引用内部实现。
+- **store**：事件桥接（Tauri event → store）在 store 内部完成；页面只读状态、调 action，不直接 listen。
+- **lib/theme**：theme mode / accent / wallpaper / dim / motion 持久化到 localStorage 并应用到 `<html>`；系统主题变化时自动重解析。
+- **lib/history**：localStorage 记录每个实例的 lastPlayedAt / playSeconds / launches / 7 日桶；`recordLaunch`、`recordSession` 由 store 在启动与退出事件里调用；`useSyncExternalStore` 暴露给界面。
+- **features/shell**：Titlebar（品牌/折叠/窗口控件）、NavRail（导航 + 任务指示 + 非主页账户卡）、CommandPalette（Ctrl+K）、DiagnosticsDialog；没有底部状态栏。
+
+### 12.2 路由与快捷键
+
+- hash 路由：`#/home | instances | downloads | mods | backups | skin | settings`；旧 hash（launch/versions）自动映射。
+- Ctrl+K 命令面板；Ctrl+1..7 切页；Ctrl+B 折叠导航；Ctrl+Enter 启动；对话框内 Esc 关闭、Tab 焦点循环。
+- 标题栏使用 `data-tauri-drag-region`（Tauri 2 窗口拖拽），按钮区域不触发拖拽。
+
+### 12.3 启动体验
+
+1. Home Hero 的唯一主按钮 → store.launch。
+2. 启动前模组依赖检查（有问题时 confirm 拦截）；写入 launch 日志首行。
+3. LaunchOverlay：准备启动 → 构建启动链 → 启动 Java → 等待窗口四段，日志可展开，可取消/转入后台。
+4. game-start 事件标记进程已创建；game-ready 事件表示窗口出现，1.8s 后自动收起为 GamePill（非主页）。
+5. game-exit 事件写入 CrashReport、记录本次 playSeconds、失败时保持结构化面板（原因 / 建议 / 日志入口 / 重试）。
+6. InstallDock 与 Toast 承载安装进度与结果；导航栏的资源中心显示进行中脉冲点。
+
+### 12.4 质量工具
+
+- `node scripts/qa/shot.mjs`：多路由、多分辨率、明暗主题截图（Playwright + 已缓存 Chromium，mock 后端）。
+- `node scripts/qa/flow.mjs`：启动确认 → 启动浮层 → 成功 → GamePill → 命令面板 → 明暗切换 → 停止游戏的交互回归。
+- `node scripts/qa/audit.mjs`：横向溢出、无名称按钮、过小字体、文本截断的静态审计。
+- `pnpm build`：tsc + Vite；Rust 侧 `cargo check` 需要在 MSVC 环境（`scripts/_msvc.ps1`）。
+
+### 12.5 与 0.2.0 的边界变化
+
+- `src/pages/*` 与 `src/components/*` 旧页面已删除；`src/styles/*.css` 旧全局样式已删除。
+- 旧 `appearance.ts` 的"强调色染全页"方案被 `lib/theme.ts` 取代；强调色只驱动主操作与选中态。
+- Tauri 命令白名单、事件名与 Rust 引擎未改动；前端只消费既有契约。
