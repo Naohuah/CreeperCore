@@ -9,7 +9,7 @@ import type { AppInfo } from "../../../lib/types";
 import { Badge, Button, FieldHint, Skeleton } from "../../../ui";
 import styles from "../Settings.module.css";
 
-const PROJECT_URL = "https://github.com/Naohua/CreeperCore";
+const PROJECT_URL = "https://github.com/Naohuah/CreeperCore";
 const FALLBACK_VERSION = "0.1.7";
 
 export function AboutSection() {
