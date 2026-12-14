@@ -1,5 +1,6 @@
 import {
   Archive,
+  Check,
   CircleAlert,
   EllipsisVertical,
   FolderOpen,
@@ -15,7 +16,6 @@ import {
   cx,
   formatRelative,
   instanceLabel,
-  loaderAccent,
   loaderLabel,
 } from "../../lib/format";
 import { useAppStore } from "../../store";
@@ -126,6 +126,7 @@ export function InstanceItem({
   const gameVersion = gameVersionOf(version);
   const broken = isInstanceBroken(version);
   const busy = actions.busy?.versionId === version.id ? actions.busy : null;
+  const isModded = version.loader !== "vanilla" && version.loader !== "unknown";
 
   const play = () => {
     if (running) {
@@ -144,11 +145,12 @@ export function InstanceItem({
     void launch(version.id);
   };
 
+  // Restraint: only the active/current or running card holds the high-emphasis accent button.
   const playButton = running
     ? {
         label: "回到游戏",
-        variant: "soft" as const,
-        icon: <MonitorPlay size={15} />,
+        variant: "primary" as const,
+        icon: <MonitorPlay size={14} />,
         loading: false,
         disabled: false,
       }
@@ -164,61 +166,45 @@ export function InstanceItem({
         ? {
             label: "校验并修复",
             variant: "secondary" as const,
-            icon: <Wrench size={15} />,
+            icon: <Wrench size={14} />,
             loading: busy?.kind === "repair",
             disabled: Boolean(busy),
           }
         : locked
           ? {
               label: "进入游戏",
-              variant: "primary" as const,
-              icon: <Play size={15} fill="currentColor" />,
+              variant: "secondary" as const,
+              icon: <Play size={14} fill="currentColor" />,
               loading: false,
               disabled: true,
             }
           : !hasAccount
             ? {
                 label: "创建账户",
-                variant: "primary" as const,
-                icon: <LogIn size={15} />,
+                variant: current ? ("primary" as const) : ("secondary" as const),
+                icon: <LogIn size={14} />,
                 loading: false,
                 disabled: false,
               }
             : {
-                label: "进入游戏",
-                variant: "primary" as const,
-                icon: <Play size={15} fill="currentColor" />,
+                label: current ? "进入游戏" : "启动",
+                variant: current ? ("soft" as const) : ("secondary" as const),
+                icon: <Play size={14} fill="currentColor" />,
                 loading: false,
                 disabled: false,
               };
 
-  const metaText = meta?.error
-    ? "统计不可用"
-    : `${meta?.mods ?? 0} 个模组 · ${meta?.saves ?? 0} 个存档`;
+  const metaParts: string[] = [];
+  if (meta && !meta.error && !meta.loading) {
+    if (isModded && (meta.mods ?? 0) > 0) metaParts.push(`${meta.mods} 个模组`);
+    if ((meta.saves ?? 0) > 0) metaParts.push(`${meta.saves} 个存档`);
+  }
+  if (metaParts.length === 0) {
+    metaParts.push(`Java ${version.javaMajor ?? "自动"}`);
+  }
   const recent = lastPlayedAt
     ? formatRelative(new Date(lastPlayedAt).toISOString())
     : "从未启动";
-
-  const stateChip = running ? (
-    <span className={cx(styles.stateChip, styles.stateRunning)}>
-      <span className={styles.statusDot} />
-      运行中
-    </span>
-  ) : launching ? (
-    <span className={styles.stateChip}>
-      <Spinner size={11} />
-      启动中
-    </span>
-  ) : broken ? (
-    <span className={cx(styles.stateChip, styles.stateDanger)}>
-      <CircleAlert size={11} />
-      文件缺失
-    </span>
-  ) : current ? (
-    <span className={cx(styles.stateChip, styles.stateCurrent)}>
-      当前实例
-    </span>
-  ) : null;
 
   const menu = (
     <InstanceMenuItems
@@ -248,7 +234,7 @@ export function InstanceItem({
             versionId={version.id}
             loader={version.loader}
             coverUrl={coverUrl}
-            size={40}
+            size={38}
           />
           <span className={styles.rowCopy}>
             <span className={styles.rowTitle}>
@@ -272,12 +258,10 @@ export function InstanceItem({
               <span className={styles.metaDot}>·</span>
               <span className="sl-mono">{gameVersion}</span>
               <span className={styles.metaDot}>·</span>
-              {!current ? (
-                <span>Java {version.javaMajor ?? "自动"}</span>
-              ) : !meta || meta.loading ? (
-                <Skeleton width={78} height={9} style={{ display: "inline-block" }} />
+              {!meta || meta.loading ? (
+                <Skeleton width={68} height={9} style={{ display: "inline-block" }} />
               ) : (
-                <span title={meta.error ?? undefined}>{metaText}</span>
+                <span>{metaParts.join(" · ")}</span>
               )}
             </span>
           </span>
@@ -293,6 +277,7 @@ export function InstanceItem({
           ) : (
             <IconButton
               size="sm"
+              variant={current ? "solid" : "ghost"}
               label={
                 running
                   ? "回到游戏"
@@ -341,49 +326,57 @@ export function InstanceItem({
     );
   }
 
-   return (
+  return (
     <article
       className={cx(styles.card, current && styles.cardCurrent, running && styles.cardRunning)}
       aria-busy={Boolean(busy)}
     >
-      <div
-        className={styles.accentBar}
-        style={{ background: `linear-gradient(90deg, ${loaderAccent(version.loader)} 0%, transparent 78%)` }}
-        aria-hidden="true"
-      />
       <div className={styles.cardBody}>
         <div className={styles.cardHead}>
-          <InstanceIcon
-            versionId={version.id}
-            loader={version.loader}
-            coverUrl={coverUrl}
-            size={46}
-          />
-          <div className={styles.headCopy}>
-            <button
-              type="button"
-              className={styles.nameButton}
-              onClick={onOpenSettings}
-              title={`${version.id} · 打开实例设置`}
-            >
-              {label}
-            </button>
-            <div className={styles.chips}>
-              <span className={styles.loaderChip} title={loaderLabel(version.loader)}>
-                <span
-                  className={styles.loaderDot}
-                  style={{ background: loaderAccent(version.loader) }}
-                />
-                {loaderLabel(version.loader)}
+          <button
+            type="button"
+            className={styles.cardIdentity}
+            onClick={onOpenSettings}
+            aria-label={`打开 ${label} 设置`}
+            title={`${version.id} · 点击配置此实例`}
+          >
+            <InstanceIcon
+              versionId={version.id}
+              loader={version.loader}
+              coverUrl={coverUrl}
+              size={42}
+            />
+            <span className={styles.cardTitleGroup}>
+              <span className={styles.cardTitleRow}>
+                <span className={styles.nameText}>{label}</span>
               </span>
-              <span className={cx(styles.versionChip, "sl-mono")} title={version.id}>
-                {gameVersion}
+              <span className={styles.subRow}>
+                <span>{loaderLabel(version.loader)}</span>
+                <span className={styles.metaDot}>·</span>
+                <span className="sl-mono">{gameVersion}</span>
+                {version.versionType === "snapshot" && (
+                  <span className={styles.snapshotTag}>快照</span>
+                )}
               </span>
-              {version.versionType === "snapshot" && <span className={styles.typeTag}>快照</span>}
-            </div>
-          </div>
-          <div className={styles.headSide}>
-            {stateChip}
+            </span>
+          </button>
+          <div className={styles.cardHeadRight}>
+            {running ? (
+              <span className={cx(styles.miniBadge, styles.miniRunning)}>
+                <span className={styles.statusDot} />
+                运行中
+              </span>
+            ) : broken ? (
+              <span className={cx(styles.miniBadge, styles.miniDanger)}>
+                <CircleAlert size={11} />
+                缺失
+              </span>
+            ) : current ? (
+              <span className={cx(styles.miniBadge, styles.miniCurrent)}>
+                <Check size={11} strokeWidth={2.8} />
+                当前
+              </span>
+            ) : null}
             <Menu
               trigger={
                 <IconButton
@@ -397,6 +390,7 @@ export function InstanceItem({
             </Menu>
           </div>
         </div>
+
         <div className={styles.meta}>
           {busy ? (
             <span className={styles.busyText}>
@@ -405,22 +399,21 @@ export function InstanceItem({
             </span>
           ) : (
             <>
-              {!current ? (
-                <span>Java {version.javaMajor ?? "自动"}</span>
-              ) : !meta || meta.loading ? (
-                <Skeleton width={96} height={10} style={{ display: "inline-block" }} />
+              {!meta || meta.loading ? (
+                <Skeleton width={76} height={10} style={{ display: "inline-block" }} />
               ) : (
-                <span title={meta.error ?? undefined}>{metaText}</span>
+                <span>{metaParts.join(" · ")}</span>
               )}
               <span className={styles.metaDot}>·</span>
               <span>{recent}</span>
             </>
           )}
         </div>
+
         <div className={styles.cardActions}>
           <Button
             className={styles.playButton}
-            size="md"
+            size="sm"
             variant={playButton.variant}
             icon={playButton.icon ?? undefined}
             loading={playButton.loading}
@@ -430,14 +423,27 @@ export function InstanceItem({
           >
             {playButton.label}
           </Button>
+          {!current && !broken && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={Boolean(busy)}
+              onClick={() => actions.setCurrent(version.id)}
+              title="设为默认启动实例"
+            >
+              设为当前
+            </Button>
+          )}
           <IconButton
-            size="md"
+            size="sm"
+            variant="soft"
             label="实例设置"
-            icon={<Settings2 size={16} />}
+            icon={<Settings2 size={15} />}
             onClick={onOpenSettings}
           />
         </div>
       </div>
+
       {busy && (
         <div className={styles.busyOverlay} role="status" aria-live="polite">
           <Spinner size={20} />

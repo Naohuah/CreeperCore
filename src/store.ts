@@ -30,6 +30,14 @@ export type DownloadSection =
   | "shader"
   | "datapack";
 
+export type SettingsSectionId =
+  | "appearance"
+  | "game"
+  | "java"
+  | "network"
+  | "data"
+  | "about";
+
 export const PAGES: PageId[] = [
   "home",
   "instances",
@@ -118,6 +126,8 @@ export interface GameUiState {
 interface AppStore {
   route: PageId;
   downloadSection: DownloadSection;
+  downloadQuery: string;
+  settingsSection: SettingsSectionId;
   boot: BootstrapData | null;
   loading: boolean;
   refreshing: boolean;
@@ -137,7 +147,10 @@ interface AppStore {
   refresh: (quiet?: boolean) => Promise<void>;
   navigate: (page: PageId) => void;
   setDownloadSection: (section: DownloadSection) => void;
-  openDownloads: (section: DownloadSection) => void;
+  setDownloadQuery: (query: string) => void;
+  openDownloads: (section: DownloadSection, query?: string) => void;
+  setSettingsSection: (section: SettingsSectionId) => void;
+  openSettings: (section?: SettingsSectionId) => void;
   toast: (kind: ToastKind, title: string, detail?: string) => void;
   dismissToast: (id: number) => void;
   askConfirm: (options: ConfirmOptions) => Promise<boolean>;
@@ -194,13 +207,40 @@ function readSidebarCollapsed(): boolean {
     if (stored === "1") return true;
     if (stored === "0") return false;
     // Default: labels are useful; only collapse automatically on narrow screens.
-    return window.innerWidth < 980;
+    return window.innerWidth < 920;
   } catch {
     return false;
   }
 }
 
 let toastSeq = 0;
+let refreshSeq = 0;
+const MAX_GAME_LOGS = 1200;
+const LOG_FLUSH_INTERVAL_MS = 60;
+let pendingGameLogs: GameLogLine[] = [];
+let logFlushTimer: number | null = null;
+
+function clearPendingGameLogs(): void {
+  pendingGameLogs = [];
+  if (logFlushTimer !== null) {
+    window.clearTimeout(logFlushTimer);
+    logFlushTimer = null;
+  }
+}
+
+function drainPendingGameLogs(existing: GameLogLine[]): GameLogLine[] {
+  if (pendingGameLogs.length === 0) return existing;
+  const batch = pendingGameLogs;
+  pendingGameLogs = [];
+  if (logFlushTimer !== null) {
+    window.clearTimeout(logFlushTimer);
+    logFlushTimer = null;
+  }
+  const combined = existing.length + batch.length;
+  return combined > MAX_GAME_LOGS
+    ? [...existing, ...batch].slice(-MAX_GAME_LOGS)
+    : [...existing, ...batch];
+}
 const initialTheme = readTheme();
 applyTheme(initialTheme);
 const cachedBoot = readCachedBootstrap();
@@ -208,6 +248,8 @@ const cachedBoot = readCachedBootstrap();
 export const useAppStore = create<AppStore>((set, get) => ({
   route: pageFromHash(),
   downloadSection: "game",
+  downloadQuery: "",
+  settingsSection: "appearance",
   boot: cachedBoot,
   loading: cachedBoot === null,
   refreshing: false,
@@ -251,6 +293,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   refresh: async (quiet = false) => {
+    const seq = ++refreshSeq;
     if (quiet) {
       set({ refreshing: true });
     } else {
@@ -258,6 +301,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
     try {
       const boot = await api.bootstrap();
+      if (seq !== refreshSeq) return;
       const previous = get().game;
       let game = previous;
       if (boot.gameStatus) {
@@ -317,6 +361,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         install,
       });
     } catch (error) {
+      if (seq !== refreshSeq) return;
       set({
         loading: false,
         refreshing: false,
@@ -345,9 +390,21 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setDownloadSection: (section) => set({ downloadSection: section }),
 
-  openDownloads: (section) => {
-    set({ downloadSection: section });
+  setDownloadQuery: (query) => set({ downloadQuery: query }),
+
+  openDownloads: (section, query) => {
+    set({
+      downloadSection: section,
+      downloadQuery: typeof query === "string" ? query : "",
+    });
     get().navigate("downloads");
+  },
+
+  setSettingsSection: (section) => set({ settingsSection: section }),
+
+  openSettings: (section) => {
+    if (section) set({ settingsSection: section });
+    get().navigate("settings");
   },
 
   toast: (kind, title, detail) => {
@@ -529,6 +586,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     } catch {
       // 模组扫描失败不应阻止正常启动。
     }
+    clearPendingGameLogs();
     set((state) => ({
       game: {
         ...state.game,
@@ -645,7 +703,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     set((state) => ({
       game: { ...state.game, overlayOpen: false, collapsed: state.game.running },
     })),
-  dismissGameResult: () =>
+  dismissGameResult: () => {
+    if (!get().game.running) {
+      clearPendingGameLogs();
+    }
     set((state) => ({
       game: {
         ...state.game,
@@ -654,7 +715,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
         result: null,
         logs: state.game.running ? state.game.logs : [],
       },
-    })),
+    }));
+  },
 
   noteGameStarted: (payload, warnings = []) => {
     set((state) => ({
@@ -675,19 +737,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   noteGameLog: (payload) => {
-    set((state) => ({
-      game: {
-        ...state.game,
-        logs: [
-          ...state.game.logs.slice(-1200),
-          {
-            line: payload.line,
-            stream: payload.stream,
-            timestamp: payload.timestamp,
+    pendingGameLogs.push({
+      line: payload.line,
+      stream: payload.stream,
+      timestamp: payload.timestamp,
+    });
+    if (pendingGameLogs.length > MAX_GAME_LOGS) {
+      pendingGameLogs = pendingGameLogs.slice(-MAX_GAME_LOGS);
+    }
+    if (logFlushTimer === null) {
+      logFlushTimer = window.setTimeout(() => {
+        logFlushTimer = null;
+        set((state) => ({
+          game: {
+            ...state.game,
+            logs: drainPendingGameLogs(state.game.logs),
           },
-        ],
-      },
-    }));
+        }));
+      }, LOG_FLUSH_INTERVAL_MS);
+    }
   },
 
   noteGameExit: (report) => {
@@ -708,7 +776,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
         stopping: false,
         pid: null,
         result: report,
-        overlayOpen: report.level !== "info" && showPanel ? true : report.level !== "info",
+        logs: drainPendingGameLogs(current.game.logs),
+        overlayOpen: report.level !== "info" && showPanel,
         collapsed: false,
       },
     }));

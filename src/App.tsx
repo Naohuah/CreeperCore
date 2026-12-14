@@ -81,9 +81,9 @@ export default function App() {
       {hasWallpaper && <div className={styles.wallpaper} aria-hidden="true" />}
       <div className={styles.ambient} aria-hidden="true" />
       <div className={styles.noise} aria-hidden="true" />
-      <Titlebar />
-      <div className={styles.body}>
-        <NavRail />
+      <NavRail />
+      <div className={styles.workspace}>
+        <Titlebar />
         <main className={styles.main} ref={mainRef}>
           <div className={cx(styles.stage, route === "home" && styles.stageHome)} key={route}>
             <ErrorBoundary key={route}>

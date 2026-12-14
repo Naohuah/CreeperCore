@@ -1,14 +1,12 @@
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ChevronsUpDown,
   Flag,
+  ImagePlus,
   LayoutGrid,
   UserRound,
 } from "lucide-react";
 
-import { accountKindLabel } from "../../lib/format";
-import { useAccountSkin } from "../../lib/useAccountSkin";
 import { useAppStore } from "../../store";
 import {
   Button,
@@ -18,7 +16,6 @@ import {
   PageHeader,
   Segmented,
   SkinBody,
-  SkinHead,
   Tabs,
 } from "../../ui";
 import { CreeperMark } from "../../components/CreeperMark";
@@ -46,7 +43,6 @@ export function SkinPage() {
     () => accounts?.find((item) => item.id === activeAccountId),
     [accounts, activeAccountId],
   );
-  const headSkin = useAccountSkin(account);
   const studio = useSkinStudio(account);
   const [tab, setTab] = useState<SkinTab>("library");
   const localInputRef = useRef<HTMLInputElement>(null);
@@ -81,26 +77,18 @@ export function SkinPage() {
     <div className={styles.page}>
       <PageHeader
         title="皮肤与披风"
-        description="预览与切换角色皮肤，管理本机皮肤库与 Microsoft 披风。"
+        description="实时 3D 预览角色造型，管理本地皮肤库与 Microsoft 正版披风。"
         actions={
           account ? (
-            <button
-              type="button"
-              className={styles.accountChip}
-              title="切换账户"
-              onClick={() => setAccountDialogOpen(true)}
+            <Button
+              variant="primary"
+              icon={<ImagePlus size={15} />}
+              loading={studio.busy === "import-skin"}
+              disabled={studio.busy !== null && studio.busy !== "import-skin"}
+              onClick={() => localInputRef.current?.click()}
             >
-              <span className={styles.accountChipAvatar}>
-                <SkinHead skin={headSkin} size={30} label={account.username} />
-              </span>
-              <span className={styles.accountChipCopy}>
-                <span className={styles.accountChipName}>{account.username}</span>
-                <span className={styles.accountChipKind}>
-                  {accountKindLabel(account.kind)}
-                </span>
-              </span>
-              <ChevronsUpDown size={14} className={styles.accountChipChevron} />
-            </button>
+              导入皮肤
+            </Button>
           ) : (
             <Button
               variant="primary"
@@ -156,7 +144,7 @@ export function SkinPage() {
                   },
                   {
                     value: "account",
-                    label: "我的账户",
+                    label: "账户档案",
                     icon: TAB_ICONS.account,
                   },
                 ]}

@@ -432,7 +432,7 @@ const diagnosticReport = {
       severity: "info",
       title: "离线账户 · Creeper_Steve",
       detail: "单人游戏可用；正版多人服务器需要在线登录。",
-      action: "settings",
+      action: "account",
       fixable: false,
       points: 0,
     },
@@ -475,7 +475,7 @@ let mockState: BootstrapData = {
     cpuThreads: 24,
     totalMemoryMb: 32604,
     usedMemoryMb: 14022,
-    launcherVersion: "0.1.7",
+    launcherVersion: "0.1.8",
   },
   diagnostics: diagnosticReport,
   mods,
@@ -637,6 +637,20 @@ export async function mockInvoke<T>(
           modified: new Date().toISOString(),
         },
       ] as T;
+
+    case "get_instances_meta": {
+      const ids = (args.versionIds as string[] | undefined) ?? [];
+      const meta: Record<string, { mods: number; saves: number }> = {};
+      for (const id of ids) {
+        const version = mockState.versions.find((item) => item.id === id);
+        const isModded = version ? version.loader !== "vanilla" : false;
+        meta[id] = {
+          mods: isModded ? mockState.mods.length : 0,
+          saves: 1,
+        };
+      }
+      return meta as T;
+    }
 
     case "save_version_settings": {
       const versionId = String(args.versionId);
@@ -1259,7 +1273,7 @@ export async function mockInvoke<T>(
     case "get_app_info":
       return {
         name: "CreeperCore",
-        version: "0.1.7",
+        version: "0.1.8",
         identifier: "com.creepercore.launcher",
         debugBuild: true,
       } as T;

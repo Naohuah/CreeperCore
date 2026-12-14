@@ -139,10 +139,29 @@ export function CommandPalette() {
       {
         id: "theme",
         group: "操作",
-        label: theme.mode === "dark" ? "切换到浅色主题" : "切换到深色主题",
-        icon: theme.mode === "dark" ? <Sun size={16} /> : <Moon size={16} />,
+        label:
+          (theme.mode === "dark" ||
+            (theme.mode === "system" &&
+              typeof document !== "undefined" &&
+              document.documentElement.dataset.theme === "dark"))
+            ? "切换到晨光浅色主题"
+            : "切换到深林深色主题",
+        icon:
+          (theme.mode === "dark" ||
+            (theme.mode === "system" &&
+              typeof document !== "undefined" &&
+              document.documentElement.dataset.theme === "dark"))
+            ? <Sun size={16} />
+            : <Moon size={16} />,
         keywords: "theme dark light zhuti",
-        run: () => setTheme({ mode: theme.mode === "dark" ? "light" : "dark" }),
+        run: () => {
+          const isDark =
+            theme.mode === "dark" ||
+            (theme.mode === "system" &&
+              typeof document !== "undefined" &&
+              document.documentElement.dataset.theme === "dark");
+          setTheme({ mode: isDark ? "light" : "dark" });
+        },
       },
     ];
     const instances: Command[] = (boot?.versions ?? []).map((version) => ({

@@ -101,7 +101,7 @@ export function ProjectCard({
           ) : (
             <Button
               size="sm"
-              variant="primary"
+              variant="soft"
               icon={<Download size={13} />}
               disabled={disabled}
               onClick={onInstall}

@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 
 import {
-  cx,
   formatElapsed,
   instanceLabel,
 } from "../../lib/format";
@@ -101,8 +100,7 @@ export function InstancesPage() {
 
   const currentId = boot?.config.selectedVersion ?? null;
   const currentVersion = versions.find((version) => version.id === currentId) ?? null;
-  // 模组 / 存档统计只对当前实例有意义：其它实例共用或未加载的数据不能冒充。
-  const meta = useInstanceMeta(currentId ? [currentId] : []);
+  const meta = useInstanceMeta(versionIds);
   const runningVersion =
     game.running && game.versionId
       ? (versions.find((version) => version.id === game.versionId) ?? null)
@@ -142,18 +140,16 @@ export function InstancesPage() {
     return (
       <div className={styles.page}>
         <div className={styles.skeletonHead}>
-          <Skeleton width={120} height={30} />
-          <Skeleton width={340} height={13} />
+          <Skeleton width={120} height={28} />
+          <Skeleton width={320} height={13} />
         </div>
         <div className={styles.grid}>
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className={styles.skeletonCard}>
-              <span className={cx(styles.skeletonCover, "sl-shimmer")} />
               <div className={styles.skeletonBody}>
-                <Skeleton width="58%" height={15} />
-                <Skeleton width="86%" height={11} />
-                <Skeleton width="44%" height={11} />
-                <Skeleton width="100%" height={34} />
+                <Skeleton width="64%" height={18} />
+                <Skeleton width="82%" height={11} />
+                <Skeleton width="100%" height={30} />
               </div>
             </div>
           ))}
@@ -164,7 +160,6 @@ export function InstancesPage() {
 
   const total = versions.length;
   const unreadable = versions.filter((version) => version.readError);
-  const unfiltered = query.trim().length > 0 || filter !== "all";
   const description =
     total === 0
       ? "还没有安装任何版本，先到资源中心安装一个游戏或整合包。"
@@ -230,65 +225,49 @@ export function InstancesPage() {
 
       {total > 0 && (
         <div className={styles.toolbar}>
-          <div className={styles.toolbarRow}>
-            <SearchInput
-              className={styles.search}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onClear={() => setQuery("")}
-              placeholder="搜索实例、版本或加载器"
-              aria-label="搜索实例"
+          <SearchInput
+            className={styles.search}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery("")}
+            placeholder="搜索实例、版本或加载器"
+            aria-label="搜索实例"
+          />
+          <Segmented<FilterId>
+            ariaLabel="实例筛选"
+            value={filter}
+            onChange={(value) => setFilter(value)}
+            options={FILTERS}
+          />
+          <div className={styles.toolbarRight}>
+            <Select
+              ariaLabel="排序方式"
+              value={sort}
+              onChange={(value) => setSort(value as SortId)}
+              options={SORTS}
+              minWidth={112}
             />
-            <div className={styles.toolbarRight}>
-              <Select
-                ariaLabel="排序方式"
-                value={sort}
-                onChange={(value) => setSort(value as SortId)}
-                options={SORTS}
-                minWidth={128}
-              />
-              <div className={styles.viewToggle} role="group" aria-label="视图切换">
-                <button
-                  type="button"
-                  className={styles.viewButton}
-                  aria-pressed={view === "grid"}
-                  aria-label="网格视图"
-                  title="网格视图"
-                  onClick={() => setView("grid")}
-                >
-                  <LayoutGrid size={15} />
-                </button>
-                <button
-                  type="button"
-                  className={styles.viewButton}
-                  aria-pressed={view === "list"}
-                  aria-label="列表视图"
-                  title="列表视图"
-                  onClick={() => setView("list")}
-                >
-                  <List size={15} />
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className={styles.toolbarRow}>
-            <Segmented<FilterId>
-              ariaLabel="实例筛选"
-              value={filter}
-              onChange={(value) => setFilter(value)}
-              options={FILTERS}
-            />
-            <div className={styles.resultMeta}>
-              <span className="sl-tabular">
-                {filtered.length === total
-                  ? `共 ${total} 个实例`
-                  : `筛选出 ${filtered.length} / ${total} 个实例`}
-              </span>
-              {unfiltered && (
-                <button type="button" className={styles.clearFilters} onClick={clearFilters}>
-                  清除筛选
-                </button>
-              )}
+            <div className={styles.viewToggle} role="group" aria-label="视图切换">
+              <button
+                type="button"
+                className={styles.viewButton}
+                aria-pressed={view === "grid"}
+                aria-label="网格视图"
+                title="网格视图"
+                onClick={() => setView("grid")}
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                type="button"
+                className={styles.viewButton}
+                aria-pressed={view === "list"}
+                aria-label="列表视图"
+                title="列表视图"
+                onClick={() => setView("list")}
+              >
+                <List size={15} />
+              </button>
             </div>
           </div>
         </div>
@@ -372,7 +351,7 @@ export function InstancesPage() {
               launching={game.launching && game.versionId === version.id}
               locked={locked(version.id)}
               lastPlayedAt={history[version.id]?.lastPlayedAt ?? null}
-              meta={version.id === currentId ? meta[version.id] : undefined}
+              meta={meta[version.id]}
               onOpenSettings={() => openInstanceDrawer(version.id)}
             />
           ))}
@@ -390,7 +369,7 @@ export function InstancesPage() {
               launching={game.launching && game.versionId === version.id}
               locked={locked(version.id)}
               lastPlayedAt={history[version.id]?.lastPlayedAt ?? null}
-              meta={version.id === currentId ? meta[version.id] : undefined}
+              meta={meta[version.id]}
               onOpenSettings={() => openInstanceDrawer(version.id)}
             />
           ))}

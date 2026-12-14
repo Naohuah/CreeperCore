@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use tauri::{
     AppHandle, Emitter, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::process::Command;
 
 type CmdResult<T> = std::result::Result<T, String>;
@@ -460,22 +460,21 @@ fn version_detail_blocking(
         }
     }
     let client_jar_exists = version::effective_client_jar(root, &resolved).exists();
-    let (asset_index_exists, assets_missing) = asset_state(root, &resolved);
+    let assets = diagnose::summarize_assets(root, resolved.asset_index.as_ref());
     let game_dir = config.game_dir_for(version_id);
-    let (mods_count, _) = mods::quick_mod_summary(&game_dir);
-    let summary = version::scan_versions(root)?
-        .into_iter()
-        .find(|item| item.id == version_id);
+    let (enabled_mods, disabled_mods) = mods::quick_mod_summary(&game_dir);
+    let (loader, loader_version) = version::detect_loader(
+        &resolved.id,
+        (!resolved.main_class.is_empty()).then_some(resolved.main_class.as_str()),
+        resolved.inherits_from.as_deref(),
+    );
     Ok(VersionDetail {
         id: resolved.id.clone(),
         display_name: resolved.id.clone(),
         main_class: resolved.main_class.clone(),
         version_type: resolved.version_type.clone(),
-        loader: summary
-            .as_ref()
-            .map(|item| item.loader.clone())
-            .unwrap_or_else(|| "vanilla".to_string()),
-        loader_version: summary.and_then(|item| item.loader_version),
+        loader,
+        loader_version,
         inherits_from: resolved.inherits_from.clone(),
         jar_id: resolved.jar_id.clone(),
         java_major: resolved.java_major,
@@ -483,57 +482,13 @@ fn version_detail_blocking(
         libraries_count: resolved.libraries.len(),
         libraries_missing,
         client_jar_exists,
-        asset_index_exists,
-        assets_missing,
+        asset_index_exists: assets.index_exists,
+        assets_missing: assets.missing,
         game_dir: game_dir.to_string_lossy().to_string(),
         is_isolated: config.isolation_for(version_id),
-        mods_count,
+        mods_count: enabled_mods + disabled_mods,
         total_download_size: resolved.total_download_size,
     })
-}
-
-fn asset_state(root: &Path, resolved: &ResolvedVersion) -> (bool, usize) {
-    #[derive(Deserialize, Default)]
-    struct ProbeIndex {
-        #[serde(default)]
-        objects: std::collections::HashMap<String, ProbeObject>,
-    }
-    #[derive(Deserialize, Default)]
-    struct ProbeObject {
-        hash: String,
-        size: u64,
-    }
-    let Some(index_ref) = &resolved.asset_index else {
-        return (false, 0);
-    };
-    let path = download::assets_index_path(root, &index_ref.id);
-    if !path.exists() {
-        return (false, 0);
-    }
-    let Ok(raw) = std::fs::read(path) else {
-        return (true, 0);
-    };
-    let Ok(index) = serde_json::from_slice::<ProbeIndex>(&raw) else {
-        return (true, 0);
-    };
-    let mut missing = 0usize;
-    for object in index.objects.values() {
-        if object.hash.len() < 2 {
-            continue;
-        }
-        let object_path = root
-            .join("assets")
-            .join("objects")
-            .join(&object.hash[..2])
-            .join(&object.hash);
-        if !std::fs::metadata(&object_path)
-            .map(|meta| meta.is_file() && meta.len() == object.size)
-            .unwrap_or(false)
-        {
-            missing += 1;
-        }
-    }
-    (true, missing)
 }
 
 #[tauri::command]
@@ -566,17 +521,25 @@ pub async fn save_settings(
     if update.game_dir.trim().is_empty() {
         return Err("游戏目录不能为空".to_string());
     }
-    std::fs::create_dir_all(&new_root).map_err(|err| format!("无法创建游戏目录：{err}"))?;
-    creeper_core::ensure_game_layout(&new_root).map_err(|err| err.to_string())?;
     let java_path = update
         .java_path
         .map(|path| path.trim().to_string())
         .filter(|path| !path.is_empty());
-    if let Some(path) = &java_path {
-        if !Path::new(path).is_file() {
-            return Err(format!("Java 路径不存在：{path}"));
+    let root_for_fs = new_root.clone();
+    let java_for_fs = java_path.clone();
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
+        std::fs::create_dir_all(&root_for_fs)
+            .map_err(|err| format!("无法创建游戏目录：{err}"))?;
+        creeper_core::ensure_game_layout(&root_for_fs).map_err(|err| err.to_string())?;
+        if let Some(path) = &java_for_fs {
+            if !Path::new(path).is_file() {
+                return Err(format!("Java 路径不存在：{path}"));
+            }
         }
-    }
+        Ok(())
+    })
+    .await
+    .map_err(|err| err.to_string())??;
     if !matches!(update.download_source.as_str(), "official" | "bmclapi") {
         return Err("未知下载源".to_string());
     }
@@ -2351,7 +2314,7 @@ pub async fn launch_game(
 
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
-    let log_file = Arc::new(tokio::sync::Mutex::new(file));
+    let log_file = Arc::new(tokio::sync::Mutex::new(BufWriter::new(file)));
     let tail = Arc::new(tokio::sync::Mutex::new(VecDeque::<String>::new()));
     let app_for_stdout = app.clone();
     let app_for_stderr = app.clone();
@@ -2519,47 +2482,49 @@ async fn pump_stream<R>(
     app: AppHandle,
     stream: R,
     stream_name: &'static str,
-    log_file: Arc<tokio::sync::Mutex<tokio::fs::File>>,
+    log_file: Arc<tokio::sync::Mutex<BufWriter<tokio::fs::File>>>,
     tail: Arc<tokio::sync::Mutex<VecDeque<String>>>,
 ) where
     R: tokio::io::AsyncRead + Unpin + Send + 'static,
 {
     let mut lines = BufReader::new(stream).lines();
     let mut xml = LogXmlContext::default();
-    loop {
-        match lines.next_line().await {
-            Ok(Some(line)) => {
-                {
-                    let mut file = log_file.lock().await;
-                    let _ = file.write_all(format!("{line}\n").as_bytes()).await;
-                    let _ = file.flush().await;
-                }
-                {
-                    let mut tail = tail.lock().await;
-                    tail.push_back(line.clone());
-                    while tail.len() > 1200 {
-                        tail.pop_front();
-                    }
-                }
-                let Some(display_line) = xml.clean(&line) else {
-                    continue;
-                };
-                if let Some(state) = app.try_state::<AppState>() {
-                    state.push_log(&display_line);
-                }
-                let _ = app.emit(
-                    "game-log",
-                    GameLogPayload {
-                        line: display_line,
-                        stream: stream_name.to_string(),
-                        timestamp: chrono::Local::now().to_rfc3339(),
-                    },
-                );
+    let mut buffered_lines = 0u32;
+    while let Ok(Some(line)) = lines.next_line().await {
+        {
+            let mut file = log_file.lock().await;
+            let _ = file.write_all(line.as_bytes()).await;
+            let _ = file.write_all(b"\n").await;
+            buffered_lines += 1;
+            if buffered_lines >= 24 {
+                let _ = file.flush().await;
+                buffered_lines = 0;
             }
-            Ok(None) => break,
-            Err(_) => break,
         }
+        {
+            let mut tail = tail.lock().await;
+            tail.push_back(line.clone());
+            while tail.len() > 1200 {
+                tail.pop_front();
+            }
+        }
+        let Some(display_line) = xml.clean(&line) else {
+            continue;
+        };
+        if let Some(state) = app.try_state::<AppState>() {
+            state.push_log(&display_line);
+        }
+        let _ = app.emit(
+            "game-log",
+            GameLogPayload {
+                line: display_line,
+                stream: stream_name.to_string(),
+                timestamp: chrono::Local::now().to_rfc3339(),
+            },
+        );
     }
+    let mut file = log_file.lock().await;
+    let _ = file.flush().await;
 }
 
 #[tauri::command]
@@ -2757,88 +2722,149 @@ pub struct InstanceCover {
     pub data_url: String,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstanceMetaCount {
+    pub mods: usize,
+    pub saves: usize,
+}
+
+#[tauri::command]
+pub async fn get_instances_meta(
+    state: State<'_, AppState>,
+    version_ids: Vec<String>,
+) -> CmdResult<HashMap<String, InstanceMetaCount>> {
+    let config = state.config();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut result = HashMap::with_capacity(version_ids.len());
+        for version_id in version_ids {
+            let game_dir = config.game_dir_for(&version_id);
+            let (enabled, disabled) = mods::quick_mod_summary(&game_dir);
+            let saves = std::fs::read_dir(game_dir.join("saves"))
+                .map(|entries| {
+                    entries
+                        .flatten()
+                        .filter(|entry| {
+                            entry
+                                .file_type()
+                                .map(|kind| {
+                                    kind.is_dir() || (kind.is_symlink() && entry.path().is_dir())
+                                })
+                                .unwrap_or(false)
+                        })
+                        .count()
+                })
+                .unwrap_or(0);
+            result.insert(
+                version_id,
+                InstanceMetaCount {
+                    mods: enabled + disabled,
+                    saves,
+                },
+            );
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
 #[tauri::command]
 pub async fn instance_covers(state: State<'_, AppState>) -> CmdResult<Vec<InstanceCover>> {
     use base64::Engine as _;
 
+    const MAX_COVER_BYTES: u64 = 2_000_000;
     let config = state.config();
-    let versions = version::scan_versions(&config.root()).map_err(|err| err.to_string())?;
-    let mut covers = Vec::new();
-    for summary in versions {
-        let game_dir = config.game_dir_for(&summary.id);
-        let saves = game_dir.join("saves");
-        let screenshots = game_dir.join("screenshots");
-        let mut latest: Option<(std::time::SystemTime, PathBuf)> = None;
+    tauri::async_runtime::spawn_blocking(move || {
+        let versions = version::scan_versions(&config.root()).map_err(|err| err.to_string())?;
+        let mut covers = Vec::new();
+        for summary in versions {
+            let game_dir = config.game_dir_for(&summary.id);
+            let saves = game_dir.join("saves");
+            let screenshots = game_dir.join("screenshots");
+            let mut latest: Option<(std::time::SystemTime, PathBuf)> = None;
 
-        // A F2 screenshot is the best cover when the player has one.
-        if let Ok(entries) = std::fs::read_dir(&screenshots) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                let extension = path
-                    .extension()
-                    .and_then(|value| value.to_str())
-                    .map(|value| value.to_ascii_lowercase())
-                    .unwrap_or_default();
-                if !matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
-                    continue;
-                }
-                let Ok(modified) = path.metadata().and_then(|meta| meta.modified()) else {
-                    continue;
-                };
-                if latest
-                    .as_ref()
-                    .map(|(time, _)| modified > *time)
-                    .unwrap_or(true)
-                {
-                    latest = Some((modified, path));
+            // A F2 screenshot is the best cover when the player has one (cap at 2 MB to keep IPC fast).
+            if let Ok(entries) = std::fs::read_dir(&screenshots) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    let extension = path
+                        .extension()
+                        .and_then(|value| value.to_str())
+                        .map(|value| value.to_ascii_lowercase())
+                        .unwrap_or_default();
+                    if !matches!(extension.as_str(), "png" | "jpg" | "jpeg") {
+                        continue;
+                    }
+                    let Ok(meta) = path.metadata() else {
+                        continue;
+                    };
+                    if !meta.is_file() || meta.len() > MAX_COVER_BYTES {
+                        continue;
+                    }
+                    let Ok(modified) = meta.modified() else {
+                        continue;
+                    };
+                    if latest
+                        .as_ref()
+                        .map(|(time, _)| modified > *time)
+                        .unwrap_or(true)
+                    {
+                        latest = Some((modified, path));
+                    }
                 }
             }
-        }
 
-        // Fall back to the 64x64 world icon.
-        if let Ok(entries) = std::fs::read_dir(&saves) {
-            for entry in entries.flatten() {
-                let icon = entry.path().join("icon.png");
-                if !icon.is_file() {
-                    continue;
-                }
-                let Ok(modified) = icon.metadata().and_then(|meta| meta.modified()) else {
-                    continue;
-                };
-                if latest
-                    .as_ref()
-                    .map(|(time, _)| modified > *time)
-                    .unwrap_or(true)
-                {
-                    latest = Some((modified, icon));
+            // Fall back to the 64x64 world icon.
+            if let Ok(entries) = std::fs::read_dir(&saves) {
+                for entry in entries.flatten() {
+                    let icon = entry.path().join("icon.png");
+                    let Ok(meta) = icon.metadata() else {
+                        continue;
+                    };
+                    if !meta.is_file() || meta.len() > MAX_COVER_BYTES {
+                        continue;
+                    }
+                    let Ok(modified) = meta.modified() else {
+                        continue;
+                    };
+                    if latest
+                        .as_ref()
+                        .map(|(time, _)| modified > *time)
+                        .unwrap_or(true)
+                    {
+                        latest = Some((modified, icon));
+                    }
                 }
             }
-        }
 
-        let Some((_, image)) = latest else {
-            continue;
-        };
-        let Ok(bytes) = std::fs::read(&image) else {
-            continue;
-        };
-        let mime = match image
-            .extension()
-            .and_then(|value| value.to_str())
-            .map(|value| value.to_ascii_lowercase())
-            .as_deref()
-        {
-            Some("jpg" | "jpeg") => "image/jpeg",
-            _ => "image/png",
-        };
-        covers.push(InstanceCover {
-            version_id: summary.id,
-            data_url: format!(
-                "data:{mime};base64,{}",
-                base64::engine::general_purpose::STANDARD.encode(bytes)
-            ),
-        });
-    }
-    Ok(covers)
+            let Some((_, image)) = latest else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(&image) else {
+                continue;
+            };
+            let mime = match image
+                .extension()
+                .and_then(|value| value.to_str())
+                .map(|value| value.to_ascii_lowercase())
+                .as_deref()
+            {
+                Some("jpg" | "jpeg") => "image/jpeg",
+                _ => "image/png",
+            };
+            covers.push(InstanceCover {
+                version_id: summary.id,
+                data_url: format!(
+                    "data:{mime};base64,{}",
+                    base64::engine::general_purpose::STANDARD.encode(bytes)
+                ),
+            });
+        }
+        Ok(covers)
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[derive(Debug, Serialize)]
@@ -3036,6 +3062,8 @@ pub async fn open_external(url: String) -> CmdResult<()> {
     let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
     let allowed = host == "modrinth.com"
         || host == "www.modrinth.com"
+        || host == "github.com"
+        || host == "www.github.com"
         || host == "mcmod.cn"
         || host == "www.mcmod.cn"
         || host.ends_with(".mcmod.cn")

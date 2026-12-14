@@ -195,7 +195,7 @@ pub fn scan_versions(root: &Path) -> Result<Vec<VersionSummary>> {
     Ok(result)
 }
 
-fn detect_loader(
+pub fn detect_loader(
     id: &str,
     main_class: Option<&str>,
     inherits: Option<&str>,

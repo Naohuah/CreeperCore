@@ -27,5 +27,29 @@ export default defineConfig(async () => ({
     target: "chrome120",
     minify: !process.env.TAURI_ENV_DEBUG,
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-three",
+              test: /node_modules[\\/]three[\\/]/,
+            },
+            {
+              name: "vendor-skinview",
+              test: /node_modules[\\/]skinview3d[\\/]/,
+            },
+            {
+              name: "vendor-react",
+              test: /node_modules[\\/](react|react-dom|scheduler|zustand)[\\/]/,
+            },
+            {
+              name: "vendor-icons",
+              test: /node_modules[\\/]lucide-react[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   },
 }));

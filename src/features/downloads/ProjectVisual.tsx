@@ -25,7 +25,7 @@ export function ProjectIcon({
   return (
     <span
       className={cx(styles.icon, className)}
-      style={{ width: size, height: size, borderRadius: Math.max(9, Math.round(size * 0.22)) }}
+      style={{ width: size, height: size, borderRadius: Math.max(8, Math.round(size * 0.2)) }}
     >
       {showImage ? (
         <img
@@ -51,37 +51,25 @@ export function ProjectIcon({
   );
 }
 
-/** 程序化项目封面：有画廊图用画廊图，否则生成稳定渐变 + 像素方块。 */
+/** 仅当项目有真实画廊截图且加载成功时展示封面，避免无图时出现冗余大黑框。 */
 export function ProjectArt({ hit, className }: { hit: ModrinthHit; className?: string }) {
   const [failed, setFailed] = useState(false);
   const gallery = hit.galleryUrl && !failed ? hit.galleryUrl : null;
+  if (!gallery) return null;
+
   return (
     <InstanceCover
       versionId={`modrinth-${hit.projectId}`}
       coverUrl={gallery}
       className={cx(styles.art, className)}
     >
-      {!gallery && (
-        <div className={styles.artCenter}>
-          <ProjectIcon
-            title={hit.title}
-            projectId={hit.projectId}
-            iconUrl={hit.iconUrl}
-            size={76}
-            className={styles.artIcon}
-          />
-          <span className={styles.artName}>{hit.title}</span>
-        </div>
-      )}
-      {gallery && (
-        <img
-          className={styles.galleryProbe}
-          src={gallery}
-          alt=""
-          aria-hidden="true"
-          onError={() => setFailed(true)}
-        />
-      )}
+      <img
+        className={styles.galleryProbe}
+        src={gallery}
+        alt=""
+        aria-hidden="true"
+        onError={() => setFailed(true)}
+      />
     </InstanceCover>
   );
 }

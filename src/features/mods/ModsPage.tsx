@@ -15,9 +15,12 @@ import {
   EllipsisVertical,
   FolderOpen,
   Info,
+  LayoutGrid,
+  List,
   PackageSearch,
   Plus,
   RefreshCw,
+  Search,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -66,6 +69,7 @@ import styles from "./ModsPage.module.css";
 
 type ModFilter = "all" | "enabled" | "disabled" | "issues";
 type ModSort = "name" | "modified" | "size" | "issues";
+type ModView = "grid" | "list";
 
 interface BusyAction {
   fileName: string;
@@ -73,7 +77,7 @@ interface BusyAction {
 }
 
 const SORT_OPTIONS = [
-  { value: "name", label: "按名称排序" },
+  { value: "name", label: "按名称" },
   { value: "modified", label: "最近修改" },
   { value: "size", label: "文件大小" },
   { value: "issues", label: "问题优先" },
@@ -107,11 +111,13 @@ export function ModsPage() {
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [updates, setUpdates] = useState<ModUpdateInfo[]>([]);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updatingAll, setUpdatingAll] = useState(false);
   const [importing, setImporting] = useState(false);
   const [busyAction, setBusyAction] = useState<BusyAction | null>(null);
   const [detailFile, setDetailFile] = useState<string | null>(null);
   const [filter, setFilter] = useState<ModFilter>("all");
   const [sort, setSort] = useState<ModSort>("name");
+  const [view, setView] = useState<ModView>("grid");
   const [query, setQuery] = useState("");
   const [dragging, setDragging] = useState(false);
   const [highlightFile, setHighlightFile] = useState<string | null>(null);
@@ -175,9 +181,7 @@ export function ModsPage() {
         if (cancelled) return;
         if (Object.keys(map).length > 0) setTranslations(map);
       })
-      .catch(() => {
-        // 翻译服务不可用时保留模组自带简介。
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -347,6 +351,30 @@ export function ModsPage() {
     }
   };
 
+  const handleUpdateAll = async () => {
+    if (!activeId || updatingAll || updates.length === 0) return;
+    setUpdatingAll(true);
+    let success = 0;
+    const remaining: ModUpdateInfo[] = [];
+    for (const item of updates) {
+      try {
+        await api.updateModrinthMod(activeId, item.fileName, item.latestVersionId);
+        success += 1;
+      } catch {
+        remaining.push(item);
+      }
+    }
+    setUpdates(remaining);
+    setUpdatingAll(false);
+    setReloadToken((token) => token + 1);
+    if (success > 0) {
+      toast("success", `已更新 ${success} 个模组`, "重启游戏后生效");
+    }
+    if (remaining.length > 0) {
+      toast("warning", `${remaining.length} 个模组未能更新`, "可在详情中单独重试");
+    }
+  };
+
   const handleDelete = async (mod: ModInfo) => {
     if (!activeId || busyAction) return;
     if (
@@ -449,6 +477,55 @@ export function ModsPage() {
       toast("error", "导入失败", errorMessage(error));
     }
   };
+
+  // Tauri v2 with dragDropEnabled intercepts native OS file drops via onDragDropEvent
+  // instead of exposing file.path on DOM DataTransfer items.
+  const importPathsRef = useRef(importPaths);
+  const toastRef = useRef(toast);
+  importPathsRef.current = importPaths;
+  toastRef.current = toast;
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        unlisten = await getCurrentWindow().onDragDropEvent(async (event) => {
+          if (!active) return;
+          const payload = event.payload;
+          if (payload.type === "enter" || payload.type === "over") {
+            setDragging(true);
+            return;
+          }
+          if (payload.type === "leave") {
+            setDragging(false);
+            return;
+          }
+          if (payload.type === "drop") {
+            setDragging(false);
+            const jars = payload.paths.filter((item) => /\.jar(\.disabled)?$/i.test(item));
+            if (jars.length === 0) {
+              toastRef.current("warning", "只支持 .jar 文件", "拖入的文件里没有可导入的模组");
+              return;
+            }
+            try {
+              await importPathsRef.current(jars);
+            } catch (error) {
+              toastRef.current("error", "导入失败", errorMessage(error));
+            }
+          }
+        });
+      } catch {
+        // outside desktop webview
+      }
+    })();
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
 
   const enabledCount = useMemo(
     () => mods.filter((mod) => mod.enabled).length,
@@ -556,7 +633,7 @@ export function ModsPage() {
   const pageHeader = (
     <PageHeader
       title="模组"
-      description="查看当前实例的模组状态，处理依赖、冲突与更新。"
+      description="管理当前实例的模组开关、依赖完整性与版本更新，支持直接拖拽 .jar 导入。"
       actions={
         <>
           <IconButton
@@ -644,46 +721,38 @@ export function ModsPage() {
         </Card>
       ) : (
         <div className={styles.body}>
-          <div className={styles.contextBar}>
-            {version ? (
-              <InstanceIcon
-                versionId={version.id}
-                loader={version.loader}
-                size={44}
-              />
-            ) : null}
-            <div className={styles.contextCopy}>
+          {/* Slim Context Strip */}
+          <div className={styles.contextStrip}>
+            <div className={styles.contextLeft}>
+              {version ? (
+                <InstanceIcon
+                  versionId={version.id}
+                  loader={version.loader}
+                  size={32}
+                />
+              ) : null}
               <Select
                 value={activeId}
                 onChange={(value) => void handleSelectInstance(value)}
                 options={versionOptions}
-                minWidth={280}
+                minWidth={210}
                 ariaLabel="切换实例"
                 className={styles.instanceSelect}
               />
-              <div className={styles.contextMeta}>
-                {version ? (
-                  <span className={styles.loaderChip}>
-                    <span
-                      className={styles.loaderDot}
-                      style={{ background: loaderAccent(version.loader) }}
-                    />
-                    {loaderLabel(version.loader)}
-                  </span>
-                ) : null}
-                <span className={styles.metaItem}>
-                  {loading ? "正在读取模组…" : mods.length + " 个模组"}
+              {version ? (
+                <span className={styles.loaderChip}>
+                  <span
+                    className={styles.loaderDot}
+                    style={{ background: loaderAccent(version.loader) }}
+                  />
+                  {loaderLabel(version.loader)}
                 </span>
-                <span className={styles.metaSep}>·</span>
-                <span className={styles.metaItem}>
-                  已启用 <span className={styles.metaStrong}>{enabledCount}</span>
-                </span>
-                <span className={styles.metaSep}>·</span>
-                <span className={styles.metaItem}>
-                  占用{" "}
-                  <span className={styles.metaStrong}>{formatBytes(totalSize)}</span>
-                </span>
-              </div>
+              ) : null}
+              <span className={styles.contextStats}>
+                {loading
+                  ? "正在扫描…"
+                  : `${mods.length} 个模组 · 启用 ${enabledCount} · ${formatBytes(totalSize)}`}
+              </span>
             </div>
             <div className={styles.contextAside}>
               {game.running ? (
@@ -691,15 +760,16 @@ export function ModsPage() {
                   游戏运行中
                 </Badge>
               ) : null}
-              {checkingUpdates ? (
-                <span className={styles.asideHint}>
-                  <RefreshCw size={13} className="sl-spin" />
-                  正在检查更新…
-                </span>
-              ) : updates.length > 0 ? (
-                <Badge tone="info" icon={<DownloadCloud size={11} />}>
-                  {updates.length} 个可更新
-                </Badge>
+              {updates.length > 0 ? (
+                <Button
+                  size="sm"
+                  variant="soft"
+                  icon={<DownloadCloud size={13} />}
+                  loading={updatingAll}
+                  onClick={() => void handleUpdateAll()}
+                >
+                  全部更新 ({updates.length})
+                </Button>
               ) : null}
             </div>
           </div>
@@ -709,7 +779,7 @@ export function ModsPage() {
               <span className={styles.noticeIcon}>
                 <AlertTriangle size={15} />
               </span>
-              <span>当前实例没有模组加载器，mods 目录里的文件不会被游戏读取。安装 Fabric、Forge 或 NeoForge 后才会生效。</span>
+              <span>当前实例没有模组加载器，mods 目录里的文件不会被游戏读取。</span>
               <span className={styles.noticeAction}>
                 <Button variant="ghost" size="sm" onClick={() => openDownloads("game")}>
                   安装加载器
@@ -731,45 +801,61 @@ export function ModsPage() {
             <IssueBanner
               mods={issueMods}
               onLocate={locateMod}
-              onOpenDownloads={() => openDownloads("mods")}
+              onSearchDep={(dep) => openDownloads("mods", dep)}
             />
           ) : null}
 
           {mods.length > 0 ? (
-            <div className={styles.toolbarWrap}>
-              <div className={styles.toolbar}>
-                <Tabs<ModFilter>
-                  value={filter}
-                  onChange={setFilter}
-                  ariaLabel="模组筛选"
-                  className={styles.toolbarTabs}
-                  options={[
-                    { value: "all", label: "全部", count: mods.length },
-                    { value: "enabled", label: "已启用", count: enabledCount },
-                    { value: "disabled", label: "已禁用", count: disabledCount },
-                    { value: "issues", label: "有问题", count: issueMods.length },
-                  ]}
+            <div className={styles.toolbar}>
+              <Tabs<ModFilter>
+                value={filter}
+                onChange={setFilter}
+                ariaLabel="模组筛选"
+                className={styles.toolbarTabs}
+                options={[
+                  { value: "all", label: "全部", count: mods.length },
+                  { value: "enabled", label: "已启用", count: enabledCount },
+                  { value: "disabled", label: "已禁用", count: disabledCount },
+                  { value: "issues", label: "有问题", count: issueMods.length },
+                ]}
+              />
+              <div className={styles.toolbarActions}>
+                <SearchInput
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onClear={() => setQuery("")}
+                  placeholder="搜索名称、ID 或文件名"
+                  aria-label="搜索模组"
+                  className={styles.search}
                 />
-                <div className={styles.toolbarActions}>
-                  <SearchInput
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onClear={() => setQuery("")}
-                    placeholder="搜索名称、ID 或文件名"
-                    aria-label="搜索模组"
-                    className={styles.search}
-                  />
-                  <Select
-                    value={sort}
-                    onChange={(value) => setSort(value as ModSort)}
-                    options={SORT_OPTIONS}
-                    minWidth={132}
-                    ariaLabel="排序方式"
-                    className={styles.sortSelect}
-                  />
-                  <span className={styles.toolbarCount}>
-                    {filtered.length} / {mods.length}
-                  </span>
+                <Select
+                  value={sort}
+                  onChange={(value) => setSort(value as ModSort)}
+                  options={SORT_OPTIONS}
+                  minWidth={106}
+                  ariaLabel="排序方式"
+                />
+                <div className={styles.viewToggle} role="group" aria-label="视图切换">
+                  <button
+                    type="button"
+                    className={styles.viewButton}
+                    aria-pressed={view === "grid"}
+                    aria-label="卡片视图"
+                    title="卡片视图"
+                    onClick={() => setView("grid")}
+                  >
+                    <LayoutGrid size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.viewButton}
+                    aria-pressed={view === "list"}
+                    aria-label="列表视图"
+                    title="列表视图"
+                    onClick={() => setView("list")}
+                  >
+                    <List size={14} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -863,7 +949,7 @@ export function ModsPage() {
                 }
               />
             </Card>
-          ) : (
+          ) : view === "grid" ? (
             <div className={styles.grid}>
               {filtered.map((mod) => (
                 <ModCardItem
@@ -877,9 +963,29 @@ export function ModsPage() {
                   onToggle={(next) => void handleToggle(mod, next)}
                   onUpdate={() => void handleUpdate(mod)}
                   onDelete={() => void handleDelete(mod)}
+                  onSearchDep={(dep) => openDownloads("mods", dep)}
                 />
               ))}
             </div>
+          ) : (
+            <Card padded={false} className={styles.listCard}>
+              <div className={styles.list}>
+                {filtered.map((mod) => (
+                  <ModListRow
+                    key={mod.fileName}
+                    mod={mod}
+                    description={descriptionFor(mod)}
+                    update={updateMap.get(normalizeModFile(mod.fileName))}
+                    busy={busyAction !== null}
+                    highlighted={highlightFile === normalizeModFile(mod.fileName)}
+                    onOpen={() => setDetailFile(mod.fileName)}
+                    onToggle={(next) => void handleToggle(mod, next)}
+                    onUpdate={() => void handleUpdate(mod)}
+                    onDelete={() => void handleDelete(mod)}
+                  />
+                ))}
+              </div>
+            </Card>
           )}
         </div>
       )}
@@ -896,8 +1002,9 @@ export function ModsPage() {
           onDelete={(mod) => void handleDelete(mod)}
           onUpdate={(mod) => void handleUpdate(mod)}
           onOpenDownloads={() => {
+            const firstDep = detailMod.missingDependencies[0];
             setDetailFile(null);
-            openDownloads("mods");
+            openDownloads("mods", firstDep);
           }}
         />
       ) : null}
@@ -938,6 +1045,7 @@ function ModCardItem({
   onToggle,
   onUpdate,
   onDelete,
+  onSearchDep,
 }: {
   mod: ModInfo;
   description: string;
@@ -948,6 +1056,7 @@ function ModCardItem({
   onToggle: (next: boolean) => void;
   onUpdate: () => void;
   onDelete: () => void;
+  onSearchDep: (dep: string) => void;
 }) {
   const warnings = modWarningLabels(mod);
   return (
@@ -968,7 +1077,7 @@ function ModCardItem({
           onClick={onOpen}
           title={"查看 " + mod.name + " 的详情"}
         >
-          <ModIcon mod={mod} size={40} className={styles.cardIcon} />
+          <ModIcon mod={mod} size={38} className={styles.cardIcon} />
           <span className={styles.cardCopy}>
             <span className={styles.cardTitleRow}>
               <span className={styles.cardName}>{mod.name}</span>
@@ -989,6 +1098,12 @@ function ModCardItem({
           </span>
         </button>
         <span className={styles.cardTools}>
+          <Switch
+            checked={mod.enabled}
+            onChange={onToggle}
+            label={(mod.enabled ? "禁用 " : "启用 ") + mod.name}
+            disabled={busy}
+          />
           <Menu
             trigger={
               <IconButton
@@ -1036,34 +1151,108 @@ function ModCardItem({
               {warning}
             </Badge>
           ))}
-          {warnings.length > 2 ? (
-            <Badge tone="warning">{"+" + (warnings.length - 2)}</Badge>
-          ) : null}
+          {mod.missingDependencies.length > 0 && (
+            <button
+              type="button"
+              className={styles.fixDepBtn}
+              onClick={() => onSearchDep(mod.missingDependencies[0])}
+              title={`去资源中心搜索 ${mod.missingDependencies[0]}`}
+            >
+              <Search size={10} />
+              补齐前置
+            </button>
+          )}
         </div>
       ) : null}
       <div className={styles.cardFoot}>
-        <div className={styles.cardMeta}>
-          <span className={styles.cardFile} title={mod.fileName}>
-            {mod.fileName}
-          </span>
-          <span className={styles.cardMetaRow}>
-            <span>{formatBytes(mod.size)}</span>
-            <span className={styles.metaDot}>·</span>
-            <span>{relativeFrom(mod.modified)}</span>
-            <span className={styles.metaDot}>·</span>
-            <span>{loaderLabel(mod.loader)}</span>
-          </span>
-        </div>
-        <span className={styles.cardSwitch}>
-          <Switch
-            checked={mod.enabled}
-            onChange={onToggle}
-            label={(mod.enabled ? "禁用 " : "启用 ") + mod.name}
-            disabled={busy}
-          />
+        <span className={styles.cardFile} title={mod.fileName}>
+          {mod.fileName}
+        </span>
+        <span className={styles.cardMetaRow}>
+          <span>{formatBytes(mod.size)}</span>
+          <span className={styles.metaDot}>·</span>
+          <span>{relativeFrom(mod.modified)}</span>
         </span>
       </div>
     </Card>
+  );
+}
+
+function ModListRow({
+  mod,
+  description,
+  update,
+  busy,
+  highlighted,
+  onOpen,
+  onToggle,
+  onUpdate,
+  onDelete,
+}: {
+  mod: ModInfo;
+  description: string;
+  update?: ModUpdateInfo;
+  busy: boolean;
+  highlighted: boolean;
+  onOpen: () => void;
+  onToggle: (next: boolean) => void;
+  onUpdate: () => void;
+  onDelete: () => void;
+}) {
+  const warnings = modWarningLabels(mod);
+  return (
+    <div
+      data-mod-key={normalizeModFile(mod.fileName)}
+      className={cx(
+        styles.listRow,
+        !mod.enabled && styles.cardDisabled,
+        highlighted && styles.listRowHighlight,
+      )}
+    >
+      <button type="button" className={styles.listMain} onClick={onOpen}>
+        <ModIcon mod={mod} size={32} className={styles.cardIcon} />
+        <div className={styles.listCopy}>
+          <div className={styles.listTitleRow}>
+            <span className={styles.cardName}>{mod.name}</span>
+            <span className={styles.listVer}>{mod.version ? "v" + mod.version : ""}</span>
+            {update ? <Badge tone="info">可更新</Badge> : null}
+            {warnings[0] ? <Badge tone="warning">{warnings[0]}</Badge> : null}
+          </div>
+          <p className={styles.listSub}>{description}</p>
+        </div>
+      </button>
+      <span className={styles.listSize}>{formatBytes(mod.size)}</span>
+      <div className={styles.listActions}>
+        <Switch
+          checked={mod.enabled}
+          onChange={onToggle}
+          label={(mod.enabled ? "禁用 " : "启用 ") + mod.name}
+          disabled={busy}
+        />
+        <Menu
+          trigger={
+            <IconButton
+              size="sm"
+              label={mod.name + " 的更多操作"}
+              icon={<EllipsisVertical size={15} />}
+            />
+          }
+        >
+          <MenuItem icon={<Info size={15} />} onSelect={onOpen}>
+            查看详情
+          </MenuItem>
+          {update ? (
+            <MenuItem icon={<DownloadCloud size={15} />} onSelect={onUpdate} disabled={busy}>
+              更新到 {update.latestVersion}
+            </MenuItem>
+          ) : null}
+          <MenuSeparator />
+          <MenuItem danger icon={<Trash2 size={15} />} onSelect={onDelete} disabled={busy}>
+            删除模组
+          </MenuItem>
+        </Menu>
+      </div>
+    </div>
   );
 }
 
@@ -1073,7 +1262,7 @@ function ModsSkeletonGrid() {
       {Array.from({ length: 6 }, (_, index) => (
         <Card key={index} padded={false} className={styles.skeletonCard}>
           <div className={styles.skeletonHead}>
-            <Skeleton width={40} height={40} radius={10} />
+            <Skeleton width={38} height={38} radius={9} />
             <div className={styles.skeletonCopy}>
               <Skeleton width="62%" height={14} />
               <Skeleton width="40%" height={11} />
@@ -1083,7 +1272,7 @@ function ModsSkeletonGrid() {
           <Skeleton width="84%" height={11} />
           <div className={styles.skeletonFoot}>
             <Skeleton width="52%" height={10} />
-            <Skeleton width={38} height={22} radius={999} />
+            <Skeleton width={48} height={10} />
           </div>
         </Card>
       ))}
@@ -1094,11 +1283,11 @@ function ModsSkeletonGrid() {
 function IssueBanner({
   mods,
   onLocate,
-  onOpenDownloads,
+  onSearchDep,
 }: {
   mods: ModInfo[];
   onLocate: (fileName: string) => void;
-  onOpenDownloads: () => void;
+  onSearchDep: (dep: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const entries = useMemo(
@@ -1109,6 +1298,9 @@ function IssueBanner({
     [mods],
   );
   if (entries.length === 0) return null;
+  const firstMissingDep =
+    mods.find((m) => m.missingDependencies.length > 0)?.missingDependencies[0] ?? "";
+
   return (
     <div className={styles.issueBanner}>
       <div className={styles.issueHead}>
@@ -1149,6 +1341,16 @@ function IssueBanner({
                 <span className={styles.issueRowDetail} title={issue.detail}>
                   {issue.detail}
                 </span>
+                {issue.kind === "dependency" && mod.missingDependencies[0] ? (
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    icon={<Search size={12} />}
+                    onClick={() => onSearchDep(mod.missingDependencies[0])}
+                  >
+                    搜索 {mod.missingDependencies[0]}
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1167,7 +1369,7 @@ function IssueBanner({
               variant="secondary"
               size="sm"
               icon={<DownloadCloud size={13} />}
-              onClick={onOpenDownloads}
+              onClick={() => onSearchDep(firstMissingDep)}
             >
               去资源中心找前置
             </Button>

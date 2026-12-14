@@ -54,6 +54,8 @@ export function ResourcePanel({
 }) {
   const boot = useAppStore((state) => state.boot);
   const game = useAppStore((state) => state.game);
+  const downloadQuery = useAppStore((state) => state.downloadQuery);
+  const setDownloadQuery = useAppStore((state) => state.setDownloadQuery);
   const selectedVersionId = boot?.config.selectedVersion ?? null;
   const communitySource = boot?.config.communitySource ?? "official";
   const versions = useMemo(() => boot?.versions ?? [], [boot?.versions]);
@@ -63,8 +65,8 @@ export function ResourcePanel({
   const [targetId, setTargetId] = useState(() =>
     preferredTargetId(eligible, selectedVersionId),
   );
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [query, setQuery] = useState(() => downloadQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(() => downloadQuery.trim());
   const [sort, setSort] = useState<SortMode>("relevance");
   const [refreshKey, setRefreshKey] = useState(0);
   const [hits, setHits] = useState<ModrinthHit[]>([]);
@@ -75,6 +77,7 @@ export function ResourcePanel({
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [installing, setInstalling] = useState<string | null>(null);
   const [installedProjects, setInstalledProjects] = useState<Set<string>>(new Set());
+  const [installedNames, setInstalledNames] = useState<Set<string>>(new Set());
   const [detailHit, setDetailHit] = useState<ModrinthHit | null>(null);
   const requestRef = useRef(0);
 
@@ -82,6 +85,13 @@ export function ResourcePanel({
   const toast = useAppStore((state) => state.toast);
   const refreshBoot = useAppStore((state) => state.refresh);
   const navigate = useAppStore((state) => state.navigate);
+
+  useEffect(() => {
+    if (!downloadQuery) return;
+    setQuery(downloadQuery);
+    setDebouncedQuery(downloadQuery.trim());
+    setDownloadQuery("");
+  }, [downloadQuery, setDownloadQuery]);
 
   useEffect(() => {
     const preferred = preferredTargetId(eligible, selectedVersionId);
@@ -92,7 +102,54 @@ export function ResourcePanel({
 
   useEffect(() => {
     setInstalledProjects(new Set());
-  }, [targetId]);
+    if (!targetId || mode === "modpacks") {
+      setInstalledNames(new Set());
+      return;
+    }
+    let active = true;
+    const norm = (value: string) =>
+      value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    if (mode === "mods") {
+      void api
+        .listMods(targetId)
+        .then((list) => {
+          if (!active) return;
+          const keys = new Set<string>();
+          for (const mod of list) {
+            if (mod.name) keys.add(norm(mod.name));
+            if (mod.modId) keys.add(norm(mod.modId));
+          }
+          setInstalledNames(keys);
+        })
+        .catch(() => {
+          if (active) setInstalledNames(new Set());
+        });
+    } else {
+      const folder =
+        kind === "shader"
+          ? "shaderpacks"
+          : kind === "datapack"
+            ? "datapacks"
+            : "resourcepacks";
+      void api
+        .listInstanceEntries(targetId, folder)
+        .then((entries) => {
+          if (!active) return;
+          const keys = new Set<string>();
+          for (const entry of entries) {
+            const stem = entry.name.replace(/\.(zip|jar)$/i, "");
+            if (stem) keys.add(norm(stem));
+          }
+          setInstalledNames(keys);
+        })
+        .catch(() => {
+          if (active) setInstalledNames(new Set());
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [targetId, mode, kind]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 280);
@@ -341,7 +398,7 @@ export function ResourcePanel({
           />
         </div>
         <SearchInput
-          size="lg"
+          size="md"
           className={styles.search}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -435,19 +492,26 @@ export function ResourcePanel({
       ) : (
         <>
           <div className={styles.grid} aria-busy={loading || undefined} data-loading={loading || undefined}>
-            {sortedHits.map((hit) => (
-              <ProjectCard
-                key={hit.projectId}
-                hit={hit}
-                translated={translations[hit.projectId]}
-                installed={installedProjects.has(hit.projectId)}
-                installing={installing === hit.projectId}
-                disabled={Boolean(installing)}
-                onOpen={() => setDetailHit(hit)}
-                onInstall={() => void installProject(hit)}
-                onCancel={() => void cancelInstall()}
-              />
-            ))}
+            {sortedHits.map((hit) => {
+              const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+              const isInstalled =
+                installedProjects.has(hit.projectId) ||
+                installedNames.has(norm(hit.slug)) ||
+                installedNames.has(norm(hit.title));
+              return (
+                <ProjectCard
+                  key={hit.projectId}
+                  hit={hit}
+                  translated={translations[hit.projectId]}
+                  installed={isInstalled}
+                  installing={installing === hit.projectId}
+                  disabled={Boolean(installing)}
+                  onOpen={() => setDetailHit(hit)}
+                  onInstall={() => void installProject(hit)}
+                  onCancel={() => void cancelInstall()}
+                />
+              );
+            })}
           </div>
           {hits.length < total && (
             <div className={styles.more}>

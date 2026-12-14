@@ -339,37 +339,35 @@ export function BackupsPage() {
         </Card>
       ) : (
         <div className={styles.body}>
-          <div className={styles.contextBar}>
-            {version ? (
-              <InstanceIcon
-                versionId={version.id}
-                loader={version.loader}
-                size={44}
-              />
-            ) : null}
-            <div className={styles.contextCopy}>
+          <div className={styles.contextStrip}>
+            <div className={styles.contextLeft}>
+              {version ? (
+                <InstanceIcon
+                  versionId={version.id}
+                  loader={version.loader}
+                  size={32}
+                />
+              ) : null}
               <Select
                 value={activeId}
                 onChange={(value) => void handleSelectInstance(value)}
                 options={versionOptions}
-                minWidth={280}
+                minWidth={210}
                 ariaLabel="切换实例"
                 className={styles.instanceSelect}
               />
-              <div className={styles.contextMeta}>
-                {version ? (
-                  <span className={styles.loaderChip}>
-                    <span
-                      className={styles.loaderDot}
-                      style={{ background: loaderAccent(version.loader) }}
-                    />
-                    {loaderLabel(version.loader)}
-                  </span>
-                ) : null}
-                <span className={styles.metaItem}>
-                  备份保存在启动器数据目录，不影响当前存档
+              {version ? (
+                <span className={styles.loaderChip}>
+                  <span
+                    className={styles.loaderDot}
+                    style={{ background: loaderAccent(version.loader) }}
+                  />
+                  {loaderLabel(version.loader)}
                 </span>
-              </div>
+              ) : null}
+              <span className={styles.metaItem}>
+                快照独立保存在启动器数据目录，不占用游戏存档路径
+              </span>
             </div>
             <div className={styles.contextAside}>
               {game.running ? (
@@ -538,12 +536,14 @@ export function BackupsPage() {
                           </Badge>
                         ) : null}
                       </div>
-                      <p
-                        className={styles.rowNote}
-                        title={backup.note || undefined}
-                      >
-                        {backup.note || "没有备注"}
-                      </p>
+                      {backup.note ? (
+                        <p
+                          className={styles.rowNote}
+                          title={backup.note}
+                        >
+                          {backup.note}
+                        </p>
+                      ) : null}
                     </div>
                     <div className={styles.rowMeta}>
                       <span>{formatDateTime(backup.createdAt)}</span>

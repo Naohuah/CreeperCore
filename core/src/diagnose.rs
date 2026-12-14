@@ -7,8 +7,15 @@ use crate::system;
 use crate::version::{self, LibraryKind, Platform};
 use anyhow::Result;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AssetSummary {
+    pub index_exists: bool,
+    pub total: usize,
+    pub missing: usize,
+}
 
 #[derive(Debug, Clone, Deserialize, Default)]
 struct AssetIndexProbe {
@@ -20,6 +27,77 @@ struct AssetIndexProbe {
 struct AssetObjectProbe {
     hash: String,
     size: u64,
+}
+
+/// Fast single-pass verification of `assets/objects/<prefix>/<hash>`.
+/// Scanning each touched 2-character bucket directory once avoids thousands of
+/// individual file opens on Windows NTFS during bootstrap and detail checks.
+pub fn summarize_assets(root: &Path, asset_index: Option<&AssetIndexRef>) -> AssetSummary {
+    let Some(index_ref) = asset_index else {
+        return AssetSummary::default();
+    };
+    let path = crate::download::assets_index_path(root, &index_ref.id);
+    if !path.exists() {
+        return AssetSummary::default();
+    }
+    let Ok(raw) = std::fs::read(&path) else {
+        return AssetSummary {
+            index_exists: true,
+            total: 0,
+            missing: 0,
+        };
+    };
+    let Ok(index) = serde_json::from_slice::<AssetIndexProbe>(&raw) else {
+        return AssetSummary {
+            index_exists: true,
+            total: 0,
+            missing: 0,
+        };
+    };
+
+    let total = index.objects.len();
+    let objects_dir = root.join("assets").join("objects");
+    let mut prefixes = HashSet::<String>::with_capacity(256);
+    for object in index.objects.values() {
+        if let Some(prefix) = object.hash.get(..2) {
+            prefixes.insert(prefix.to_string());
+        }
+    }
+
+    let mut bucket_files: HashMap<String, HashMap<String, u64>> =
+        HashMap::with_capacity(prefixes.len());
+    for prefix in prefixes {
+        let mut map = HashMap::new();
+        if let Ok(entries) = std::fs::read_dir(objects_dir.join(&prefix)) {
+            for entry in entries.flatten() {
+                let Ok(meta) = entry.metadata() else { continue };
+                if meta.is_file() {
+                    map.insert(entry.file_name().to_string_lossy().to_string(), meta.len());
+                }
+            }
+        }
+        bucket_files.insert(prefix, map);
+    }
+
+    let mut missing = 0usize;
+    for object in index.objects.values() {
+        let Some(prefix) = object.hash.get(..2) else {
+            continue;
+        };
+        let present = bucket_files
+            .get(prefix)
+            .and_then(|files| files.get(&object.hash))
+            .is_some_and(|&len| len == object.size);
+        if !present {
+            missing += 1;
+        }
+    }
+
+    AssetSummary {
+        index_exists: true,
+        total,
+        missing,
+    }
 }
 
 pub struct DiagnoseInput<'a> {
@@ -115,8 +193,8 @@ pub fn diagnose(input: DiagnoseInput<'_>) -> Result<DiagnosticReport> {
 
         // Assets.
         if let Some(index_ref) = &resolved.asset_index {
-            let path = crate::download::assets_index_path(input.root, &index_ref.id);
-            if !path.exists() {
+            let summary = summarize_assets(input.root, Some(index_ref));
+            if !summary.index_exists {
                 has_missing_files = true;
                 score -= 10;
                 items.push(DiagnosticItem {
@@ -128,50 +206,30 @@ pub fn diagnose(input: DiagnoseInput<'_>) -> Result<DiagnosticReport> {
                     fixable: true,
                     points: -10,
                 });
-            } else if let Ok(raw) = std::fs::read(&path) {
-                if let Ok(index) = serde_json::from_slice::<AssetIndexProbe>(&raw) {
-                    let mut missing = 0usize;
-                    for object in index.objects.values() {
-                        if object.hash.len() < 2 {
-                            continue;
-                        }
-                        let object_path = input
-                            .root
-                            .join("assets")
-                            .join("objects")
-                            .join(&object.hash[..2])
-                            .join(&object.hash);
-                        let ok = std::fs::metadata(&object_path)
-                            .map(|meta| meta.is_file() && meta.len() == object.size)
-                            .unwrap_or(false);
-                        if !ok {
-                            missing += 1;
-                        }
-                    }
-                    if missing > 0 {
-                        has_missing_files = true;
-                        let penalty = if missing > 20 { 12 } else { 5 };
-                        score -= penalty;
-                        items.push(DiagnosticItem {
-                            id: "assets".to_string(),
-                            severity: if missing > 20 { "warn" } else { "info" }.to_string(),
-                            title: format!("{missing} 个资源对象缺失"),
-                            detail: "可以启动，但部分贴图、音效或语言会显示异常。".to_string(),
-                            action: "repair".to_string(),
-                            fixable: true,
-                            points: -penalty,
-                        });
-                    } else {
-                        items.push(DiagnosticItem {
-                            id: "assets".to_string(),
-                            severity: "ok".to_string(),
-                            title: "资源对象完整".to_string(),
-                            detail: format!("已校验 {} 个资源对象。", index.objects.len()),
-                            action: "none".to_string(),
-                            fixable: false,
-                            points: 0,
-                        });
-                    }
+            } else if summary.total > 0 {
+                if summary.missing > 0 {
+                    has_missing_files = true;
+                    let penalty = if summary.missing > 20 { 12 } else { 5 };
+                    score -= penalty;
+                    items.push(DiagnosticItem {
+                        id: "assets".to_string(),
+                        severity: if summary.missing > 20 { "warn" } else { "info" }.to_string(),
+                        title: format!("{} 个资源对象缺失", summary.missing),
+                        detail: "可以启动，但部分贴图、音效或语言会显示异常。".to_string(),
+                        action: "repair".to_string(),
+                        fixable: true,
+                        points: -penalty,
+                    });
+                } else {
+                    items.push(DiagnosticItem {
+                        id: "assets".to_string(),
+                        severity: "ok".to_string(),
+                        title: "资源对象完整".to_string(),
+                        detail: format!("已校验 {} 个资源对象。", summary.total),
+                        action: "none".to_string(),
+                        fixable: false,
+                        points: 0,
+                    });
                 }
             }
         }
@@ -405,24 +463,36 @@ pub fn diagnose(input: DiagnoseInput<'_>) -> Result<DiagnosticReport> {
     // Account.
     match input.account {
         Some(account) if !account.username.trim().is_empty() => {
-            items.push(DiagnosticItem {
-                id: "account".to_string(),
-                severity: "info".to_string(),
-                title: format!("离线档案 · {}", account.username),
-                detail: "单人游戏可用；正版多人服务器需要在线登录，已在路线图中。".to_string(),
-                action: "settings".to_string(),
-                fixable: false,
-                points: 0,
-            });
+            if account.kind.eq_ignore_ascii_case("msa") {
+                items.push(DiagnosticItem {
+                    id: "account".to_string(),
+                    severity: "ok".to_string(),
+                    title: format!("正版账户 · {}", account.username),
+                    detail: "Microsoft 登录已就绪，可进入正版验证服务器。".to_string(),
+                    action: "none".to_string(),
+                    fixable: false,
+                    points: 0,
+                });
+            } else {
+                items.push(DiagnosticItem {
+                    id: "account".to_string(),
+                    severity: "info".to_string(),
+                    title: format!("离线账户 · {}", account.username),
+                    detail: "单人游戏与局域网联机可用；正版多人服务器需要登录 Microsoft 账户。".to_string(),
+                    action: "account".to_string(),
+                    fixable: false,
+                    points: 0,
+                });
+            }
         }
         _ => {
             score -= 12;
             items.push(DiagnosticItem {
                 id: "account".to_string(),
                 severity: "warn".to_string(),
-                title: "没有选择玩家档案".to_string(),
-                detail: "请先创建一个离线档案，或选择已有档案。".to_string(),
-                action: "settings".to_string(),
+                title: "还没有选择玩家账户".to_string(),
+                detail: "请先创建一个离线账户，或登录 Microsoft 正版账户。".to_string(),
+                action: "account".to_string(),
                 fixable: false,
                 points: -12,
             });
@@ -505,4 +575,84 @@ pub fn game_dir_label(path: &Path) -> String {
 
 pub fn path_display(path: &Path) -> String {
     path.to_string_lossy().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_root(tag: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        std::env::temp_dir().join(format!("creeper_diagnose_{tag}_{nanos}"))
+    }
+
+    #[test]
+    fn summarize_assets_returns_default_without_index() {
+        let root = temp_root("no_index");
+        assert_eq!(summarize_assets(&root, None), AssetSummary::default());
+        let missing_ref = AssetIndexRef {
+            id: "1.21".to_string(),
+            sha1: None,
+            size: None,
+            url: String::new(),
+            total_size: None,
+        };
+        assert_eq!(
+            summarize_assets(&root, Some(&missing_ref)),
+            AssetSummary::default()
+        );
+    }
+
+    #[test]
+    fn summarize_assets_counts_present_missing_and_mismatched_sizes() {
+        let root = temp_root("counts");
+        let index_dir = root.join("assets").join("indexes");
+        let objects_dir = root.join("assets").join("objects");
+        std::fs::create_dir_all(&index_dir).unwrap();
+        std::fs::create_dir_all(objects_dir.join("aa")).unwrap();
+        std::fs::create_dir_all(objects_dir.join("bb")).unwrap();
+
+        std::fs::write(
+            objects_dir.join("aa").join("aa1111"),
+            b"hello",
+        )
+        .unwrap();
+        std::fs::write(
+            objects_dir.join("bb").join("bb2222"),
+            b"wrong",
+        )
+        .unwrap();
+
+        let index_json = r#"{
+            "objects": {
+                "ok.ogg": { "hash": "aa1111", "size": 5 },
+                "badsize.ogg": { "hash": "bb2222", "size": 12 },
+                "missing.ogg": { "hash": "cc3333", "size": 4 }
+            }
+        }"#;
+        std::fs::write(index_dir.join("24.json"), index_json).unwrap();
+
+        let index_ref = AssetIndexRef {
+            id: "24".to_string(),
+            sha1: None,
+            size: None,
+            url: String::new(),
+            total_size: None,
+        };
+        let summary = summarize_assets(&root, Some(&index_ref));
+        let _ = std::fs::remove_dir_all(&root);
+
+        assert_eq!(
+            summary,
+            AssetSummary {
+                index_exists: true,
+                total: 3,
+                missing: 2,
+            }
+        );
+    }
 }

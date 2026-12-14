@@ -11,18 +11,10 @@
 }
 
 .toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin: 0 calc(-1 * var(--page-pad-x)) 2px;
-  padding: 10px var(--page-pad-x);
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg) 76%, transparent);
-  backdrop-filter: blur(16px);
+  gap: 8px;
 }
 
 .target {

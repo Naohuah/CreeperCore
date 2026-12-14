@@ -5,6 +5,7 @@ import {
   Home,
   Layers3,
   Palette,
+  PanelLeft,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -13,6 +14,8 @@ import { preloadPage } from "../../app/lazyPages";
 import { cx } from "../../lib/format";
 import { useAppStore, type DownloadSection } from "../../store";
 import type { PageId } from "../../lib/types";
+import { CreeperMark } from "../../components/CreeperMark";
+import { IconButton } from "../../ui";
 import { AccountCard } from "./AccountCard";
 import styles from "./NavRail.module.css";
 
@@ -36,6 +39,7 @@ export function NavRail() {
   const route = useAppStore((state) => state.route);
   const navigate = useAppStore((state) => state.navigate);
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
+  const setSidebarCollapsed = useAppStore((state) => state.setSidebarCollapsed);
   const versions = useAppStore((state) => state.boot?.versions.length ?? 0);
   const taskRunning = useAppStore(
     (state) => Boolean(state.install?.running) || Boolean(state.contentTask),
@@ -51,37 +55,51 @@ export function NavRail() {
 
   return (
     <nav className={cx(styles.rail, collapsed && styles.collapsed)} aria-label="主导航">
-      <span className={styles.label}>浏览</span>
-      {NAV.map((item) => {
-        const Icon = item.icon;
-        const active =
-          item.id === "downloads"
-            ? route === "downloads"
-            : route === item.id;
-        const onClick = item.id === "downloads" ? goDownload : () => navigate(item.id);
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={cx(styles.item, active && styles.active)}
-            onClick={onClick}
-            onMouseEnter={() => preloadPage(item.id)}
-            onFocus={() => preloadPage(item.id)}
-            title={`${item.label}  (Ctrl+${item.shortcut})`}
-            aria-current={active ? "page" : undefined}
-          >
-            <span className={styles.icon}>
-              <Icon size={18} />
-            </span>
-            <span className={styles.text}>{item.label}</span>
-            {item.id === "instances" && versions > 0 && (
-              <span className={styles.count}>{versions}</span>
-            )}
-            {item.id === "downloads" && taskRunning && <span className={styles.taskDot} />}
-          </button>
-        );
-      })}
+      <div className={styles.railHead} data-tauri-drag-region data-drag-region>
+        <div className={styles.brand}>
+          <CreeperMark size={19} />
+          <span className={styles.brandName}>苦力怕启动器</span>
+        </div>
+        <IconButton
+          size="sm"
+          className={styles.collapseToggle}
+          label={collapsed ? "展开导航 (Ctrl+B)" : "收起导航 (Ctrl+B)"}
+          icon={<PanelLeft size={15} />}
+          onClick={() => setSidebarCollapsed(!collapsed)}
+        />
+      </div>
+
+      <div className={styles.group}>
+        {NAV.map((item) => {
+          const Icon = item.icon;
+          const active = route === item.id;
+          const onClick = item.id === "downloads" ? goDownload : () => navigate(item.id);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={cx(styles.item, active && styles.active)}
+              onClick={onClick}
+              onMouseEnter={() => preloadPage(item.id)}
+              onFocus={() => preloadPage(item.id)}
+              title={`${item.label}  (Ctrl+${item.shortcut})`}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className={styles.icon}>
+                <Icon size={17} />
+              </span>
+              <span className={styles.text}>{item.label}</span>
+              {item.id === "instances" && versions > 0 && (
+                <span className={styles.count}>{versions}</span>
+              )}
+              {item.id === "downloads" && taskRunning && <span className={styles.taskDot} />}
+            </button>
+          );
+        })}
+      </div>
+
       <div className={styles.divider} />
+
       <button
         type="button"
         className={cx(styles.item, route === "settings" && styles.active)}
@@ -92,15 +110,14 @@ export function NavRail() {
         aria-current={route === "settings" ? "page" : undefined}
       >
         <span className={styles.icon}>
-          <Settings size={18} />
+          <Settings size={17} />
         </span>
         <span className={styles.text}>设置</span>
       </button>
-      {route !== "home" && (
-        <div className={styles.bottom}>
-          <AccountCard collapsed={collapsed} />
-        </div>
-      )}
+
+      <div className={styles.bottom}>
+        <AccountCard collapsed={collapsed} />
+      </div>
     </nav>
   );
 }

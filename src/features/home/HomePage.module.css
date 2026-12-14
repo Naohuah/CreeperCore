@@ -1,215 +1,493 @@
-.root {
+.stage {
   position: relative;
   display: flex;
-  flex: 1;
-  min-height: 100%;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  gap: 14px;
 }
 
-.glow {
+/* 有壁纸时在舞台背后铺一层无边界的径向柔雾（closest-side 渐变到 100% 透明，避免边缘裁剪出圆圈） */
+:global(:root.has-wallpaper) .stage::before {
+  content: "";
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 360px;
-  height: 360px;
-  transform: translate(-50%, -60%);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--accent) 13%, transparent) 0%,
-    transparent 68%
-  );
-  filter: blur(14px);
+  inset: -110px -150px;
+  z-index: 0;
   pointer-events: none;
+  background: radial-gradient(
+    ellipse closest-side at 50% 48%,
+    rgb(8 12 10 / 42%) 0%,
+    rgb(8 12 10 / 20%) 52%,
+    transparent 100%
+  );
 }
 
-.center {
+:global(:root[data-theme="light"].has-wallpaper) .stage::before {
+  background: radial-gradient(
+    ellipse closest-side at 50% 48%,
+    rgb(248 250 248 / 56%) 0%,
+    rgb(248 250 248 / 26%) 52%,
+    transparent 100%
+  );
+}
+
+/* ---------- 无外框极简主启动舞台 ---------- */
+
+.hubStage {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
-  transform: translateY(-3vh);
+  width: 100%;
+  gap: 20px;
+}
+
+/* ---------- 玩家头像 + 名字 ---------- */
+
+.profileBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--radius-xl);
+  text-align: center;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.profileBtn:hover {
+  background: color-mix(in srgb, var(--surface-1) 52%, transparent);
+}
+
+.profileBtn:active {
+  transform: scale(0.99);
+}
+
+.profileBtn:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.avatarFrame {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 .playerName {
-  max-width: 320px;
-  margin: 16px 0 22px;
-  overflow: hidden;
+  margin-top: 2px;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+:global(:root.has-wallpaper) .playerName {
+  text-shadow: 0 2px 14px rgb(0 0 0 / 38%);
+}
+
+:global(:root[data-theme="light"].has-wallpaper) .playerName {
+  text-shadow: 0 1px 12px rgb(255 255 255 / 72%);
+}
+
+.accountBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  backdrop-filter: blur(var(--surface-blur, 12px));
+  box-shadow: var(--shadow-1);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.accountDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.accountDotMsa {
+  background: var(--accent);
+}
+
+.switchHint {
+  padding-left: 5px;
+  border-left: 1px solid var(--border-strong);
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.profileBtn:hover .switchHint {
+  color: var(--accent);
+}
+
+/* ---------- 实例选择器 & 主启动按钮 ---------- */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 10px;
+}
+
+.instanceRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-1) 84%, transparent);
+  backdrop-filter: blur(var(--surface-blur, 14px));
+  box-shadow: var(--shadow-1);
+  text-align: left;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.instanceRow:hover {
+  background: color-mix(in srgb, var(--surface-1) 96%, transparent);
+  border-color: color-mix(in srgb, var(--text-3) 50%, var(--border-strong));
+  box-shadow: var(--shadow-2);
+}
+
+.instanceRow:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.instanceCopy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.instanceName {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
   font-weight: 650;
-  letter-spacing: -0.01em;
-  text-align: center;
+  line-height: 1.25;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.avatar {
-  position: relative;
-  display: grid;
-  width: 138px;
-  height: 138px;
-  place-items: center;
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 32px;
-  background: var(--surface-solid, var(--surface-1));
-  box-shadow: var(--shadow-2), 0 0 0 7px color-mix(in srgb, var(--accent) 7%, transparent);
-  transition: transform var(--dur) var(--ease-out), border-color var(--dur) ease,
-    box-shadow var(--dur) ease;
-}
-
-.avatar:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent-border);
-  box-shadow: var(--shadow-2), 0 0 0 6px var(--accent-soft);
-}
-
-.avatar:active {
-  transform: translateY(0) scale(0.99);
-}
-
-.avatar > canvas,
-.avatarArt {
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.avatarArt svg {
-  width: 100%;
-  height: 100%;
-}
-
-.avatarDot {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 0 3px var(--surface-1);
-}
-
-.play {
-  display: inline-flex;
-  min-width: 252px;
-  height: 54px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 28px;
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  border-radius: var(--radius-lg);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset,
-    0 10px 34px color-mix(in srgb, var(--accent) 28%, transparent);
-  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease,
-    box-shadow var(--dur) ease;
-}
-
-.play:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset,
-    0 12px 40px color-mix(in srgb, var(--accent) 42%, transparent);
-}
-
-.play:active:not(:disabled) {
-  transform: translateY(0) scale(0.99);
-}
-
-.play:disabled {
-  opacity: 0.66;
-  transform: none;
-}
-
-.metaRow {
-  display: flex;
-  min-height: 24px;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.picker {
+.instanceMeta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border-radius: var(--radius-xs);
+  gap: 5px;
   color: var(--text-3);
-  font-size: var(--text-sm);
-  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+  font-size: var(--text-xs);
 }
 
-.picker:hover {
-  background: var(--surface-2);
+.instanceSwitch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.instanceRow:hover .instanceSwitch {
   color: var(--text);
 }
 
-.runningLine {
+.playRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.playBtn {
+  position: relative;
+  flex: 1;
+  min-height: 48px;
+  border-radius: var(--radius-lg);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+:global(:root.has-wallpaper) .playBtn:not(:disabled) {
+  backdrop-filter: blur(14px) saturate(1.18);
+  background: color-mix(in srgb, var(--accent) 88%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 72%, rgb(255 255 255 / 20%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 14%),
+    0 8px 22px -8px color-mix(in srgb, var(--accent) 48%, transparent),
+    0 2px 8px rgb(0 0 0 / 14%);
+}
+
+:global(:root.has-wallpaper) .playBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-hover) 92%, transparent);
+}
+
+.quickLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.quickLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--text-3);
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
   font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.quickLink:hover {
+  background: color-mix(in srgb, var(--surface-1) 74%, transparent);
+  backdrop-filter: blur(var(--surface-blur, 10px));
+  color: var(--text);
+}
+
+.quickLink:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+/* ---------- 运行状态与底部参数 ---------- */
+
+.runningStrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent-soft) 92%, var(--surface-1));
+  backdrop-filter: blur(var(--surface-blur, 12px));
+  font-size: var(--text-sm);
 }
 
 .runningDot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--success);
-  animation: sl-pulse 2s ease-in-out infinite;
+  animation: sl-pulse 1.8s ease-in-out infinite;
 }
 
-.sep { color: var(--border-strong); }
+.runningText {
+  color: var(--text);
+  font-weight: 600;
+}
 
-.stop {
-  color: var(--text-2);
+.runningTime {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.runningLink {
+  margin-left: auto;
+  color: var(--accent);
   font-size: var(--text-xs);
+  font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
 }
 
-.stop:hover { color: var(--danger); }
-
-.hint {
-  max-width: 360px;
+.metaFoot {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
   color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+:global(:root.has-wallpaper) .metaFoot,
+:global(:root.has-wallpaper) .quickLink {
+  text-shadow: 0 1px 8px rgb(0 0 0 / 35%);
+}
+
+:global(:root[data-theme="light"].has-wallpaper) .metaFoot,
+:global(:root[data-theme="light"].has-wallpaper) .quickLink {
+  color: var(--text);
+  text-shadow: 0 1px 10px rgb(255 255 255 / 72%);
+}
+
+/* ---------- 最近世界直达胶囊 ---------- */
+
+.worldPill {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  margin-top: 2px;
+  padding: 7px 9px 7px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--surface-1) 76%, transparent);
+  backdrop-filter: blur(var(--surface-blur, 14px));
+  box-shadow: var(--shadow-1);
+}
+
+.worldIcon {
+  flex: none;
+  color: var(--accent);
+}
+
+.worldName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
   font-size: var(--text-sm);
-  line-height: 1.65;
-  text-align: center;
+  font-weight: 600;
 }
 
-@media (max-height: 660px) {
-  .center { transform: none; }
-  .playerName { margin: 10px 0 16px; font-size: 16px; }
-  .play { height: 48px; min-width: 224px; font-size: 16px; }
+.worldTime {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-xs);
 }
 
-@media (max-width: 520px) {
-  .glow { width: 280px; height: 280px; }
-  .play { min-width: 200px; }
+/* ---------- 首次运行引导 ---------- */
+
+.onboardCard {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 580px;
+  padding: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: blur(var(--surface-blur, 16px));
+  box-shadow: var(--shadow-2);
 }
-:global(:root.has-wallpaper) .glow {
-  width: 560px;
-  height: 460px;
-  background:
-    radial-gradient(circle, color-mix(in srgb, var(--bg-elev) 58%, transparent) 0%, transparent 72%),
-    radial-gradient(circle, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 68%);
-  filter: blur(26px);
+
+.onboardHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.onboardCopy {
+  min-width: 0;
+  flex: 1;
+}
+
+.onboardTitle {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.onboardDesc {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.stepDone {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.stepNum {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.stepDone .stepNum {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.stepInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.stepTitle {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.stepSub {
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.stepActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .stage {
+    max-width: 100%;
+  }
 }

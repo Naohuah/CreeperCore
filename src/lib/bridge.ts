@@ -147,6 +147,11 @@ export const api = {
       versionId,
       kind,
     }),
+  getInstancesMeta: (versionIds: string[]) =>
+    invokeCommand<Record<string, { mods: number; saves: number }>>(
+      "get_instances_meta",
+      { versionIds },
+    ),
   instanceCovers: () => invokeCommand<InstanceCover[]>("instance_covers"),
   createAccount: (username: string) =>
     invokeCommand<AppConfig>("create_account", { username }),

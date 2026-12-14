@@ -15,6 +15,20 @@ import styles from "../Settings.module.css";
 
 const THEME_ORDER: ThemeMode[] = ["light", "dark", "system"];
 
+function PreviewMockup() {
+  return (
+    <>
+      <span className={styles.themePreviewBar} />
+      <span className={styles.themePreviewBody}>
+        <span className={styles.themePreviewLine} />
+        <span className={styles.themePreviewLine} />
+        <span className={styles.themePreviewLine} />
+        <span className={styles.themePreviewAccent} />
+      </span>
+    </>
+  );
+}
+
 export function AppearanceSection() {
   const theme = useAppStore((state) => state.theme);
   const setTheme = useAppStore((state) => state.setTheme);
@@ -89,13 +103,18 @@ export function AppearanceSection() {
                   onClick={() => chooseTheme(mode)}
                 >
                   <span className={styles.themePreview} data-preview={mode} aria-hidden="true">
-                    <span className={styles.themePreviewBar} />
-                    <span className={styles.themePreviewBody}>
-                      <span className={styles.themePreviewLine} />
-                      <span className={styles.themePreviewLine} />
-                      <span className={styles.themePreviewLine} />
-                      <span className={styles.themePreviewAccent} />
-                    </span>
+                    {mode === "system" ? (
+                      <>
+                        <span className={styles.themePreviewHalf} data-side="light">
+                          <PreviewMockup />
+                        </span>
+                        <span className={styles.themePreviewHalf} data-side="dark">
+                          <PreviewMockup />
+                        </span>
+                      </>
+                    ) : (
+                      <PreviewMockup />
+                    )}
                   </span>
                   <span className={styles.themeLabel}>
                     {THEME_LABELS[mode]}

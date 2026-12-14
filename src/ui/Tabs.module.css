@@ -80,7 +80,7 @@
 .segment:focus-visible { box-shadow: var(--focus-ring); }
 
 .segment[aria-pressed="true"] {
-  background: var(--surface-4);
+  background: var(--surface-active);
   color: var(--text);
   box-shadow: var(--shadow-1);
   font-weight: 600;
@@ -91,15 +91,15 @@
 .pill {
   display: inline-flex;
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 
 .pill .pillTab {
-  padding: 7px 16px;
-  border-radius: var(--radius-full);
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 600;
 }
@@ -107,7 +107,7 @@
 .pill .pillTab::after { display: none; }
 
 .pill .pillTab[aria-selected="true"] {
-  background: var(--surface-4);
+  background: var(--surface-active);
   color: var(--text);
   box-shadow: var(--shadow-1);
 }

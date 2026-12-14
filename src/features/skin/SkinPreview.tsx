@@ -82,22 +82,22 @@ export function SkinPreview({
                 <span>128×128</span>
               </span>
               <div className={styles.stageEmptyActions}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon={<ImagePlus size={14} />}
+                <button
+                  type="button"
+                  className={styles.stageLinkButton}
                   onClick={onPickLocalSkin}
                   disabled={hasBusy}
                 >
-                  导入本地皮肤
-                </Button>
+                  选择本地 PNG
+                </button>
+                <span className={styles.stageEmptyDot} aria-hidden="true">·</span>
                 <button
                   type="button"
                   className={styles.stageLinkButton}
                   onClick={onOpenLibrary}
                   disabled={hasBusy}
                 >
-                  浏览皮肤库
+                  打开皮肤库
                 </button>
               </div>
             </div>

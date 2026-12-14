@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Info,
   XCircle,
@@ -21,6 +22,9 @@ const ICONS = {
 export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const boot = useAppStore((state) => state.boot);
   const repair = useAppStore((state) => state.repair);
+  const navigate = useAppStore((state) => state.navigate);
+  const openSettings = useAppStore((state) => state.openSettings);
+  const setAccountDialogOpen = useAppStore((state) => state.setAccountDialogOpen);
   const toast = useAppStore((state) => state.toast);
   const diagnostics = boot?.diagnostics;
   const selected = boot?.versions.find((version) => version.id === boot?.config.selectedVersion);
@@ -36,6 +40,85 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
     } catch (error) {
       toast("error", "无法打开目录", errorMessage(error));
     }
+  };
+
+  const renderAction = (action: string, severity: string) => {
+    if (!action || action === "none" || severity === "ok") return null;
+    if (action === "repair") {
+      return (
+        <Button
+          size="sm"
+          variant="soft"
+          onClick={() => {
+            onClose();
+            void repair(selected?.id);
+          }}
+        >
+          修复文件
+        </Button>
+      );
+    }
+    if (action === "java") {
+      return (
+        <Button
+          size="sm"
+          variant="secondary"
+          iconRight={<ArrowRight size={12} />}
+          onClick={() => {
+            onClose();
+            openSettings("java");
+          }}
+        >
+          配置 Java
+        </Button>
+      );
+    }
+    if (action === "mods") {
+      return (
+        <Button
+          size="sm"
+          variant="secondary"
+          iconRight={<ArrowRight size={12} />}
+          onClick={() => {
+            onClose();
+            navigate("mods");
+          }}
+        >
+          管理模组
+        </Button>
+      );
+    }
+    if (action === "account") {
+      return (
+        <Button
+          size="sm"
+          variant="secondary"
+          iconRight={<ArrowRight size={12} />}
+          onClick={() => {
+            onClose();
+            setAccountDialogOpen(true);
+          }}
+        >
+          账户管理
+        </Button>
+      );
+    }
+    if (action === "settings") {
+      return (
+        <Button
+          size="sm"
+          variant="secondary"
+          iconRight={<ArrowRight size={12} />}
+          onClick={() => {
+            onClose();
+            openSettings("game");
+          }}
+        >
+          游戏设置
+        </Button>
+      );
+    }
+    return null;
   };
 
   return (
@@ -81,7 +164,15 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
       ) : (
         <>
           <div className={styles.summary}>
-            <span className={styles.score}>{Math.round(diagnostics.score)}</span>
+            <span
+              className={cx(
+                styles.score,
+                diagnostics.level === "attention" && styles.scoreWarn,
+                diagnostics.level === "danger" && styles.scoreDanger,
+              )}
+            >
+              {Math.round(diagnostics.score)}
+            </span>
             <div className={styles.summaryCopy}>
               <p className={styles.summaryTitle}>{diagnostics.headline}</p>
               <p className={styles.summaryText}>
@@ -96,14 +187,15 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
           <div className={styles.list}>
             {items.map((item) => {
               const Icon = ICONS[item.severity as keyof typeof ICONS] ?? Info;
+              const actionNode = renderAction(item.action, item.severity);
               return (
                 <div key={item.id} className={styles.item}>
                   <Icon size={17} className={cx(styles.itemIcon, styles[item.severity])} />
                   <div className={styles.itemCopy}>
                     <p className={styles.itemTitle}>{item.title}</p>
                     <p className={styles.itemDetail}>{item.detail}</p>
-                    {item.action && <p className={styles.itemAction}>{item.action}</p>}
                   </div>
+                  {actionNode && <div className={styles.itemBtn}>{actionNode}</div>}
                 </div>
               );
             })}

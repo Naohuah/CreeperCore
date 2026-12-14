@@ -31,32 +31,34 @@ export function useInstanceMeta(versionIds: string[]): InstanceMetaMap {
       return;
     }
     setMeta(loadingMap(ids));
-    void Promise.all(
-      ids.map(async (versionId): Promise<[string, InstanceMeta]> => {
-        try {
-          const [mods, entries] = await Promise.all([
-            api.listMods(versionId),
-            api.listInstanceEntries(versionId, "saves"),
-          ]);
-          return [
-            versionId,
-            {
-              mods: mods.length,
-              saves: entries.filter((entry) => entry.isDir).length,
-              loading: false,
-              error: null,
-            },
-          ];
-        } catch (error) {
-          return [
-            versionId,
-            { mods: null, saves: null, loading: false, error: errorMessage(error) },
-          ];
+    void api
+      .getInstancesMeta(ids)
+      .then((counts) => {
+        if (!active) return;
+        const next: InstanceMetaMap = {};
+        for (const id of ids) {
+          const entry = counts[id];
+          next[id] = {
+            mods: entry?.mods ?? 0,
+            saves: entry?.saves ?? 0,
+            loading: false,
+            error: null,
+          };
         }
-      }),
-    ).then((pairs) => {
-      if (active) setMeta(Object.fromEntries(pairs));
-    });
+        setMeta(next);
+      })
+      .catch((error) => {
+        if (!active) return;
+        const message = errorMessage(error);
+        setMeta(
+          Object.fromEntries(
+            ids.map((id) => [
+              id,
+              { mods: null, saves: null, loading: false, error: message },
+            ]),
+          ),
+        );
+      });
     return () => {
       active = false;
     };

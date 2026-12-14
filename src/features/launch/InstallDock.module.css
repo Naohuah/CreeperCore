@@ -73,3 +73,18 @@
 }
 
 .hint { color: var(--text-3); font-size: var(--text-xs); }
+
+.dockCompact { width: auto; min-width: 220px; max-width: 320px; border-radius: var(--radius-full); }
+.compactBtn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.compactBtn:hover { background: var(--surface-2); }
+.compactTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.compactArrow { flex: none; color: var(--text-3); }

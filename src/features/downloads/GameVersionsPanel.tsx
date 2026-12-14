@@ -158,7 +158,7 @@ export function GameVersionsPanel({
           ariaLabel="加载器"
         />
         <SearchInput
-          size="lg"
+          size="md"
           className={styles.search}
           value={query}
           onChange={(event) => {
@@ -283,6 +283,9 @@ export function GameVersionsPanel({
                       <div className={styles.rowMain}>
                         <span className={styles.versionId}>{remote.id}</span>
                         <Badge tone={typeTone(remote.type)}>{typeLabel(remote.type)}</Badge>
+                        {remote.id === manifest?.latest.release && (
+                          <Badge tone="accent">最新</Badge>
+                        )}
                         <span className={styles.rowDate}>{formatDate(remote.releaseTime)}</span>
                       </div>
                       <div className={styles.rowEnd}>
@@ -310,7 +313,7 @@ export function GameVersionsPanel({
                         ) : (
                           <Button
                             size="sm"
-                            variant="primary"
+                            variant="soft"
                             icon={<Download size={12} />}
                             disabled={busy}
                             onClick={() => void startInstall(remote.id, loader)}

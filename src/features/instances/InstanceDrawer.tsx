@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Archive,
+  CheckCircle2,
   CircleAlert,
   FolderOpen,
+  Globe,
   LogIn,
   MonitorPlay,
   Play,
   Save,
+  Settings2,
+  ShieldAlert,
   Square,
   Trash,
   Wrench,
@@ -19,27 +23,26 @@ import {
   formatElapsed,
   formatMemory,
   formatPlaytime,
+  formatRelative,
   relativeFrom,
   instanceLabel,
   loaderLabel,
   shortPath,
 } from "../../lib/format";
 import { historyFor } from "../../lib/history";
-import { useInstanceCovers } from "../../lib/useInstanceCovers";
 import { useNow } from "../../lib/useNow";
 import { useAppStore } from "../../store";
-import type { VersionSettings } from "../../lib/types";
+import type { InstanceEntry, VersionDetail, VersionSettings } from "../../lib/types";
 import {
   Badge,
   Button,
   Drawer,
   EmptyState,
-  InstanceCover,
   Section,
   Select,
   Slider,
-  Spinner,
   Switch,
+  Tabs,
   Textarea,
 } from "../../ui";
 import { gameVersionOf, isInstanceBroken } from "./InstanceCard";
@@ -47,6 +50,7 @@ import { useInstanceActions } from "./useInstanceActions";
 import styles from "./InstanceDrawer.module.css";
 
 type IsolateMode = "inherit" | "on" | "off";
+type DrawerTab = "config" | "worlds";
 
 interface FormSnapshot {
   javaPath: string;
@@ -88,8 +92,8 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
   const confirmStopGame = useAppStore((state) => state.confirmStopGame);
   const selectVersion = useAppStore((state) => state.selectVersion);
   const setAccountDialogOpen = useAppStore((state) => state.setAccountDialogOpen);
+  const askConfirm = useAppStore((state) => state.askConfirm);
   const actions = useInstanceActions();
-  const covers = useInstanceCovers([versionId]);
   const now = useNow(1000, Boolean(versionId) && game.running);
 
   const version = boot?.versions.find((item) => item.id === versionId) ?? null;
@@ -97,6 +101,9 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
   const globalMemory = boot?.config.memoryMb ?? 4096;
   const globalIsolate = boot?.config.isolateVersions ?? false;
 
+  const [tab, setTab] = useState<DrawerTab>("config");
+  const [detail, setDetail] = useState<VersionDetail | null>(null);
+  const [saves, setSaves] = useState<InstanceEntry[]>([]);
   const [javaPath, setJavaPath] = useState(() => settings?.javaPath ?? "");
   const [jvmArgs, setJvmArgs] = useState(() => settings?.jvmArgs ?? "");
   const [isolateMode, setIsolateMode] = useState<IsolateMode>(
@@ -114,12 +121,37 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    void api
+      .getVersionDetail(versionId)
+      .then((res) => {
+        if (active) setDetail(res);
+      })
+      .catch(() => undefined);
+    void api
+      .listInstanceEntries(versionId, "saves")
+      .then((entries) => {
+        if (active) {
+          setSaves(
+            entries
+              .filter((e) => e.isDir)
+              .sort((a, b) => (b.modified ?? "").localeCompare(a.modified ?? "")),
+          );
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [versionId]);
+
   if (!boot || !version) {
     return (
       <Drawer
         open
         onClose={close}
-        width={460}
+        width={480}
         title="实例不存在"
         description="它可能刚刚被删除，或者版本目录已经被移走"
       >
@@ -150,9 +182,11 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
     null;
   const history = historyFor(versionId);
   const savedIsolate = settings?.isolate ?? globalIsolate;
-  const effectiveGameDir = savedIsolate
-    ? `${config.gameDir}\\versions\\${versionId}\\game`
-    : config.gameDir;
+  const effectiveGameDir =
+    detail?.gameDir ??
+    (savedIsolate
+      ? `${config.gameDir}\\versions\\${versionId}\\game`
+      : config.gameDir);
   const isolateEffective = isolateMode === "inherit" ? globalIsolate : isolateMode === "on";
   const chosenJava = boot.javas.find((java) => java.path === javaPath) ?? null;
   const javaWarning =
@@ -165,6 +199,22 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
     isolateMode !== baseline.isolateMode ||
     memoryOverride !== baseline.memoryOverride ||
     (memoryOverride && memoryMb !== baseline.memoryMb);
+
+  const requestClose = () => {
+    if (!dirty) {
+      close();
+      return;
+    }
+    void askConfirm({
+      title: "放弃未保存的启动设置？",
+      description: `你在「${label}」修改的启动参数尚未保存，关闭抽屉将丢失这些改动。`,
+      confirmLabel: "放弃并关闭",
+      cancelLabel: "继续编辑",
+      danger: true,
+    }).then((accepted) => {
+      if (accepted) close();
+    });
+  };
   const repairing = actions.busy?.versionId === versionId && actions.busy.kind === "repair";
   const backingUp =
     actions.busy?.versionId === versionId && actions.busy.kind === "backup";
@@ -193,13 +243,13 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
           ? "创建账户"
           : "进入游戏";
   const primaryIcon = running ? (
-    <MonitorPlay size={17} />
+    <MonitorPlay size={16} />
   ) : broken ? (
-    <Wrench size={17} />
+    <Wrench size={16} />
   ) : !account ? (
-    <LogIn size={17} />
+    <LogIn size={16} />
   ) : (
-    <Play size={17} fill="currentColor" />
+    <Play size={16} fill="currentColor" />
   );
 
   const onPrimary = () => {
@@ -258,11 +308,14 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
     setError(null);
   };
 
+  const missingTotal =
+    detail ? (detail.clientJarExists ? 0 : 1) + detail.librariesMissing + detail.assetsMissing : 0;
+
   return (
     <Drawer
       open
-      onClose={close}
-      width={460}
+      onClose={requestClose}
+      width={480}
       title={label}
       description={`${loaderLabel(version.loader)}${version.loaderVersion ? ` ${version.loaderVersion}` : ""} · 游戏 ${gameVersionOf(version)} · Java ${version.javaMajor ?? "自动"}`}
       headerExtra={
@@ -270,70 +323,47 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
           <Badge tone="success" dot>
             运行中
           </Badge>
+        ) : broken ? (
+          <Badge tone="danger">文件缺失</Badge>
         ) : current ? (
           <Badge tone="accent">当前实例</Badge>
         ) : undefined
       }
       footer={
-        <>
-          <span className={styles.footerHint}>
-            {dirty ? "启动设置已修改" : "启动设置已保存"}
-          </span>
-          <Button variant="ghost" size="sm" disabled={!dirty || saving} onClick={reset}>
-            放弃
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Save size={14} />}
-            loading={saving}
-            disabled={!dirty}
-            onClick={() => void save()}
-          >
-            保存设置
-          </Button>
-        </>
+        tab === "config" || dirty ? (
+          <>
+            <span className={styles.footerHint}>
+              {dirty ? "启动设置已修改" : "启动设置已同步"}
+            </span>
+            <Button variant="ghost" size="sm" disabled={!dirty || saving} onClick={reset}>
+              放弃
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Save size={14} />}
+              loading={saving}
+              disabled={!dirty}
+              onClick={() => void save()}
+            >
+              保存设置
+            </Button>
+          </>
+        ) : (
+          <>
+            <span className={styles.footerHint}>实例标识：{version.id}</span>
+            <Button variant="secondary" size="sm" onClick={requestClose}>
+              关闭
+            </Button>
+          </>
+        )
       }
     >
       <div className={styles.body}>
-        <InstanceCover
-          versionId={version.id}
-          loader={version.loader}
-          coverUrl={covers[versionId]}
-          className={styles.cover}
-        >
-          <div className={styles.coverOverlay}>
-            <div className={styles.coverTop}>
-              {running ? (
-                <span className={cx(styles.status, styles.statusRunning)}>
-                  <span className={styles.statusDot} />
-                  运行中
-                </span>
-              ) : current ? (
-                <span className={cx(styles.status, styles.statusCurrent)}>
-                  <span className={styles.statusDot} />
-                  当前实例
-                </span>
-              ) : (
-                <span className={styles.status}>已安装</span>
-              )}
-              {broken && (
-                <span className={cx(styles.status, styles.statusDanger)}>
-                  <CircleAlert size={11} />
-                  文件缺失
-                </span>
-              )}
-            </div>
-            <span className={styles.coverLabel} title={version.id}>
-              {label}
-            </span>
-          </div>
-        </InstanceCover>
-
         <div className={styles.actions}>
           <Button
             variant="primary"
-            size="lg"
+            size="md"
             className={styles.primaryAction}
             icon={primaryIcon}
             loading={launching || repairing}
@@ -344,7 +374,7 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
           </Button>
           <Button
             variant="secondary"
-            size="lg"
+            size="md"
             icon={<FolderOpen size={15} />}
             onClick={() => actions.openDirectory(versionId)}
           >
@@ -368,258 +398,334 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
             </Button>
           </p>
         )}
-        {launching && (
-          <p className={styles.runningLine} role="status">
-            <Spinner size={13} />
-            正在构建启动链，请稍候…
-          </p>
-        )}
 
-        <div className={styles.facts}>
-          <div className={styles.fact}>
-            <span className={styles.factLabel}>游戏目录</span>
-            <code className={styles.factValue} title={effectiveGameDir}>
-              {shortPath(effectiveGameDir, 42)}
-            </code>
-          </div>
-          <div className={styles.fact}>
-            <span className={styles.factLabel}>上次游玩</span>
-            <span className={styles.factValue}>
-              {history?.lastPlayedAt
-                ? `${relativeFrom(history.lastPlayedAt)} · 累计 ${formatPlaytime(history.playSeconds)}`
-                : "从未启动"}
-            </span>
-          </div>
-        </div>
+        <Tabs<DrawerTab>
+          value={tab}
+          onChange={setTab}
+          ariaLabel="实例详情分区"
+          options={[
+            { value: "config", label: "启动配置", icon: <Settings2 size={14} /> },
+            {
+              value: "worlds",
+              label: "存档与维护",
+              icon: <ShieldAlert size={14} />,
+              count: saves.length > 0 ? saves.length : undefined,
+            },
+          ]}
+        />
 
-        <Section title="启动设置" description="只对这个实例生效">
-          <div className={styles.settings}>
-            <div className={styles.settingRow}>
-              <div className={styles.settingCopy}>
-                <p className={styles.settingLabel}>Java 运行时</p>
-                <p className={styles.settingDesc}>
-                  选择启动这个实例使用的 Java，自动会匹配版本所需的 Java 大版本。
-                </p>
+        {tab === "config" ? (
+          <>
+            <div className={styles.facts}>
+              <div className={styles.fact}>
+                <span className={styles.factLabel}>游戏目录</span>
+                <code className={styles.factValue} title={effectiveGameDir}>
+                  {shortPath(effectiveGameDir, 44)}
+                </code>
               </div>
-              <div className={styles.settingControl}>
-                <Select
-                  ariaLabel="Java 运行时"
-                  className={styles.controlSelect}
-                  value={javaPath}
-                  onChange={setJavaPath}
-                  options={javaOptions}
-                />
-                {javaWarning ? (
-                  <p className={styles.fieldWarning}>
-                    <CircleAlert size={12} />
-                    {javaWarning}
-                  </p>
-                ) : (
-                  <p className={styles.fieldHint}>
-                    {javaPath ? "仅对此实例生效" : "跟随全局设置"}
-                  </p>
-                )}
+              <div className={styles.fact}>
+                <span className={styles.factLabel}>上次游玩</span>
+                <span className={styles.factValue}>
+                  {history?.lastPlayedAt
+                    ? `${relativeFrom(history.lastPlayedAt)} · 累计 ${formatPlaytime(history.playSeconds)}`
+                    : "从未启动"}
+                </span>
               </div>
             </div>
 
-            <div className={styles.settingRow}>
-              <div className={styles.settingCopy}>
-                <p className={styles.settingLabel}>内存分配</p>
-                <p className={styles.settingDesc}>
-                  给这个实例分配的堆内存。模组越多、视距越大，需要的内存越多。
-                </p>
-              </div>
-              <div className={styles.settingControl}>
-                <Slider
-                  className={styles.controlSlider}
-                  min={512}
-                  max={32768}
-                  step={512}
-                  value={memoryMb}
-                  label="实例内存"
-                  format={(value) => formatMemory(value)}
-                  onChange={(value) => {
-                    setMemoryMb(value);
-                    setMemoryOverride(true);
-                  }}
-                />
-                <p className={styles.fieldHint}>
-                  {memoryOverride ? (
-                    <>
-                      单独设置 ·{" "}
-                      <button
-                        type="button"
-                        className={styles.linkButton}
-                        onClick={() => {
-                          setMemoryMb(globalMemory);
-                          setMemoryOverride(false);
-                        }}
-                      >
-                        跟随全局 {formatMemory(globalMemory)}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      跟随全局 {formatMemory(globalMemory)} ·{" "}
-                      <button
-                        type="button"
-                        className={styles.linkButton}
-                        onClick={() => setMemoryOverride(true)}
-                      >
-                        单独设置
-                      </button>
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
+            <Section title="启动参数" description="仅作用于当前实例">
+              <div className={styles.settings}>
+                <div className={styles.settingRow}>
+                  <div className={styles.settingCopy}>
+                    <p className={styles.settingLabel}>Java 运行时</p>
+                    <p className={styles.settingDesc}>
+                      自动模式会优先匹配版本要求的 Java 大版本。
+                    </p>
+                  </div>
+                  <div className={styles.settingControl}>
+                    <Select
+                      ariaLabel="Java 运行时"
+                      className={styles.controlSelect}
+                      value={javaPath}
+                      onChange={setJavaPath}
+                      options={javaOptions}
+                    />
+                    {javaWarning ? (
+                      <p className={styles.fieldWarning}>
+                        <CircleAlert size={12} />
+                        {javaWarning}
+                      </p>
+                    ) : (
+                      <p className={styles.fieldHint}>
+                        {javaPath ? "单独指定" : "跟随全局设置"}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            <div className={styles.settingBlock}>
-              <div className={styles.settingCopy}>
-                <p className={styles.settingLabel}>JVM 参数</p>
-                <p className={styles.settingDesc}>
-                  追加到启动命令的参数，留空时使用全局设置。
-                </p>
+                <div className={styles.settingRow}>
+                  <div className={styles.settingCopy}>
+                    <p className={styles.settingLabel}>内存分配</p>
+                    <p className={styles.settingDesc}>
+                      模组较多或视距较高时建议分配 4–8 GB。
+                    </p>
+                  </div>
+                  <div className={styles.settingControl}>
+                    <Slider
+                      className={styles.controlSlider}
+                      min={512}
+                      max={32768}
+                      step={512}
+                      value={memoryMb}
+                      label="实例内存"
+                      format={(value) => formatMemory(value)}
+                      onChange={(value) => {
+                        setMemoryMb(value);
+                        setMemoryOverride(true);
+                      }}
+                    />
+                    <p className={styles.fieldHint}>
+                      {memoryOverride ? (
+                        <>
+                          单独设置 ·{" "}
+                          <button
+                            type="button"
+                            className={styles.linkButton}
+                            onClick={() => {
+                              setMemoryMb(globalMemory);
+                              setMemoryOverride(false);
+                            }}
+                          >
+                            恢复全局 {formatMemory(globalMemory)}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          跟随全局 {formatMemory(globalMemory)} ·{" "}
+                          <button
+                            type="button"
+                            className={styles.linkButton}
+                            onClick={() => setMemoryOverride(true)}
+                          >
+                            单独设置
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.settingBlock}>
+                  <div className={styles.settingCopy}>
+                    <p className={styles.settingLabel}>JVM 参数</p>
+                    <p className={styles.settingDesc}>
+                      留空时使用全局参数；填入则追加或覆盖本实例启动参数。
+                    </p>
+                  </div>
+                  <Textarea
+                    rows={2}
+                    value={jvmArgs}
+                    placeholder={config.jvmArgs || "例如 -XX:+UseG1GC -XX:MaxGCPauseMillis=50"}
+                    aria-label="JVM 参数"
+                    onChange={(event) => setJvmArgs(event.target.value)}
+                  />
+                </div>
+
+                <div className={styles.settingRow}>
+                  <div className={styles.settingCopy}>
+                    <p className={styles.settingLabel}>版本隔离</p>
+                    <p className={styles.settingDesc}>
+                      独立存放本实例的 mods、config 与 saves。
+                    </p>
+                  </div>
+                  <div className={styles.settingControl}>
+                    <Switch
+                      checked={isolateEffective}
+                      label="版本隔离"
+                      onChange={(checked) => setIsolateMode(checked ? "on" : "off")}
+                    />
+                    <p className={styles.fieldHint}>
+                      {isolateMode === "inherit"
+                        ? `跟随全局（${globalIsolate ? "开启" : "关闭"}）`
+                        : isolateMode === "on"
+                          ? "单独开启"
+                          : "单独关闭"}
+                      {isolateMode !== "inherit" && (
+                        <>
+                          {" · "}
+                          <button
+                            type="button"
+                            className={styles.linkButton}
+                            onClick={() => setIsolateMode("inherit")}
+                          >
+                            跟随全局
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <Textarea
-                rows={3}
-                value={jvmArgs}
-                placeholder={config.jvmArgs || "例如 -XX:+UseG1GC -XX:MaxGCPauseMillis=50"}
-                aria-label="JVM 参数"
-                onChange={(event) => setJvmArgs(event.target.value)}
-              />
-              {config.jvmArgs && (
-                <p className={styles.blockHint} title={config.jvmArgs}>
-                  全局参数：{config.jvmArgs}
+              {error && (
+                <p className={styles.formError} role="alert">
+                  <CircleAlert size={13} />
+                  {error}
                 </p>
               )}
-            </div>
-
-            <div className={styles.settingRow}>
-              <div className={styles.settingCopy}>
-                <p className={styles.settingLabel}>版本隔离</p>
-                <p className={styles.settingDesc}>
-                  开启后使用独立的 mods、config 与存档目录；关闭则与其他实例共用游戏目录。
-                </p>
+            </Section>
+          </>
+        ) : (
+          <>
+            {detail && (
+              <div className={styles.integrityGrid}>
+                <div className={styles.integrityTile}>
+                  <span className={styles.integrityLabel}>核心完整度</span>
+                  <span className={styles.integrityVal}>
+                    {missingTotal === 0 ? (
+                      <span className={styles.okInline}>
+                        <CheckCircle2 size={13} /> 完整
+                      </span>
+                    ) : (
+                      <span className={styles.warnInline}>缺 {missingTotal} 项</span>
+                    )}
+                  </span>
+                </div>
+                <div className={styles.integrityTile}>
+                  <span className={styles.integrityLabel}>运行库</span>
+                  <span className={cx(styles.integrityVal, "sl-tabular")}>
+                    {detail.librariesCount} 个
+                  </span>
+                </div>
+                <div className={styles.integrityTile}>
+                  <span className={styles.integrityLabel}>模组数</span>
+                  <span className={cx(styles.integrityVal, "sl-tabular")}>
+                    {detail.modsCount} 个
+                  </span>
+                </div>
               </div>
-              <div className={styles.settingControl}>
-                <Switch
-                  checked={isolateEffective}
-                  label="版本隔离"
-                  onChange={(checked) => setIsolateMode(checked ? "on" : "off")}
-                />
-                <p className={styles.fieldHint}>
-                  {isolateMode === "inherit"
-                    ? `跟随全局（${globalIsolate ? "开启" : "关闭"}）`
-                    : isolateMode === "on"
-                      ? "此实例单独开启"
-                      : "此实例单独关闭"}
-                  {isolateMode !== "inherit" && (
-                    <>
-                      {" · "}
-                      <button
-                        type="button"
-                        className={styles.linkButton}
-                        onClick={() => setIsolateMode("inherit")}
+            )}
+
+            <Section
+              title="单人存档"
+              description={saves.length > 0 ? "点击可直接进入对应世界" : "暂无本地存档"}
+            >
+              {saves.length === 0 ? (
+                <p className={styles.emptySaves}>
+                  该实例下还没有存档。启动游戏并创建世界后，这里会支持一键直达。
+                </p>
+              ) : (
+                <div className={styles.savesList}>
+                  {saves.map((world) => (
+                    <div key={world.name} className={styles.saveRow}>
+                      <span className={styles.saveIcon}>
+                        <Globe size={15} />
+                      </span>
+                      <div className={styles.saveCopy}>
+                        <span className={styles.saveName}>{world.name}</span>
+                        <span className={styles.saveMeta}>
+                          {world.modified
+                            ? `最近修改 ${formatRelative(world.modified)}`
+                            : "本地存档"}
+                        </span>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={running || launching || !account}
+                        icon={<Play size={12} fill="currentColor" />}
+                        onClick={() => void launch(versionId, world.name)}
                       >
-                        跟随全局
-                      </button>
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
-          {error && (
-            <p className={styles.formError} role="alert">
-              <CircleAlert size={13} />
-              {error}
-            </p>
-          )}
-        </Section>
+                        进入世界
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Section>
 
-        <Section title="实例操作" description="维护这个实例的数据">
-          <div className={styles.actionList}>
-            <div className={styles.actionRow}>
-              <div className={styles.actionCopy}>
-                <p className={styles.actionLabel}>设为当前实例</p>
-                <p className={styles.actionDesc}>
-                  主页、状态栏与 Ctrl+Enter 都会使用这个实例。
-                </p>
+            <Section title="维护操作">
+              <div className={styles.actionList}>
+                <div className={styles.actionRow}>
+                  <div className={styles.actionCopy}>
+                    <p className={styles.actionLabel}>设为当前实例</p>
+                    <p className={styles.actionDesc}>
+                      主页与快捷键 Ctrl+Enter 将默认启动这个实例。
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={current ? "ghost" : "secondary"}
+                    disabled={current || Boolean(actions.busy)}
+                    onClick={() => void selectVersion(versionId)}
+                  >
+                    {current ? "当前实例" : "设为当前"}
+                  </Button>
+                </div>
+                <div className={styles.actionRow}>
+                  <div className={styles.actionCopy}>
+                    <p className={styles.actionLabel}>创建备份</p>
+                    <p className={styles.actionDesc}>
+                      快速打包存档与配置快照，可在备份页随时回退。
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Archive size={14} />}
+                    loading={backingUp}
+                    disabled={Boolean(actions.busy)}
+                    onClick={() => void actions.createBackup(version)}
+                  >
+                    立即备份
+                  </Button>
+                </div>
+                <div className={styles.actionRow}>
+                  <div className={styles.actionCopy}>
+                    <p className={styles.actionLabel}>校验并修复文件</p>
+                    <p className={styles.actionDesc}>
+                      重新校验核心 JAR、运行库与资源文件，补全缺失项。
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Wrench size={14} />}
+                    loading={repairing}
+                    disabled={Boolean(actions.busy)}
+                    onClick={() => void actions.repairFiles(version)}
+                  >
+                    校验修复
+                  </Button>
+                </div>
               </div>
-              <Button
-                size="sm"
-                variant={current ? "ghost" : "secondary"}
-                disabled={current || Boolean(actions.busy)}
-                onClick={() => void selectVersion(versionId)}
-              >
-                {current ? "当前实例" : "设为当前"}
-              </Button>
-            </div>
-            <div className={styles.actionRow}>
-              <div className={styles.actionCopy}>
-                <p className={styles.actionLabel}>创建备份</p>
-                <p className={styles.actionDesc}>
-                  立即备份存档与设置，稍后可以在备份页恢复。
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Archive size={14} />}
-                loading={backingUp}
-                disabled={Boolean(actions.busy)}
-                onClick={() => void actions.createBackup(version)}
-              >
-                立即备份
-              </Button>
-            </div>
-            <div className={styles.actionRow}>
-              <div className={styles.actionCopy}>
-                <p className={styles.actionLabel}>校验并修复文件</p>
-                <p className={styles.actionDesc}>
-                  检查核心文件、资源对象与缺失依赖，自动补全缺失文件。
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Wrench size={14} />}
-                loading={repairing}
-                disabled={Boolean(actions.busy)}
-                onClick={() => void actions.repairFiles(version)}
-              >
-                校验修复
-              </Button>
-            </div>
-          </div>
-        </Section>
+            </Section>
 
-        <section className={styles.danger}>
-          <div className={styles.dangerCopy}>
-            <p className={styles.dangerTitle}>危险区</p>
-            <p className={styles.dangerText}>
-              删除后这个实例的版本目录与游戏文件会被永久删除磁盘文件，无法恢复。共享的
-              assets、libraries 与其他实例不受影响。
-              {running && <span className={styles.dangerNote}>这个实例正在运行，需要先停止游戏。</span>}
-            </p>
-          </div>
-          <Button
-            variant="danger"
-            size="sm"
-            icon={<Trash size={14} />}
-            loading={deleting}
-            disabled={Boolean(actions.busy) || running}
-            onClick={() =>
-              void actions.deleteInstance(version, {
-                beforeConfirm: close,
-                onCancelled: () => openDrawer(versionId),
-              })
-            }
-          >
-            永久删除实例
-          </Button>
-        </section>
+            <section className={styles.danger}>
+              <div className={styles.dangerCopy}>
+                <p className={styles.dangerTitle}>危险区</p>
+                <p className={styles.dangerText}>
+                  永久删除此实例目录与游戏文件，共享的 assets 与 libraries 不受影响。
+                  {running && <span className={styles.dangerNote}>实例正在运行，需先停止游戏。</span>}
+                </p>
+              </div>
+              <Button
+                variant="danger"
+                size="sm"
+                icon={<Trash size={14} />}
+                loading={deleting}
+                disabled={Boolean(actions.busy) || running}
+                onClick={() =>
+                  void actions.deleteInstance(version, {
+                    beforeConfirm: close,
+                    onCancelled: () => openDrawer(versionId),
+                  })
+                }
+              >
+                永久删除
+              </Button>
+            </section>
+          </>
+        )}
       </div>
     </Drawer>
   );

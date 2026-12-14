@@ -10,9 +10,9 @@
 /* ---------- 封面头 ---------- */
 
 .cover {
-  height: 148px;
+  height: 112px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-1);
 }
 
@@ -347,3 +347,65 @@ code.factValue { font-family: var(--font-mono); }
 @media (max-width: 900px) {
   .settingControl { width: 184px; }
 }
+
+.integrityGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.integrityTile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.integrityLabel { color: var(--text-3); font-size: var(--text-xs); }
+.integrityVal { color: var(--text); font-size: var(--text-md); font-weight: 600; }
+.okInline { display: inline-flex; align-items: center; gap: 4px; color: var(--success); }
+.warnInline { color: var(--warning); }
+
+.emptySaves {
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.savesList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saveRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.saveIcon {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: var(--surface-1);
+  color: var(--accent);
+}
+
+.saveCopy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1px; }
+.saveName { color: var(--text); font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saveMeta { color: var(--text-3); font-size: var(--text-xs); }

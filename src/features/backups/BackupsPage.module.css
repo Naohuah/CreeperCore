@@ -11,50 +11,43 @@
   gap: 14px;
 }
 
-/* ---------- Instance context ---------- */
-.contextBar {
+/* ---------- Slim Context Strip ---------- */
+.contextStrip {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
 }
 
-.contextCopy {
+.contextLeft {
   display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 7px;
+  flex-wrap: wrap;
 }
 
 .instanceSelect {
-  display: flex;
-  width: 100%;
-  max-width: 460px;
-}
-
-.contextMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  color: var(--text-3);
-  font-size: var(--text-sm);
+  width: 220px;
+  max-width: 100%;
 }
 
 .loaderChip {
   display: inline-flex;
-  height: 20px;
+  height: 22px;
   align-items: center;
   gap: 5px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xs);
   background: var(--surface-2);
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -68,15 +61,9 @@
 }
 
 .metaItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.metaSep {
   color: var(--text-3);
-  opacity: 0.55;
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .contextAside {

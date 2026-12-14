@@ -20,16 +20,14 @@ fn saved_window_size() -> Option<(f64, f64)> {
     let text = std::fs::read_to_string(window_state_path()).ok()?;
     let state: LauncherWindowState = serde_json::from_str(&text).ok()?;
     // Ignore nonsense from a corrupted file or a wildly different display.
-    if !(880.0..=1400.0).contains(&state.width) || !(560.0..=1000.0).contains(&state.height) {
+    if !(920.0..=1600.0).contains(&state.width) || !(600.0..=1080.0).contains(&state.height) {
         return None;
     }
     Some((state.width.round(), state.height.round()))
 }
 
-/// First launch: pick a compact window that leaves the desktop visible. The
-/// launcher only needs a focused launch stage; pages scroll. Roughly 52% x 63%
-/// of the working area, bounded to the range the layout was designed for.
-/// Resizes are remembered for the next launch.
+/// First launch: pick a balanced desktop window leaving comfortable room for the
+/// sidebar, hero launch cockpit, and multi-column grids.
 fn adaptive_window_size(window: &WebviewWindow) -> (f64, f64) {
     if let Ok(Some(monitor)) = window.current_monitor() {
         let scale = monitor.scale_factor();
@@ -38,12 +36,12 @@ fn adaptive_window_size(window: &WebviewWindow) -> (f64, f64) {
         let height = area.size.height as f64 / scale;
         if width > 0.0 && height > 0.0 {
             return (
-                (width * 0.52).clamp(960.0, 1040.0).round(),
-                (height * 0.63).clamp(600.0, 700.0).round(),
+                (width * 0.58).clamp(1060.0, 1180.0).round(),
+                (height * 0.68).clamp(660.0, 760.0).round(),
             );
         }
     }
-    (1000.0, 640.0)
+    (1120.0, 700.0)
 }
 
 fn apply_window_geometry(window: &WebviewWindow) {
@@ -54,10 +52,10 @@ fn apply_window_geometry(window: &WebviewWindow) {
         let area = monitor.work_area();
         let max_width = area.size.width as f64 / scale - 60.0;
         let max_height = area.size.height as f64 / scale - 60.0;
-        if max_width >= 880.0 {
+        if max_width >= 920.0 {
             size.0 = size.0.min(max_width.round());
         }
-        if max_height >= 560.0 {
+        if max_height >= 600.0 {
             size.1 = size.1.min(max_height.round());
         }
     }
@@ -186,6 +184,7 @@ pub fn run() {
             commands::read_latest_log,
             commands::delete_version,
             commands::list_instance_entries,
+            commands::get_instances_meta,
             commands::instance_covers,
             commands::save_version_settings,
             commands::open_external,
