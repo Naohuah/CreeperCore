@@ -33,7 +33,6 @@ import {
   Select,
   Skeleton,
 } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import { CreateBackupDialog } from "./CreateBackupDialog";
 import { RestoreBackupDialog } from "./RestoreBackupDialog";
 import styles from "./BackupsPage.module.css";
@@ -298,7 +297,7 @@ export function BackupsPage() {
         {pageHeader}
         <Card padded={false} className={styles.stateCard}>
           <EmptyState
-            art={<CreeperMark size={40} />}
+            art={<Archive size={24} />}
             title="还没有安装游戏版本"
             description="备份属于具体的游戏实例。先安装一个版本，之后就能在这里为存档和配置保存快照。"
             action={
@@ -327,7 +326,7 @@ export function BackupsPage() {
       {!activeId ? (
         <Card padded={false} className={styles.stateCard}>
           <EmptyState
-            art={<CreeperMark size={40} />}
+            art={<Archive size={24} />}
             title="还没有选择当前实例"
             description="备份属于具体的游戏实例。选择一个实例后，才能查看和创建它的备份。"
             action={
@@ -484,7 +483,7 @@ export function BackupsPage() {
           {sortedBackups.length === 0 && status === "ready" ? (
             <Card padded={false} className={styles.stateCard}>
               <EmptyState
-                art={<CreeperMark size={40} />}
+                art={<Archive size={24} />}
                 title="还没有备份"
                 description="备份会保存当前实例的存档、设置和（可选）模组，在误删、崩溃或换了整合包后可以回退。每次恢复前还会自动留一份安全快照。"
                 action={

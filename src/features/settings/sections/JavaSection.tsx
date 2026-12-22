@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, FolderOpen, RefreshCw } from "lucide-react";
+import { Check, Cpu, FolderOpen, RefreshCw } from "lucide-react";
 
-import { CreeperMark } from "../../../components/CreeperMark";
 import { api, isTauri, pickJavaFile } from "../../../lib/bridge";
 import { errorMessage } from "../../../lib/format";
 import { useAppStore } from "../../../store";
@@ -182,7 +181,7 @@ export function JavaSection({ draft, update, errors }: JavaSectionProps) {
       ) : javas.length === 0 ? (
         <EmptyState
           compact
-          art={<CreeperMark size={26} muted />}
+          art={<Cpu size={18} />}
           title="还没有检测到 Java"
           description="重新扫描本机 Java，或手动指定 java.exe 的路径；否则游戏无法启动。"
           action={

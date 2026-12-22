@@ -269,6 +269,15 @@ export interface GameStatus {
   versionId: string;
   startedAt: string;
   logPath: string;
+  ready?: boolean;
+}
+
+export type LaunchStageKey = "auth" | "java" | "prepare" | "spawn" | "window";
+
+export interface GameLaunchStagePayload {
+  stage: LaunchStageKey;
+  label: string;
+  detail: string;
 }
 
 export interface ActiveInstallState {

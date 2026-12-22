@@ -234,7 +234,7 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
   ];
 
   const primaryLabel = running
-    ? "回到游戏"
+    ? "查看日志"
     : launching
       ? "正在启动…"
       : broken

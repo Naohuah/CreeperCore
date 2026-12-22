@@ -52,7 +52,7 @@ export function Titlebar() {
       .length ?? 0;
 
   return (
-    <header className={styles.bar} data-tauri-drag-region data-drag-region>
+    <header className={styles.bar}>
       <div className={styles.drag} data-tauri-drag-region data-drag-region />
 
       <div className={styles.tools}>

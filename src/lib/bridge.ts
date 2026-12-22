@@ -123,8 +123,12 @@ export async function toggleMaximizeWindow(): Promise<void> {
 
 export async function closeWindow(): Promise<void> {
   if (!isTauri()) return;
-  const { getCurrentWindow } = await import("@tauri-apps/api/window");
-  await getCurrentWindow().close();
+  try {
+    await invokeCommand<void>("close_launcher");
+  } catch {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().close();
+  }
 }
 
 // Typed API surface used by the UI. Keeping command names in one place makes
@@ -305,9 +309,17 @@ export const api = {
       versionId,
       quickPlayWorld: quickPlayWorld ?? null,
     }),
+  cancelLaunch: () => invokeCommand<boolean>("cancel_launch"),
   stopGame: () => invokeCommand<void>("stop_game"),
+  closeLauncher: () => invokeCommand<void>("close_launcher"),
   getGameStatus: () =>
-    invokeCommand<{ pid: number; versionId: string } | null>("get_game_status"),
+    invokeCommand<{
+      pid: number;
+      versionId: string;
+      startedAt: string;
+      logPath: string;
+      ready?: boolean;
+    } | null>("get_game_status"),
   getGameLogs: (limit = 400) =>
     invokeCommand<string[]>("get_game_logs", { limit }),
   readLatestLog: (versionId: string) =>

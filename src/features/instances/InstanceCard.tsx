@@ -148,7 +148,7 @@ export function InstanceItem({
   // Restraint: only the active/current or running card holds the high-emphasis accent button.
   const playButton = running
     ? {
-        label: "回到游戏",
+        label: "查看日志",
         variant: "primary" as const,
         icon: <MonitorPlay size={14} />,
         loading: false,
@@ -280,7 +280,7 @@ export function InstanceItem({
               variant={current ? "solid" : "ghost"}
               label={
                 running
-                  ? "回到游戏"
+                  ? "查看日志"
                   : broken
                     ? "校验并修复"
                     : locked

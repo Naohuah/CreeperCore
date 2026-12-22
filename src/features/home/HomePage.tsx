@@ -7,10 +7,11 @@ import {
   FolderOpen,
   Globe,
   Play,
-  RotateCcw,
   Settings2,
   Square,
+  Terminal,
   UserPlus,
+  X,
 } from "lucide-react";
 
 import { api } from "../../lib/bridge";
@@ -28,17 +29,28 @@ import { useLocalData } from "../../lib/history";
 import { useAccountSkin } from "../../lib/useAccountSkin";
 import { useNow } from "../../lib/useNow";
 import { useAppStore } from "../../store";
-import type { InstanceEntry } from "../../lib/types";
+import type { InstanceEntry, LaunchStageKey } from "../../lib/types";
 import { Button, InstanceIcon } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
+import { CreeperLoader, CreeperMark } from "../../components/CreeperMark";
 import { SkinHead } from "../../components/SkinCanvas";
 import { InstancePicker } from "./InstancePicker";
 import styles from "./HomePage.module.css";
+
+function inlineStageRank(stage: LaunchStageKey | null, running: boolean, ready: boolean): number {
+  if (ready) return 4;
+  if (running || stage === "window") return 3;
+  if (stage === "spawn") return 2;
+  if (stage === "java" || stage === "prepare") return 1;
+  return 0;
+}
+
+const INLINE_STEPS = ["会话", "准备", "进程", "窗口"] as const;
 
 export function HomePage() {
   const boot = useAppStore((state) => state.boot);
   const game = useAppStore((state) => state.game);
   const launch = useAppStore((state) => state.launch);
+  const cancelLaunch = useAppStore((state) => state.cancelLaunch);
   const showOverlay = useAppStore((state) => state.showOverlay);
   const setAccountDialogOpen = useAppStore((state) => state.setAccountDialogOpen);
   const openInstanceDrawer = useAppStore((state) => state.openInstanceDrawer);
@@ -50,7 +62,7 @@ export function HomePage() {
   const { history } = useLocalData();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [latestWorld, setLatestWorld] = useState<InstanceEntry | null>(null);
-  const now = useNow(1000, game.running);
+  const now = useNow(1000, game.running || game.launching);
 
   const versions = boot?.versions ?? [];
   const account = boot?.config.accounts.find(
@@ -178,15 +190,29 @@ export function HomePage() {
       ? boot.mods.filter((item) => item.enabled).length
       : null;
 
-  const mainLabel = launching
-    ? "正在启动…"
-    : running
-      ? "回到游戏"
-      : "进入游戏";
+  const activeLaunch = launching || running;
+  const stageIndex = inlineStageRank(game.launchStage, running, ready);
+  const inlineProgress = ready
+    ? 100
+    : stageIndex === 3
+      ? 84
+      : stageIndex === 2
+        ? 62
+        : stageIndex === 1
+          ? 38
+          : 18;
+  const liveStageText = game.stopping
+    ? "正在停止游戏…"
+    : game.cancellingLaunch
+      ? "正在取消…"
+      : ready
+        ? "游戏运行中"
+        : running
+          ? "等待游戏窗口…"
+          : game.launchStageLabel ?? "正在准备启动…";
 
   const handleMain = () => {
-    if (launching) return;
-    if (running) {
+    if (activeLaunch) {
       showOverlay();
       return;
     }
@@ -251,47 +277,131 @@ export function HomePage() {
           </button>
 
           <div className={styles.playRow}>
-            <Button
-              size="xl"
-              variant="primary"
-              className={styles.playBtn}
-              icon={
-                launching ? (
-                  <RotateCcw size={18} className="sl-spin" />
+            {activeLaunch ? (
+              <>
+                <button
+                  type="button"
+                  className={cx(
+                    styles.launchBar,
+                    ready && styles.launchBarReady,
+                    running && !ready && styles.launchBarWaiting,
+                  )}
+                  onClick={handleMain}
+                  title="点击查看实时启动日志与详情"
+                >
+                  <span
+                    className={styles.launchFill}
+                    style={{ width: `${inlineProgress}%` }}
+                    aria-hidden="true"
+                  />
+                  {!ready && <span className={styles.launchBeam} aria-hidden="true" />}
+                  <span className={styles.launchBarInner}>
+                    <span className={styles.launchEmblem} aria-hidden="true">
+                      {ready ? (
+                        <Check size={17} strokeWidth={2.7} className={styles.launchReadyCheck} />
+                      ) : (
+                        <CreeperLoader size={20} label={liveStageText} />
+                      )}
+                    </span>
+                    <span className={styles.launchStatus}>{liveStageText}</span>
+                    {game.startedAt && (
+                      <span className={cx(styles.launchTimer, "sl-mono")}>
+                        {formatElapsed(game.startedAt, now)}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {launching ? (
+                  <Button
+                    size="xl"
+                    variant="secondary"
+                    className={styles.stopBtn}
+                    icon={<X size={16} />}
+                    loading={game.cancellingLaunch}
+                    onClick={() => void cancelLaunch()}
+                    title="取消启动"
+                  >
+                    取消
+                  </Button>
                 ) : (
-                  <Play size={18} fill="currentColor" />
-                )
-              }
-              disabled={launching}
-              onClick={handleMain}
-            >
-              {mainLabel}
-            </Button>
-            {running && (
+                  <Button
+                    size="xl"
+                    variant="secondary"
+                    className={styles.stopBtn}
+                    icon={<Square size={14} />}
+                    loading={game.stopping}
+                    onClick={() => void confirmStopGame()}
+                    title="停止游戏"
+                  >
+                    停止
+                  </Button>
+                )}
+              </>
+            ) : (
               <Button
                 size="xl"
-                variant="secondary"
-                icon={<Square size={15} />}
-                onClick={() => void confirmStopGame()}
-                title="强制停止游戏"
+                variant="primary"
+                className={styles.playBtn}
+                icon={<Play size={18} fill="currentColor" />}
+                onClick={handleMain}
               >
-                停止
+                进入游戏
               </Button>
             )}
           </div>
 
-          {running && game.startedAt ? (
-            <div className={styles.runningStrip} role="status">
-              <span className={styles.runningDot} aria-hidden="true" />
-              <span className={styles.runningText}>
-                {ready ? "游戏运行中" : "等待窗口就绪"}
-              </span>
-              <span className={cx(styles.runningTime, "sl-mono")}>
-                {formatElapsed(game.startedAt, now)}
-              </span>
-              <button type="button" className={styles.runningLink} onClick={showOverlay}>
-                查看启动日志
-              </button>
+          {activeLaunch ? (
+            <div className={styles.launchStrip} role="status" aria-live="polite">
+              {ready ? (
+                <div className={styles.miniSteps}>
+                  <span className={cx(styles.miniStep, styles.miniStepDone)}>
+                    <span className={styles.miniDot} aria-hidden="true" />
+                    <span>窗口已就绪</span>
+                  </span>
+                  {game.pid ? (
+                    <span className={cx(styles.miniStep, "sl-mono")}>PID {game.pid}</span>
+                  ) : null}
+                </div>
+              ) : (
+                <div className={styles.miniSteps} aria-label="启动进度">
+                  {INLINE_STEPS.map((stepLabel, idx) => {
+                    const done = stageIndex > idx;
+                    const active = stageIndex === idx;
+                    return (
+                      <span
+                        key={stepLabel}
+                        className={cx(
+                          styles.miniStep,
+                          done && styles.miniStepDone,
+                          active && styles.miniStepActive,
+                        )}
+                      >
+                        <span className={styles.miniDot} aria-hidden="true" />
+                        <span>{stepLabel}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              <div className={styles.launchStripActions}>
+                <button
+                  type="button"
+                  className={styles.stripAction}
+                  onClick={showOverlay}
+                  title="查看实时日志"
+                >
+                  <Terminal size={12} />
+                  <span>日志</span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.stripAction}
+                  onClick={openGameDir}
+                  title="打开游戏目录"
+                >
+                  <FolderOpen size={12} />
+                </button>
+              </div>
             </div>
           ) : (
             <div className={styles.quickLinks}>
@@ -333,7 +443,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {latestWorld && !running && (
+      {latestWorld && !activeLaunch && (
         <div className={styles.worldPill}>
           <Globe size={14} className={styles.worldIcon} aria-hidden="true" />
           <span className={styles.worldName}>{latestWorld.name}</span>

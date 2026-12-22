@@ -41,6 +41,13 @@ export function NavRail() {
   const collapsed = useAppStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useAppStore((state) => state.setSidebarCollapsed);
   const versions = useAppStore((state) => state.boot?.versions.length ?? 0);
+  const hasAccount = useAppStore((state) =>
+    Boolean(
+      state.boot?.config.accounts.some(
+        (item) => item.id === state.boot?.config.activeAccountId,
+      ),
+    ),
+  );
   const taskRunning = useAppStore(
     (state) => Boolean(state.install?.running) || Boolean(state.contentTask),
   );
@@ -55,8 +62,8 @@ export function NavRail() {
 
   return (
     <nav className={cx(styles.rail, collapsed && styles.collapsed)} aria-label="主导航">
-      <div className={styles.railHead} data-tauri-drag-region data-drag-region>
-        <div className={styles.brand}>
+      <div className={styles.railHead}>
+        <div className={styles.brand} data-tauri-drag-region data-drag-region>
           <CreeperMark size={19} />
           <span className={styles.brandName}>苦力怕启动器</span>
         </div>
@@ -115,9 +122,11 @@ export function NavRail() {
         <span className={styles.text}>设置</span>
       </button>
 
-      <div className={styles.bottom}>
-        <AccountCard collapsed={collapsed} />
-      </div>
+      {!(route === "home" && hasAccount) && (
+        <div className={styles.bottom}>
+          <AccountCard collapsed={collapsed} />
+        </div>
+      )}
     </nav>
   );
 }

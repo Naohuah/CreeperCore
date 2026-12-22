@@ -6,7 +6,7 @@
   justify-content: center;
   padding-top: 12vh;
   background: var(--scrim);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(10px) saturate(1.15);
   animation: sl-fade-in var(--dur-fast) ease;
 }
 
@@ -17,11 +17,12 @@
   flex-direction: column;
   align-self: flex-start;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
-  background: var(--surface-1);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   box-shadow: var(--shadow-3);
-  animation: sl-scale-in var(--dur) var(--ease-out);
+  animation: sl-scale-in var(--dur) var(--ease-spring);
 }
 
 .inputRow {

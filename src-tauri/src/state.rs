@@ -4,7 +4,9 @@ use creeper_core::model::CrashReport;
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 pub struct InstallControl {
     pub task_id: String,
@@ -16,8 +18,10 @@ pub struct GameSession {
     pub pid: u32,
     pub version_id: String,
     pub started_at_iso: String,
+    pub started_instant: Instant,
     pub log_path: String,
-    pub stop_requested: Arc<std::sync::atomic::AtomicBool>,
+    pub ready: Arc<AtomicBool>,
+    pub stop_requested: Arc<AtomicBool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -27,6 +31,7 @@ pub struct GameStatus {
     pub version_id: String,
     pub started_at: String,
     pub log_path: String,
+    pub ready: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -41,6 +46,7 @@ pub struct AppState {
     config: std::sync::RwLock<AppConfig>,
     pub http: reqwest::Client,
     pub install: tokio::sync::Mutex<Option<InstallControl>>,
+    pub launch_cancel: Mutex<Option<Arc<AtomicBool>>>,
     pub game: Mutex<Option<GameSession>>,
     pub logs: Mutex<VecDeque<String>>,
     pub last_crash: Mutex<Option<CrashReport>>,
@@ -57,6 +63,7 @@ impl AppState {
             config: std::sync::RwLock::new(config),
             http,
             install: tokio::sync::Mutex::new(None),
+            launch_cancel: Mutex::new(None),
             game: Mutex::new(None),
             logs: Mutex::new(VecDeque::new()),
             last_crash: Mutex::new(None),
@@ -89,12 +96,21 @@ impl AppState {
     }
 
     pub fn game_status(&self) -> Option<GameStatus> {
-        let guard = self.game.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = self.game.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(session) = guard.as_ref() {
+            if session.started_instant.elapsed().as_secs() >= 2
+                && !is_process_alive(session.pid)
+            {
+                *guard = None;
+                return None;
+            }
+        }
         guard.as_ref().map(|session| GameStatus {
             pid: session.pid,
             version_id: session.version_id.clone(),
             started_at: session.started_at_iso.clone(),
             log_path: session.log_path.clone(),
+            ready: session.ready.load(Ordering::SeqCst),
         })
     }
 
@@ -137,4 +153,30 @@ impl AppState {
             .unwrap_or_else(|e| e.into_inner())
             .clone()
     }
+}
+
+#[cfg(windows)]
+pub fn is_process_alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+
+    const STILL_ACTIVE: u32 = 259;
+
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return false;
+        }
+        let mut code = 0u32;
+        let ok = GetExitCodeProcess(handle, &mut code);
+        CloseHandle(handle);
+        ok != 0 && code == STILL_ACTIVE
+    }
+}
+
+#[cfg(not(windows))]
+pub fn is_process_alive(_pid: u32) -> bool {
+    true
 }

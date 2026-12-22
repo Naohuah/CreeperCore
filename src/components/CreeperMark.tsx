@@ -118,48 +118,45 @@ export function CreeperMark({
   );
 }
 
-/** Same creeper face, alive: used for launch, install and loading states. */
-export function CreeperLoader({ size = 56, label = "正在加载" }: { size?: number; label?: string }) {
-  const cells = useMemo(() => {
-    const output: Array<{ x: number; y: number; fill: string }> = [];
-    for (let y = 0; y < 8; y += 1) {
-      for (let x = 0; x < 8; x += 1) {
-        output.push({ x: x * 2, y: y * 2, fill: SHADES[TEXTURE[y][x]] ?? SHADES.a });
-      }
-    }
-    return output;
-  }, []);
+/** Sleek dual-arc orbital loader matching the launcher's modern glass aesthetic. */
+export function CreeperLoader({ size = 44, label = "正在加载" }: { size?: number; label?: string }) {
   return (
     <span
-      className={cx(styles.mark, styles.loader)}
+      className={styles.orbital}
       style={{ width: size, height: size }}
       role="img"
       aria-label={label}
     >
-      <svg viewBox="0 0 16 16" width={size} height={size} shapeRendering="crispEdges">
-        <rect width="16" height="16" rx="2" fill="#0a120c" />
-        <g className={styles.face}>
-          {cells.map((cell, index) => (
-            <rect
-              key={index}
-              x={cell.x}
-              y={cell.y}
-              width="2"
-              height="2"
-              fill={cell.fill}
-            />
-          ))}
-        </g>
-        <g className={styles.eyes}>
-          {FACE.slice(0, 16).map(([x, y], index) => (
-            <rect key={index} x={x} y={y} width="2" height="2" fill="#0b140d" />
-          ))}
-        </g>
-        <g>
-          {FACE.slice(16).map(([x, y], index) => (
-            <rect key={index} x={x} y={y} width="2" height="2" fill="#0b140d" />
-          ))}
-        </g>
+      <svg viewBox="0 0 48 48" width={size} height={size} fill="none" aria-hidden="true">
+        <circle
+          cx="24"
+          cy="24"
+          r="19"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          opacity="0.14"
+        />
+        <circle
+          className={styles.orbitOuter}
+          cx="24"
+          cy="24"
+          r="19"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="34 88"
+        />
+        <circle
+          className={styles.orbitInner}
+          cx="24"
+          cy="24"
+          r="12"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="18 58"
+          opacity="0.55"
+        />
       </svg>
     </span>
   );

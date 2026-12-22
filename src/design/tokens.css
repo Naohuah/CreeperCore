@@ -51,10 +51,13 @@
 
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 120ms;
   --dur: 180ms;
-  --dur-slow: 240ms;
+  --dur-page: 220ms;
+  --dur-slow: 260ms;
 
   /* Z-index */
   --z-titlebar: 40;
@@ -66,17 +69,21 @@
   --z-toast: 100;
 
   /* ---- Dark theme: Obsidian Pine ---- */
-  --bg: #0c0f0e;
-  --bg-elev: #111613;
-  --surface-1: #161c18;
-  --surface-2: #1d2420;
-  --surface-3: #242d28;
-  --surface-4: #2d3832;
-  --surface-active: #27322b;
-  --surface-inset: #090c0a;
-  --surface-solid: #161c18;
-  --border: rgb(255 255 255 / 9%);
-  --border-strong: rgb(255 255 255 / 16%);
+  --bg: #0b0e0d;
+  --bg-elev: #101512;
+  --surface-1: #151b17;
+  --surface-2: #1b221e;
+  --surface-3: #232c27;
+  --surface-4: #2c3731;
+  --surface-active: #26312a;
+  --surface-inset: #080b09;
+  --surface-solid: #151b17;
+  --glass-bg: rgb(18 24 20 / 78%);
+  --glass-bg-strong: rgb(19 25 21 / 88%);
+  --glass-border: rgb(255 255 255 / 13%);
+  --glass-blur: 24px;
+  --border: rgb(255 255 255 / 8.5%);
+  --border-strong: rgb(255 255 255 / 15%);
   --text: #edf3ee;
   --text-2: #b0beb3;
   --text-3: #839487;
@@ -118,17 +125,21 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f1f3f1;
-  --bg-elev: #e8ece8;
+  --bg: #f4f6f5;
+  --bg-elev: #eef1ef;
   --surface-1: #ffffff;
-  --surface-2: #f6f8f6;
-  --surface-3: #ebefeb;
-  --surface-4: #dfe5df;
+  --surface-2: #f7f9f8;
+  --surface-3: #edf1ee;
+  --surface-4: #e2e7e3;
   --surface-active: #ffffff;
-  --surface-inset: #edf0ed;
+  --surface-inset: #eef2ef;
   --surface-solid: #ffffff;
-  --border: rgb(15 26 19 / 9%);
-  --border-strong: rgb(15 26 19 / 16%);
+  --glass-bg: rgb(255 255 255 / 80%);
+  --glass-bg-strong: rgb(255 255 255 / 90%);
+  --glass-border: rgb(16 28 20 / 12%);
+  --glass-blur: 24px;
+  --border: rgb(16 28 20 / 8%);
+  --border-strong: rgb(16 28 20 / 14%);
   --text: #131c16;
   --text-2: #3d4b41;
   --text-3: #5b695f;
@@ -258,31 +269,37 @@
   --on-accent: #ffffff;
 }
 
-/* Custom wallpaper: surfaces become frosted glass so the image stays visible. */
+/* Custom wallpaper: unified frosted glass surfaces so the artwork breathes naturally. */
 :root.has-wallpaper {
-  --surface-blur: 18px;
+  --surface-blur: 20px;
   --bg: transparent;
-  --bg-elev: rgb(14 18 16 / 70%);
+  --bg-elev: rgb(14 18 16 / 58%);
   --surface-1: rgb(20 26 23 / 72%);
   --surface-2: rgb(26 34 30 / 78%);
   --surface-3: rgb(34 44 38 / 84%);
   --surface-4: rgb(42 54 47 / 90%);
-  --surface-active: rgb(40 52 45 / 86%);
-  --surface-inset: rgb(12 16 14 / 58%);
+  --surface-active: rgb(42 56 48 / 84%);
+  --surface-inset: rgb(10 14 12 / 60%);
+  --glass-bg: rgb(18 24 20 / 74%);
+  --glass-bg-strong: rgb(20 26 22 / 84%);
+  --glass-border: rgb(255 255 255 / 16%);
   --border: rgb(255 255 255 / 12%);
   --border-strong: rgb(255 255 255 / 20%);
 }
 :root[data-theme="light"].has-wallpaper {
   --bg: transparent;
-  --bg-elev: rgb(245 247 245 / 72%);
+  --bg-elev: rgb(248 250 248 / 58%);
   --surface-1: rgb(255 255 255 / 76%);
-  --surface-2: rgb(245 247 245 / 82%);
-  --surface-3: rgb(235 239 236 / 88%);
-  --surface-4: rgb(224 230 225 / 92%);
-  --surface-active: rgb(255 255 255 / 88%);
-  --surface-inset: rgb(255 255 255 / 54%);
-  --border: rgb(15 24 18 / 12%);
-  --border-strong: rgb(15 24 18 / 20%);
+  --surface-2: rgb(247 250 248 / 82%);
+  --surface-3: rgb(238 242 239 / 88%);
+  --surface-4: rgb(228 234 230 / 92%);
+  --surface-active: rgb(255 255 255 / 90%);
+  --surface-inset: rgb(248 251 249 / 64%);
+  --glass-bg: rgb(255 255 255 / 74%);
+  --glass-bg-strong: rgb(255 255 255 / 86%);
+  --glass-border: rgb(15 24 18 / 14%);
+  --border: rgb(15 24 18 / 11%);
+  --border-strong: rgb(15 24 18 / 18%);
 }
 
 /* Utility */

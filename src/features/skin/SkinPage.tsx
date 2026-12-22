@@ -18,7 +18,6 @@ import {
   SkinBody,
   Tabs,
 } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import { CapesPanel } from "./CapesPanel";
 import { SkinAccountPanel } from "./SkinAccountPanel";
 import { SkinLibraryPanel } from "./SkinLibraryPanel";
@@ -104,7 +103,7 @@ export function SkinPage() {
       {!account ? (
         <Card className={styles.emptyCard} padded={false}>
           <EmptyState
-            art={<CreeperMark size={48} />}
+            art={<UserRound size={24} />}
             title="还没有玩家账户"
             description="创建离线账户或登录 Microsoft 账户后，就能设置皮肤、管理皮肤库与披风。"
             action={
@@ -209,7 +208,7 @@ export function SkinPage() {
               {studio.previewSkin ? (
                 <SkinBody skin={studio.previewSkin} label="待上传的皮肤" size={34} />
               ) : (
-                <CreeperMark size={36} muted />
+                <UserRound size={24} />
               )}
             </span>
             <div className={styles.uploadCopy}>

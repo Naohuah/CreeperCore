@@ -4,8 +4,10 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  FileText,
+  FolderOpen,
   RotateCcw,
+  Square,
+  Terminal,
   X,
 } from "lucide-react";
 
@@ -15,17 +17,26 @@ import {
   errorMessage,
   formatElapsed,
   instanceLabel,
+  loaderLabel,
 } from "../../lib/format";
+import type { LaunchStageKey } from "../../lib/types";
 import { useNow } from "../../lib/useNow";
 import { useAppStore } from "../../store";
 import { Button, IconButton, InstanceIcon, ProgressBar } from "../../ui";
-import { CreeperLoader, CreeperMark } from "../../components/CreeperMark";
 import styles from "./LaunchOverlay.module.css";
 
-interface Step {
+interface Milestone {
+  id: string;
   label: string;
-  detail: string;
   state: "done" | "active" | "pending";
+}
+
+function stageRank(stage: LaunchStageKey | null, running: boolean, ready: boolean): number {
+  if (ready) return 4;
+  if (running || stage === "window") return 3;
+  if (stage === "spawn") return 2;
+  if (stage === "java" || stage === "prepare") return 1;
+  return 0;
 }
 
 export function LaunchOverlay() {
@@ -33,13 +44,14 @@ export function LaunchOverlay() {
   const boot = useAppStore((state) => state.boot);
   const hideOverlay = useAppStore((state) => state.hideOverlay);
   const dismissGameResult = useAppStore((state) => state.dismissGameResult);
+  const cancelLaunch = useAppStore((state) => state.cancelLaunch);
   const confirmStopGame = useAppStore((state) => state.confirmStopGame);
   const launch = useAppStore((state) => state.launch);
   const repair = useAppStore((state) => state.repair);
   const toast = useAppStore((state) => state.toast);
   const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
-  const now = useNow(1000, game.overlayOpen);
+  const now = useNow(1000, game.overlayOpen && (game.launching || game.running));
 
   const open = game.overlayOpen;
   const error = game.result && game.result.level !== "info" ? game.result : null;
@@ -56,61 +68,74 @@ export function LaunchOverlay() {
       setLogOpen(false);
       return;
     }
-    if (logOpen && logRef.current) {
+    if (!error) {
+      setLogOpen(true);
+    }
+  }, [open, error]);
+
+  useEffect(() => {
+    if (open && logOpen && logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
   }, [game.logs, logOpen, open]);
 
   useEffect(() => {
-    if (!succeeded || !open) return;
-    const timer = window.setTimeout(() => hideOverlay(), 1800);
-    return () => window.clearTimeout(timer);
-  }, [succeeded, open, hideOverlay]);
-
-  useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      // A confirmation/dialog stacked above us owns Escape.
       if (document.querySelectorAll('[role="dialog"]').length > 1) return;
       event.preventDefault();
-      hideOverlay();
+      if (error) dismissGameResult();
+      else hideOverlay();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, hideOverlay]);
+  }, [open, error, hideOverlay, dismissGameResult]);
 
   if (!open) return null;
 
-  const steps: Step[] = [
+  const currentRank = stageRank(game.launchStage, game.running, game.ready);
+  const milestones: Milestone[] = [
+    { id: "auth", label: "会话", state: currentRank > 0 ? "done" : "active" },
     {
-      label: "准备启动",
-      detail: "读取实例配置、账户与 Java 运行时",
-      state: game.launching || game.running ? "done" : "active",
+      id: "prepare",
+      label: "准备",
+      state: currentRank > 1 ? "done" : currentRank === 1 ? "active" : "pending",
     },
     {
-      label: "构建启动链",
-      detail: "解析版本继承、类路径与启动参数",
-      state: game.running ? "done" : game.launching ? "active" : "pending",
+      id: "spawn",
+      label: "进程",
+      state: currentRank > 2 ? "done" : currentRank === 2 ? "active" : "pending",
     },
     {
-      label: "启动 Java 进程",
-      detail: "创建游戏进程并接管日志输出",
-      state: game.running ? "done" : game.launching ? "pending" : "pending",
-    },
-    {
-      label: "等待游戏窗口",
-      detail: "检测到窗口后即可进入游戏",
-      state: game.ready ? "done" : game.running ? "active" : "pending",
-    },
-    {
-      label: "进入游戏",
-      detail: "窗口已就绪，可以开始游玩",
-      state: game.ready ? "done" : "pending",
+      id: "window",
+      label: "窗口",
+      state: currentRank > 3 ? "done" : currentRank === 3 ? "active" : "pending",
     },
   ];
 
-  const recentLogs = game.logs.slice(-14);
+  const recentLogs = game.logs.slice(-18);
+  const progressValue = succeeded
+    ? 100
+    : currentRank === 3
+      ? 78
+      : currentRank === 2
+        ? 58
+        : currentRank === 1
+          ? 34
+          : 14;
+
+  const stageTitle = succeeded
+    ? "游戏窗口已就绪"
+    : waiting
+      ? "正在等待游戏窗口"
+      : game.launchStageLabel ?? "正在准备启动";
+
+  const stageDetail = succeeded
+    ? "可以切入游戏开始游玩，面板将自动收起"
+    : waiting
+      ? "游戏进程已启动，正在加载模组与世界资源"
+      : game.launchStageDetail ?? "正在校验运行环境与启动参数";
 
   const openLogFolder = async () => {
     try {
@@ -120,38 +145,42 @@ export function LaunchOverlay() {
     }
   };
 
+  const loaderText = version ? loaderLabel(version.loader) : null;
+  const showLoaderTag = Boolean(
+    loaderText && !label.toLowerCase().includes(loaderText.toLowerCase()),
+  );
+
   return (
     <div className={styles.overlay}>
-      <div className={styles.panel} role="dialog" aria-modal="true" aria-label="启动游戏">
-        <header className={styles.header}>
-          <span className={styles.headerIcon}>
-            <InstanceIcon
-              versionId={game.versionId ?? ""}
-              loader={version?.loader}
-              size={40}
-            />
-          </span>
-          <div className={styles.headerCopy}>
-            <p className={styles.headerTitle}>{label}</p>
-            <p className={styles.headerMeta}>
-              {succeeded
-                ? "游戏已启动"
-                : waiting
-                  ? "正在启动 · 等待窗口"
-                  : error
-                    ? "启动失败"
-                    : "正在启动游戏"}
-            </p>
+      <div
+        className={cx(styles.panel, (logOpen || Boolean(error)) && styles.panelExpanded)}
+        role="dialog"
+        aria-modal="true"
+        aria-label="启动游戏"
+      >
+        <div className={styles.topBar}>
+          <div className={styles.instancePill}>
+            <span className={styles.instanceDot} aria-hidden="true" />
+            <span className={styles.instanceText}>{label}</span>
+            {showLoaderTag && (
+              <span className={styles.instanceLoader}>{loaderText}</span>
+            )}
           </div>
-          <IconButton size="sm" label="收起" icon={<X size={16} />} onClick={hideOverlay} />
-        </header>
+          <IconButton
+            size="sm"
+            label={error ? "关闭" : "转入后台"}
+            icon={<X size={15} />}
+            onClick={error ? dismissGameResult : hideOverlay}
+          />
+        </div>
+
         <div className={styles.body}>
           {error ? (
-            <div className={styles.center}>
-              <span className={styles.errorMark}>
-                <AlertTriangle size={34} />
-              </span>
-              <p className={styles.title}>{error.title}</p>
+            <div className={styles.stageCenter}>
+              <div className={styles.errorOrb}>
+                <AlertTriangle size={28} />
+              </div>
+              <h2 className={styles.title}>{error.title}</h2>
               <p className={styles.subtitle}>{error.summary}</p>
               {error.suggestions.length > 0 && (
                 <div className={styles.suggestions}>
@@ -163,9 +192,15 @@ export function LaunchOverlay() {
                 </div>
               )}
               {game.logs.length > 0 && (
-                <div className={styles.log} style={{ width: "100%", marginTop: 14 }}>
+                <div className={cx(styles.log, styles.logInline)}>
                   {game.logs.slice(-10).map((line, index) => (
-                    <span key={index} className={styles.logLine}>
+                    <span
+                      key={index}
+                      className={cx(
+                        styles.logLine,
+                        /error|exception|failed/i.test(line.line) && styles.logLineError,
+                      )}
+                    >
                       {line.line}
                     </span>
                   ))}
@@ -173,59 +208,157 @@ export function LaunchOverlay() {
               )}
             </div>
           ) : succeeded ? (
-            <div className={styles.center}>
-              <span className={styles.successMark}>
-                <Check size={44} strokeWidth={2.6} />
-              </span>
-              <p className={styles.title}>已进入游戏</p>
-              <p className={styles.subtitle}>窗口已经出现，可以开始游玩</p>
+            <div className={styles.stageCenter}>
+              <div className={styles.readyOrb}>
+                <span className={styles.readyRipple} aria-hidden="true" />
+                <svg
+                  className={styles.readyCheck}
+                  viewBox="0 0 36 36"
+                  width="36"
+                  height="36"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8.5 18.5L15 25L27.5 11.5"
+                    stroke="currentColor"
+                    strokeWidth="3.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+              <h2 className={styles.title}>游戏运行中</h2>
+              <p className={styles.subtitle}>窗口已就绪，以下是实时游戏日志</p>
+              <div className={styles.metaLine}>
+                <span className={cx(styles.elapsedPill, "sl-mono")}>
+                  {game.startedAt ? formatElapsed(game.startedAt, now) : "00:00"}
+                </span>
+                {game.pid ? (
+                  <span className={cx(styles.pidPill, "sl-mono")}>PID {game.pid}</span>
+                ) : null}
+              </div>
+              <div className={cx(styles.log, styles.logInline)} ref={logRef}>
+                {recentLogs.length === 0 ? (
+                  <span className={styles.logLine}>暂无日志输出…</span>
+                ) : (
+                  recentLogs.map((line, index) => (
+                    <span
+                      key={index}
+                      className={cx(
+                        styles.logLine,
+                        line.stream === "system" && styles.logLineSystem,
+                        /error|exception|failed/i.test(line.line) && styles.logLineError,
+                      )}
+                    >
+                      {line.line}
+                    </span>
+                  ))
+                )}
+              </div>
             </div>
           ) : (
-            <div className={styles.center}>
-              <CreeperLoader size={64} label="正在启动游戏" />
-              <p className={styles.title}>{waiting ? "正在等待游戏窗口" : "正在启动游戏"}</p>
-              <p className={styles.subtitle}>
-                {label}
-                {game.startedAt ? ` · 已等待 ${formatElapsed(game.startedAt, now)}` : " · 正在准备"}
-              </p>
-              <div className={styles.progress}>
-                <ProgressBar indeterminate label={waiting ? "等待窗口" : "启动进度"} />
+            <div className={styles.stageCenter}>
+              <div className={styles.orbitStage} aria-hidden="true">
+                <span className={styles.orbitAura} />
+                <svg className={styles.orbitSvg} viewBox="0 0 112 112" fill="none">
+                  <circle
+                    cx="56"
+                    cy="56"
+                    r="50"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    opacity="0.14"
+                  />
+                  <circle
+                    className={styles.orbitArcPrimary}
+                    cx="56"
+                    cy="56"
+                    r="50"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeDasharray="78 240"
+                  />
+                  <circle
+                    className={styles.orbitArcSecondary}
+                    cx="56"
+                    cy="56"
+                    r="42"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeDasharray="36 228"
+                    opacity="0.45"
+                  />
+                </svg>
+                <div className={styles.emblemCradle}>
+                  <InstanceIcon
+                    versionId={game.versionId ?? ""}
+                    loader={version?.loader}
+                    size={54}
+                  />
+                </div>
               </div>
-              <div className={styles.steps}>
-                {steps.map((step, index) => (
-                  <div
-                    key={step.label}
+
+              <h2 className={styles.title}>{stageTitle}</h2>
+              <p className={styles.subtitle}>{stageDetail}</p>
+
+              <div className={styles.metaLine}>
+                <span className={cx(styles.elapsedPill, "sl-mono")}>
+                  {game.startedAt ? formatElapsed(game.startedAt, now) : "00:00"}
+                </span>
+                {game.pid ? (
+                  <span className={cx(styles.pidPill, "sl-mono")}>PID {game.pid}</span>
+                ) : null}
+              </div>
+
+              <div className={styles.progressWrap}>
+                <ProgressBar
+                  indeterminate={waiting}
+                  value={progressValue}
+                />
+              </div>
+
+              <ol className={styles.rail} aria-label="启动阶段">
+                {milestones.map((step, index) => (
+                  <li
+                    key={step.id}
                     className={cx(
-                      styles.step,
-                      step.state === "active" && styles.stepActive,
-                      step.state === "done" && styles.stepDone,
+                      styles.railItem,
+                      step.state === "done" && styles.railDone,
+                      step.state === "active" && styles.railActive,
                     )}
                   >
-                    <span className={styles.stepMark}>
-                      {step.state === "done" ? <Check size={12} /> : index + 1}
+                    <span className={styles.railNode}>
+                      {step.state === "done" ? <Check size={11} strokeWidth={2.8} /> : index + 1}
                     </span>
-                    <div className={styles.stepCopy}>
-                      <p className={styles.stepLabel}>{step.label}</p>
-                      <p className={styles.stepDetail}>{step.detail}</p>
-                    </div>
-                  </div>
+                    <span className={styles.railLabel}>{step.label}</span>
+                  </li>
                 ))}
-              </div>
+              </ol>
+
               {game.warnings.length > 0 && (
                 <div className={styles.warnings}>
-                  {game.warnings.slice(0, 3).map((warning) => (
+                  {game.warnings.slice(0, 2).map((warning) => (
                     <p key={warning}>{warning}</p>
                   ))}
                 </div>
               )}
+
               <button
                 type="button"
                 className={styles.logToggle}
                 onClick={() => setLogOpen((current) => !current)}
               >
-                <span>启动日志 · 最近 {recentLogs.length} 行</span>
+                <span className={styles.logToggleLeft}>
+                  <Terminal size={13} />
+                  <span>实时日志</span>
+                  <span className={cx(styles.logCount, "sl-mono")}>{recentLogs.length}</span>
+                </span>
                 {logOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </button>
+
               {logOpen && (
                 <div className={styles.log} ref={logRef}>
                   {recentLogs.length === 0 ? (
@@ -249,60 +382,84 @@ export function LaunchOverlay() {
             </div>
           )}
         </div>
+
         <footer className={styles.footer}>
-          <span className={styles.footerHint}>
-            {error
-              ? "可以打开日志定位问题，或修复文件后重试"
-              : succeeded
-                ? "这个面板会自动收起，也可以立即关闭"
-                : "检测到游戏窗口后才会显示启动完成"}
-          </span>
-          {error ? (
-            <>
-              <Button
-                variant="ghost"
-                icon={<FileText size={15} />}
-                onClick={() => void openLogFolder()}
-              >
-                打开日志
-              </Button>
-              <Button variant="secondary" onClick={() => void repair(game.versionId ?? undefined)}>
-                修复文件
-              </Button>
-              <Button
-                variant="primary"
-                icon={<RotateCcw size={15} />}
-                onClick={() => {
-                  dismissGameResult();
-                  void launch(game.versionId ?? undefined);
-                }}
-              >
-                重试
-              </Button>
-            </>
-          ) : succeeded ? (
-            <Button variant="primary" onClick={hideOverlay}>
-              进入游戏
-            </Button>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                icon={<CreeperMark size={15} />}
-                onClick={() => void openLogFolder()}
-              >
-                日志目录
-              </Button>
-              {waiting ? (
-                <Button variant="secondary" onClick={() => void confirmStopGame()}>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<FolderOpen size={14} />}
+            onClick={() => void openLogFolder()}
+          >
+            日志目录
+          </Button>
+          <div className={styles.footerActions}>
+            {error ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    dismissGameResult();
+                    void repair(game.versionId ?? undefined);
+                  }}
+                >
+                  修复文件
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  icon={<RotateCcw size={14} />}
+                  onClick={() => {
+                    dismissGameResult();
+                    void launch(game.versionId ?? undefined);
+                  }}
+                >
+                  重试
+                </Button>
+              </>
+            ) : succeeded ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Square size={12} />}
+                  loading={game.stopping}
+                  onClick={() => void confirmStopGame()}
+                >
                   停止游戏
                 </Button>
-              ) : null}
-              <Button variant="primary" onClick={hideOverlay}>
-                转入后台
-              </Button>
-            </>
-          )}
+                <Button size="sm" variant="primary" onClick={hideOverlay}>
+                  收起
+                </Button>
+              </>
+            ) : (
+              <>
+                {game.launching ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={game.cancellingLaunch}
+                    onClick={() => void cancelLaunch()}
+                  >
+                    取消启动
+                  </Button>
+                ) : waiting ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Square size={12} />}
+                    loading={game.stopping}
+                    onClick={() => void confirmStopGame()}
+                  >
+                    停止游戏
+                  </Button>
+                ) : null}
+                <Button size="sm" variant="primary" onClick={hideOverlay}>
+                  转入后台
+                </Button>
+              </>
+            )}
+          </div>
         </footer>
       </div>
     </div>

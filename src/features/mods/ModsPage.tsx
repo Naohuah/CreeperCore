@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
+  Boxes,
   ChevronDown,
   ChevronUp,
   DownloadCloud,
@@ -54,7 +55,6 @@ import {
   Switch,
   Tabs,
 } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import { ModDetailDialog } from "./ModDetailDialog";
 import { ModIcon } from "./ModIcon";
 import {
@@ -677,7 +677,7 @@ export function ModsPage() {
         {pageHeader}
         <Card padded={false} className={styles.stateCard}>
           <EmptyState
-            art={<CreeperMark size={40} />}
+            art={<Boxes size={24} />}
             title="还没有安装游戏版本"
             description="模组属于具体的游戏实例。先安装一个带加载器的版本，或者让启动器指向已有的 .minecraft 目录。"
             action={
@@ -709,7 +709,7 @@ export function ModsPage() {
       {!activeId ? (
         <Card padded={false} className={styles.stateCard}>
           <EmptyState
-            art={<CreeperMark size={40} />}
+            art={<Boxes size={24} />}
             title="还没有选择当前实例"
             description="模组属于具体的游戏实例。选择一个实例后，才能查看和管理它的模组。"
             action={
@@ -901,7 +901,7 @@ export function ModsPage() {
           ) : mods.length === 0 ? (
             <Card padded={false} className={styles.stateCard}>
               <EmptyState
-                art={<CreeperMark size={40} />}
+                art={<Boxes size={24} />}
                 title="这个实例还没有模组"
                 description="把 .jar 拖到页面上，或从本地导入，也可以到资源中心下载。启用的模组会在下次启动游戏时加载。"
                 action={

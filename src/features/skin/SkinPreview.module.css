@@ -14,13 +14,13 @@
 }
 
 :global(:root[data-theme="light"]) .previewCard {
-  --stage-top: #edf1ee;
-  --stage-base: #dfe6e1;
+  --stage-top: color-mix(in srgb, var(--surface-2) 86%, var(--bg));
+  --stage-base: color-mix(in srgb, var(--surface-3) 82%, var(--bg-elev));
   --stage-ink: var(--text);
   --stage-ink-2: var(--text-2);
   --stage-ink-3: var(--text-3);
-  --stage-line: rgb(20 30 24 / 7%);
-  --stage-panel: rgb(255 255 255 / 72%);
+  --stage-line: rgb(16 28 20 / 6%);
+  --stage-panel: color-mix(in srgb, var(--surface-1) 78%, transparent);
 }
 
 .stage {
@@ -165,15 +165,31 @@
 
 .stageEmptyHalo {
   position: absolute;
-  width: 176px;
-  height: 176px;
+  width: 140px;
+  height: 140px;
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--accent) 26%, transparent),
+    color-mix(in srgb, var(--accent) 22%, transparent),
     transparent 74%
   );
-  filter: blur(4px);
+  filter: blur(8px);
+}
+
+.stageEmptyBadge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  width: 72px;
+  height: 72px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-2);
+  color: var(--accent);
 }
 
 .stageEmptyTitle {

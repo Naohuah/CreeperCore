@@ -431,6 +431,30 @@ pub fn analyze_crash(
         return report;
     }
 
+    // Many Windows GPU drivers / modded Fabric/Forge shutdown hooks exit with
+    // -1 or 0xC0000005 after the player clicks the window close button and
+    // Minecraft has already completed its clean shutdown ("Stopping!").
+    let has_graceful_shutdown = lower.contains("stopping!")
+        || lower.contains("stopping server")
+        || lower.contains("saving worlds")
+        || lower.contains("stopping worker threads")
+        || lower.contains("sound engine shut down");
+    let has_hard_crash = lower.contains("---- minecraft crash report ----")
+        || lower.contains("outofmemoryerror")
+        || lower.contains("java heap space")
+        || lower.contains("hs_err_pid")
+        || lower.contains("a fatal error has been detected")
+        || lower.contains("exception in thread")
+        || lower.contains("modresolutionexception")
+        || lower.contains("incompatible mod set");
+    if play_time_secs >= 10 && has_graceful_shutdown && !has_hard_crash {
+        report.level = "info".to_string();
+        report.kind = "closed".to_string();
+        report.title = "游戏已退出".to_string();
+        report.summary = "游戏窗口已关闭，世界与配置已完成收尾保存。".to_string();
+        return report;
+    }
+
     if lower.contains("outofmemoryerror") || lower.contains("java heap space") {
         report.kind = "memory".to_string();
         report.title = "内存不足，苦力怕被挤爆了".to_string();
@@ -539,9 +563,35 @@ pub fn analyze_crash(
     report
 }
 
+const MAX_LOG_TAIL_BYTES: u64 = 256 * 1024;
+
 pub fn read_log_tail(path: &Path, max_lines: usize) -> Result<String> {
-    let content = std::fs::read_to_string(path)
+    use std::io::{Read, Seek, SeekFrom};
+
+    if max_lines == 0 {
+        return Ok(String::new());
+    }
+    let mut file = std::fs::File::open(path)
         .with_context(|| format!("无法读取日志：{}", path.display()))?;
+    let len = file
+        .metadata()
+        .with_context(|| format!("无法读取日志信息：{}", path.display()))?
+        .len();
+    let truncated_head = len > MAX_LOG_TAIL_BYTES;
+    if truncated_head {
+        file.seek(SeekFrom::End(-(MAX_LOG_TAIL_BYTES as i64)))
+            .with_context(|| format!("无法定位日志末尾：{}", path.display()))?;
+    }
+    let mut bytes = Vec::with_capacity(len.min(MAX_LOG_TAIL_BYTES) as usize);
+    file.read_to_end(&mut bytes)
+        .with_context(|| format!("无法读取日志：{}", path.display()))?;
+    let mut slice = bytes.as_slice();
+    if truncated_head {
+        if let Some(pos) = slice.iter().position(|&b| b == b'\n') {
+            slice = &slice[pos + 1..];
+        }
+    }
+    let content = String::from_utf8_lossy(slice);
     let lines: Vec<&str> = content.lines().collect();
     let start = lines.len().saturating_sub(max_lines);
     Ok(lines[start..].join("\n"))
@@ -594,6 +644,27 @@ mod tests {
     }
 
     #[test]
+    fn graceful_shutdown_with_nonzero_exit_code_is_info() {
+        let log = "\
+[Render thread/INFO]: Stopping!
+[Render thread/INFO]: Sound engine shut down";
+        let report = analyze_crash(log, Some(-1073741819), "latest.log", 240);
+        assert_eq!(report.level, "info");
+        assert_eq!(report.kind, "closed");
+    }
+
+    #[test]
+    fn real_crash_after_stopping_stays_error() {
+        let log = "\
+[Render thread/INFO]: Stopping!
+---- Minecraft Crash Report ----
+java.lang.OutOfMemoryError: Java heap space";
+        let report = analyze_crash(log, Some(1), "latest.log", 240);
+        assert_eq!(report.level, "error");
+        assert_eq!(report.kind, "memory");
+    }
+
+    #[test]
     fn substitutes_multiple_placeholders() {
         let mut map = HashMap::new();
         map.insert("name".to_string(), "Steve".to_string());
@@ -602,5 +673,25 @@ mod tests {
             substitute("--username=${name} --dir ${dir}", &map),
             "--username=Steve --dir C:/game"
         );
+    }
+
+    #[test]
+    fn read_log_tail_handles_large_files_with_bounded_read() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("huge.log");
+        let mut payload = String::with_capacity(320 * 1024);
+        for i in 0..8000 {
+            payload.push_str(&format!(
+                "[12:00:00] [Render thread/INFO]: line-{i:04}-0123456789abcdef\n"
+            ));
+        }
+        assert!(payload.len() as u64 > MAX_LOG_TAIL_BYTES);
+        std::fs::write(&path, payload).unwrap();
+
+        let tail = read_log_tail(&path, 5).unwrap();
+        let lines: Vec<&str> = tail.lines().collect();
+        assert_eq!(lines.len(), 5);
+        assert!(lines[0].contains("line-7995"));
+        assert!(lines[4].contains("line-7999"));
     }
 }

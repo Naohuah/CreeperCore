@@ -73,7 +73,7 @@
   max-width: var(--content-max);
   margin: 0 auto;
   padding: 10px var(--page-pad-x) calc(var(--page-pad-y) + 32px);
-  animation: sl-fade-in var(--dur-slow) var(--ease-out);
+  animation: sl-page-enter var(--dur-page) var(--ease-spring);
 }
 
 .stageHome {

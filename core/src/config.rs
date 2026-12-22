@@ -316,6 +316,18 @@ impl AppConfig {
             account.last_used = Some(auth::now_iso());
         }
     }
+
+    /// Returns a clone safe to expose across IPC to the WebView, with OAuth
+    /// bearer/refresh tokens cleared so credentials never reach JS memory or
+    /// WebView storage caches.
+    pub fn redacted(&self) -> Self {
+        let mut safe = self.clone();
+        for account in &mut safe.accounts {
+            account.access_token = None;
+            account.refresh_token = None;
+        }
+        safe
+    }
 }
 
 #[cfg(test)]
@@ -415,5 +427,37 @@ mod tests {
         assert!(config.accounts.is_empty());
         assert!(config.active_account_id.is_none());
         assert_eq!(config.config_version, 4);
+    }
+
+    #[test]
+    fn redacted_strips_tokens_without_dropping_profile_metadata() {
+        let mut config = AppConfig::default();
+        config.accounts = vec![AccountProfile {
+            id: "msa-user".to_string(),
+            username: "Steve".to_string(),
+            uuid: "00000000-0000-0000-0000-000000000002".to_string(),
+            kind: "msa".to_string(),
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+            last_used: Some("2026-01-02T00:00:00Z".to_string()),
+            access_token: Some("secret-access".to_string()),
+            refresh_token: Some("secret-refresh".to_string()),
+            expires_at: Some(9_999_999_999),
+            xuid: Some("123456".to_string()),
+        }];
+        let safe = config.redacted();
+        assert_eq!(safe.accounts.len(), 1);
+        assert_eq!(safe.accounts[0].username, "Steve");
+        assert_eq!(safe.accounts[0].uuid, "00000000-0000-0000-0000-000000000002");
+        assert!(safe.accounts[0].access_token.is_none());
+        assert!(safe.accounts[0].refresh_token.is_none());
+        // Original config retains its tokens for backend refresh & launch.
+        assert_eq!(
+            config.accounts[0].access_token.as_deref(),
+            Some("secret-access")
+        );
+        assert_eq!(
+            config.accounts[0].refresh_token.as_deref(),
+            Some("secret-refresh")
+        );
     }
 }

@@ -1,5 +1,5 @@
 use crate::state::{ActiveInstallState, AppState, GameSession, GameStatus};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use creeper_core::model::*;
 use creeper_core::{
     auth, backups, diagnose, download, java, launch, loader_install, modrinth, mods, msa,
@@ -129,11 +129,59 @@ pub struct GameReadyPayload {
     pub version_id: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameLaunchStagePayload {
+    pub stage: String,
+    pub label: String,
+    pub detail: String,
+}
+
+fn emit_launch_stage(app: &AppHandle, stage: &str, label: &str, detail: &str) {
+    let _ = app.emit(
+        "game-launch-stage",
+        &GameLaunchStagePayload {
+            stage: stage.to_string(),
+            label: label.to_string(),
+            detail: detail.to_string(),
+        },
+    );
+}
+
+struct LaunchCancelGuard {
+    slot: Arc<AtomicBool>,
+    app: AppHandle,
+}
+
+impl Drop for LaunchCancelGuard {
+    fn drop(&mut self) {
+        if let Some(state) = self.app.try_state::<AppState>() {
+            let mut guard = state
+                .launch_cancel
+                .lock()
+                .unwrap_or_else(|err| err.into_inner());
+            if guard
+                .as_ref()
+                .is_some_and(|existing| Arc::ptr_eq(existing, &self.slot))
+            {
+                *guard = None;
+            }
+        }
+    }
+}
+
+async fn wait_for_flag(flag: Arc<AtomicBool>) {
+    while !flag.load(Ordering::SeqCst) {
+        tokio::time::sleep(Duration::from_millis(80)).await;
+    }
+}
+
 #[cfg(windows)]
 fn game_window_visible(pid: u32) -> bool {
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, TRUE};
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT, TRUE};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
+        EnumWindows, GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId,
+        IsWindowVisible,
     };
 
     struct Search {
@@ -145,12 +193,20 @@ fn game_window_visible(pid: u32) -> bool {
         let search = &mut *(lparam as *mut Search);
         let mut owner = 0u32;
         GetWindowThreadProcessId(hwnd, &mut owner);
-        if owner == search.pid
-            && IsWindowVisible(hwnd) != 0
-            && GetWindowTextLengthW(hwnd) > 0
-        {
-            search.found = true;
-            return 0;
+        if owner == search.pid && IsWindowVisible(hwnd) != 0 {
+            let mut rect = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            let has_size = GetWindowRect(hwnd, &mut rect) != 0
+                && (rect.right - rect.left) >= 160
+                && (rect.bottom - rect.top) >= 120;
+            if has_size || GetWindowTextLengthW(hwnd) > 0 {
+                search.found = true;
+                return 0;
+            }
         }
         TRUE
     }
@@ -170,20 +226,70 @@ fn game_window_visible(_pid: u32) -> bool {
     false
 }
 
-async fn wait_for_game_window(app: AppHandle, pid: u32, version_id: String) {
-    for _ in 0..480 {
-        if game_window_visible(pid) {
-            let _ = app.emit(
-                "game-ready",
-                &GameReadyPayload {
-                    pid,
-                    version_id,
-                },
-            );
+async fn wait_for_game_window(
+    app: AppHandle,
+    pid: u32,
+    version_id: String,
+    ready_flag: Arc<AtomicBool>,
+    minimize_on_launch: bool,
+    close_after_launch: bool,
+) {
+    let started = Instant::now();
+    loop {
+        let still_tracking = app
+            .try_state::<AppState>()
+            .map(|state| {
+                let guard = state.game.lock().unwrap_or_else(|err| err.into_inner());
+                guard.as_ref().map(|session| session.pid) == Some(pid)
+            })
+            .unwrap_or(false);
+        if !still_tracking {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        if started.elapsed() >= Duration::from_secs(2) && !crate::state::is_process_alive(pid) {
+            return;
+        }
+        if ready_flag.load(Ordering::SeqCst) || game_window_visible(pid) {
+            if !ready_flag.swap(true, Ordering::SeqCst) {
+                let _ = app.emit(
+                    "game-ready",
+                    &GameReadyPayload {
+                        pid,
+                        version_id,
+                    },
+                );
+            }
+            if close_after_launch {
+                tokio::time::sleep(Duration::from_millis(900)).await;
+                let _ = close_launcher_inner(&app);
+            } else if minimize_on_launch {
+                tokio::time::sleep(Duration::from_millis(900)).await;
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.minimize();
+                }
+            }
+            return;
+        }
+        let poll_ms = if started.elapsed() < Duration::from_secs(45) {
+            250
+        } else {
+            650
+        };
+        tokio::time::sleep(Duration::from_millis(poll_ms)).await;
     }
+}
+
+pub fn close_launcher_inner(app: &AppHandle) -> CmdResult<()> {
+    if let Some(window) = app.get_webview_window("main") {
+        crate::remember_window_size(&window);
+    }
+    for (label, win) in app.webview_windows() {
+        if label != "main" {
+            let _ = win.close();
+        }
+    }
+    app.exit(0);
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -400,7 +506,7 @@ pub async fn get_bootstrap(app: AppHandle, state: State<'_, AppState>) -> CmdRes
 
     let _ = app.emit("bootstrap-ready", true);
     Ok(BootstrapData {
-        config,
+        config: config.redacted(),
         versions,
         javas,
         selected_java,
@@ -574,7 +680,7 @@ pub async fn save_settings(
             config.clone()
         })
         .map_err(|err| err.to_string())?;
-    Ok(new_config)
+    Ok(new_config.redacted())
 }
 
 #[tauri::command]
@@ -587,7 +693,7 @@ pub async fn set_version_isolation(
         .mutate_config(|config| {
             let entry = config.version_settings.entry(version_id).or_default();
             entry.isolate = isolate;
-            config.clone()
+            config.redacted()
         })
         .map_err(|err| err.to_string())
 }
@@ -609,7 +715,7 @@ pub async fn create_account(
     config.accounts.push(account.clone());
     config.active_account_id = Some(account.id.clone());
     state.save_config(&config).map_err(|err| err.to_string())?;
-    Ok(config)
+    Ok(config.redacted())
 }
 
 #[tauri::command]
@@ -624,7 +730,7 @@ pub async fn select_account(
     config.active_account_id = Some(account_id.clone());
     config.touch_account(&account_id);
     state.save_config(&config).map_err(|err| err.to_string())?;
-    Ok(config)
+    Ok(config.redacted())
 }
 
 #[tauri::command]
@@ -645,7 +751,7 @@ pub async fn delete_account(
         config.active_account_id = config.accounts.first().map(|item| item.id.clone());
     }
     state.save_config(&config).map_err(|err| err.to_string())?;
-    Ok(config)
+    Ok(config.redacted())
 }
 
 fn pick_installer_java(
@@ -1218,7 +1324,7 @@ fn save_msa_identity(
     state.save_config(&config).map_err(|err| err.to_string())?;
     Ok(MsaPollResponse {
         status: "complete".to_string(),
-        config: Some(config),
+        config: Some(config.redacted()),
         skin_data_url: identity.skin_data_url,
     })
 }
@@ -1587,7 +1693,7 @@ pub async fn msa_refresh_account(
     state.save_config(&config).map_err(|err| err.to_string())?;
     Ok(MsaPollResponse {
         status: "complete".to_string(),
-        config: Some(config),
+        config: Some(config.redacted()),
         skin_data_url: identity.skin_data_url,
     })
 }
@@ -2064,15 +2170,34 @@ pub async fn launch_game(
     version_id: String,
     quick_play_world: Option<String>,
 ) -> CmdResult<LaunchGameResult> {
-    if state
-        .game
-        .lock()
-        .unwrap_or_else(|err| err.into_inner())
-        .is_some()
-    {
+    if state.game_status().is_some() {
         return Err("游戏已经在运行".to_string());
     }
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    {
+        let mut guard = state
+            .launch_cancel
+            .lock()
+            .unwrap_or_else(|err| err.into_inner());
+        if guard.is_some() {
+            return Err("已有启动任务正在准备中".to_string());
+        }
+        *guard = Some(cancel_flag.clone());
+    }
+    let _cancel_guard = LaunchCancelGuard {
+        slot: cancel_flag.clone(),
+        app: app.clone(),
+    };
+    let check_cancelled = || -> CmdResult<()> {
+        if cancel_flag.load(Ordering::SeqCst) {
+            Err("已取消启动".to_string())
+        } else {
+            Ok(())
+        }
+    };
+
     let launch_started = Instant::now();
+    emit_launch_stage(&app, "auth", "校验玩家会话", "正在读取账户信息与启动配置");
     let mut config = state.config();
     let mut account = config
         .active_account()
@@ -2088,13 +2213,26 @@ pub async fn launch_game(
             .clone()
             .filter(|value| !value.is_empty())
         {
-            // Refresh before every launch. A cached token can still be
-            // rejected by Minecraft services after account/profile changes;
-            // using the current refresh token avoids most in-game identity
-            // failures. If refresh is temporarily unavailable, retain a token
-            // that has not expired yet and surface a warning.
-            match msa::refresh_session(&state.http, &refresh).await {
-                Ok(identity) => {
+            emit_launch_stage(
+                &app,
+                "auth",
+                "刷新正版会话",
+                if expired {
+                    "正在连接 Microsoft 验证登录状态"
+                } else {
+                    "正在快速校验 Microsoft 令牌，超时将沿用本地凭证"
+                },
+            );
+            let timeout_secs = if expired { 35 } else { 10 };
+            let refresh_outcome = tokio::select! {
+                _ = wait_for_flag(cancel_flag.clone()) => return Err("已取消启动".to_string()),
+                res = tokio::time::timeout(
+                    Duration::from_secs(timeout_secs),
+                    msa::refresh_session(&state.http, &refresh),
+                ) => res,
+            };
+            match refresh_outcome {
+                Ok(Ok(identity)) => {
                     account.username = identity.username.clone();
                     account.uuid = identity.uuid.clone();
                     account.access_token = Some(identity.access_token);
@@ -2111,29 +2249,46 @@ pub async fn launch_game(
                     }
                     state.save_config(&config).map_err(|err| err.to_string())?;
                 }
-                Err(err) if expired => {
+                Ok(Err(err)) if expired => {
                     return Err(format!(
                         "Microsoft 登录已失效，请在玩家档案中重新登录：{err}"
                     ));
                 }
-                Err(err) => warnings.push(format!(
+                Err(_) if expired => {
+                    return Err(
+                        "连接 Microsoft 验证服务超时，请检查网络或在账户管理中重新登录"
+                            .to_string(),
+                    );
+                }
+                Ok(Err(err)) => warnings.push(format!(
                     "Microsoft 登录刷新失败，继续使用本地令牌；若进入游戏后提示身份验证失败，请重新登录：{err}"
                 )),
+                Err(_) => warnings.push(
+                    "Microsoft 登录校验超时，已直接使用未过期的本地令牌启动".to_string(),
+                ),
             }
         } else if expired {
             return Err("Microsoft 登录已失效，请在玩家档案中重新登录".to_string());
         }
     }
+    check_cancelled()?;
     let auth_elapsed = launch_started.elapsed();
     let java_started = Instant::now();
+    emit_launch_stage(&app, "java", "匹配 Java 运行环境", "正在校验实例所需的 Java 版本");
     let required = java_required(&config.root(), Some(&version_id));
     let configured_java = config.java_for(&version_id);
     // A configured Java is already validated by settings. Probe just that one
     // executable on the launch path instead of scanning and spawning every JDK
     // on the machine again.
-    let mut selected_java = configured_java.as_deref().and_then(|path| {
-        java::validate_java_for_version(Path::new(path), required).ok()
-    });
+    let mut selected_java = if let Some(path) = configured_java.clone() {
+        tauri::async_runtime::spawn_blocking(move || {
+            java::validate_java_for_version(Path::new(&path), required).ok()
+        })
+        .await
+        .map_err(|err| err.to_string())?
+    } else {
+        None
+    };
     if selected_java.is_none() {
         let javas = tauri::async_runtime::spawn_blocking({
             let root = config.root();
@@ -2144,6 +2299,7 @@ pub async fn launch_game(
         .map_err(|err| err.to_string())?;
         selected_java = choose_java(&config, &javas, Some(&version_id), required);
     }
+    check_cancelled()?;
     let selected_java = selected_java
         .ok_or_else(|| "没有找到可用的 Java，请先在设置中指定".to_string())?;
     let java_elapsed = java_started.elapsed();
@@ -2178,6 +2334,7 @@ pub async fn launch_game(
         quick_play_world,
     };
 
+    emit_launch_stage(&app, "prepare", "准备核心与运行库", "解析版本继承、同步皮肤与本地库");
     let skin_data_dir = state
         .config_path
         .parent()
@@ -2205,8 +2362,10 @@ pub async fn launch_game(
     if let Err(err) = skin_result {
         warnings.push(format!("离线皮肤资源包应用失败：{err}"));
     }
+    check_cancelled()?;
 
     if config.auto_backup_before_launch {
+        emit_launch_stage(&app, "prepare", "创建启动前自动快照", "正在打包当前实例存档以保障安全");
         let root = config.root();
         let game_dir_for_backup = game_dir.clone();
         let version_for_backup = version_id.clone();
@@ -2226,17 +2385,30 @@ pub async fn launch_game(
             warnings.push(format!("自动快照失败：{err}"));
         }
     }
+    check_cancelled()?;
 
     let plan_started = Instant::now();
-    let mut plan =
-        launch::build_launch_plan(&config.root(), &version_id, &game_dir, &account, &settings)
-            .map_err(|err| err.to_string())?;
+    let root_for_plan = config.root();
+    let version_for_plan = version_id.clone();
+    let game_dir_for_plan = game_dir.clone();
+    let account_for_plan = account.clone();
+    let settings_for_plan = settings.clone();
+    let mut plan = tauri::async_runtime::spawn_blocking(move || {
+        launch::build_launch_plan(
+            &root_for_plan,
+            &version_for_plan,
+            &game_dir_for_plan,
+            &account_for_plan,
+            &settings_for_plan,
+        )
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map_err(|err| err.to_string())?;
+    check_cancelled()?;
     let plan_elapsed = plan_started.elapsed();
     let prep_elapsed = launch_started.elapsed();
     warnings.append(&mut plan.warnings);
-    if let Some(parent) = Path::new(&plan.log_path).parent() {
-        std::fs::create_dir_all(parent).map_err(|err| format!("无法创建日志目录：{err}"))?;
-    }
     let header = format!(
         "==== Creeper Core {} | {} | Java {} | {} MB ====\n游戏目录：{}\n启动时间：{}\n阶段耗时：会话 {}ms · Java {}ms · 启动计划 {}ms · 总准备 {}ms\n\n",
         LAUNCHER_VERSION,
@@ -2250,8 +2422,21 @@ pub async fn launch_game(
         plan_elapsed.as_millis(),
         prep_elapsed.as_millis()
     );
-    std::fs::write(&plan.log_path, header.as_bytes())
-        .map_err(|err| format!("无法写入日志文件：{err}"))?;
+    let log_path_init = plan.log_path.clone();
+    let header_bytes = header.clone();
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
+        if let Some(parent) = Path::new(&log_path_init).parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|err| format!("无法创建日志目录：{err}"))?;
+        }
+        std::fs::write(&log_path_init, header_bytes.as_bytes())
+            .map_err(|err| format!("无法写入日志文件：{err}"))?;
+        Ok(())
+    })
+    .await
+    .map_err(|err| err.to_string())??;
+    check_cancelled()?;
+    emit_launch_stage(&app, "spawn", "启动 Java 进程", "正在创建游戏进程并接管实时日志");
     let file = tokio::fs::OpenOptions::new()
         .append(true)
         .open(&plan.log_path)
@@ -2277,6 +2462,7 @@ pub async fn launch_game(
         .ok_or_else(|| "无法获取游戏进程 PID".to_string())?;
     let started_at = chrono::Local::now().to_rfc3339();
     let started_instant = Instant::now();
+    let ready_flag = Arc::new(AtomicBool::new(false));
     let stop_requested = Arc::new(AtomicBool::new(false));
     let inserted = {
         let mut guard = state.game.lock().unwrap_or_else(|err| err.into_inner());
@@ -2287,7 +2473,9 @@ pub async fn launch_game(
                 pid,
                 version_id: version_id.clone(),
                 started_at_iso: started_at.clone(),
+                started_instant,
                 log_path: plan.log_path.clone(),
+                ready: ready_flag.clone(),
                 stop_requested: stop_requested.clone(),
             });
             true
@@ -2306,10 +2494,19 @@ pub async fn launch_game(
         log_path: plan.log_path.clone(),
     };
     let _ = app.emit("game-start", &startup);
+    emit_launch_stage(
+        &app,
+        "window",
+        "等待游戏窗口",
+        "正在加载游戏与模组资源，窗口出现后自动就绪",
+    );
     tauri::async_runtime::spawn(wait_for_game_window(
         app.clone(),
         pid,
         version_id.clone(),
+        ready_flag.clone(),
+        config.minimize_on_launch,
+        config.close_after_launch,
     ));
 
     let stdout = child.stdout.take();
@@ -2349,11 +2546,24 @@ pub async fn launch_game(
     let game_dir_for_monitor = game_dir.clone();
     tauri::async_runtime::spawn(async move {
         let status = child.wait().await;
-        if let Some(handle) = stdout_handle {
-            let _ = handle.await;
+        // On Windows a grandchild process can inherit stdout/stderr pipe handles
+        // and keep them open after java.exe exits. Never hang the exit monitor
+        // waiting indefinitely for EOF.
+        if let Some(mut handle) = stdout_handle {
+            if tokio::time::timeout(Duration::from_millis(900), &mut handle)
+                .await
+                .is_err()
+            {
+                handle.abort();
+            }
         }
-        if let Some(handle) = stderr_handle {
-            let _ = handle.await;
+        if let Some(mut handle) = stderr_handle {
+            if tokio::time::timeout(Duration::from_millis(900), &mut handle)
+                .await
+                .is_err()
+            {
+                handle.abort();
+            }
         }
         let exit_code = status.as_ref().ok().and_then(|status| status.code());
         let log_text = {
@@ -2361,36 +2571,56 @@ pub async fn launch_game(
             tail.iter().cloned().collect::<Vec<_>>().join("\n")
         };
         let play_time_secs = started_instant.elapsed().as_secs();
-        // Minecraft writes a clean, non-XML log of its own. Prefer its tail for
-        // crash triage once the process has released the file.
-        let analysis_text =
-            capture_tail(&game_dir_for_monitor.join("logs").join("latest.log"), 600)
+        let latest_log_path = game_dir_for_monitor.join("logs").join("latest.log");
+        let log_path_for_analysis = log_path_for_monitor.clone();
+        let stopped_by_user = stop_for_monitor.load(Ordering::SeqCst);
+        let report = tauri::async_runtime::spawn_blocking(move || {
+            let analysis_text = launch::read_log_tail(&latest_log_path, 600)
                 .ok()
                 .filter(|text| !text.trim().is_empty())
-                .unwrap_or_else(|| log_text.clone());
-        let mut report = launch::analyze_crash(
-            &analysis_text,
+                .unwrap_or(log_text);
+            let mut report = launch::analyze_crash(
+                &analysis_text,
+                exit_code,
+                &log_path_for_analysis,
+                play_time_secs,
+            );
+            if stopped_by_user {
+                report.level = "info".to_string();
+                report.kind = "stopped".to_string();
+                report.title = "游戏已由启动器终止".to_string();
+                report.summary =
+                    "进程已被手动结束，存档通常会保留最近一次自动保存。".to_string();
+                report.suggestions = vec!["如果误触终止，请重新启动游戏".to_string()];
+            }
+            report
+        })
+        .await
+        .unwrap_or_else(|_| CrashReport {
+            level: "info".to_string(),
+            kind: "unknown".to_string(),
             exit_code,
-            &log_path_for_monitor,
+            title: "游戏已退出".to_string(),
+            summary: "进程已结束。".to_string(),
+            suggestions: Vec::new(),
+            log_path: log_path_for_monitor,
+            signal_line: None,
             play_time_secs,
-        );
-        if stop_for_monitor.load(std::sync::atomic::Ordering::SeqCst) {
-            report.level = "info".to_string();
-            report.kind = "stopped".to_string();
-            report.title = "游戏已由启动器终止".to_string();
-            report.summary = "进程已被手动结束，存档通常会保留最近一次自动保存。".to_string();
-            report.suggestions = vec!["如果误触终止，请重新启动游戏".to_string()];
-        }
-        {
+        });
+        let emitted = {
             let app_state = app_for_monitor.state::<AppState>();
             let mut guard = app_state.game.lock().unwrap_or_else(|err| err.into_inner());
-            if guard.as_ref().map(|session| session.pid) == Some(pid) {
+            let matched = guard.as_ref().map(|session| session.pid) == Some(pid);
+            if matched {
                 *guard = None;
             }
             app_state.set_last_crash(report.clone());
-        }
+            matched
+        };
         let _ = version_for_monitor;
-        let _ = app_for_monitor.emit("game-exit", report);
+        if emitted {
+            let _ = app_for_monitor.emit("game-exit", report);
+        }
     });
 
     Ok(LaunchGameResult {
@@ -2528,21 +2758,55 @@ async fn pump_stream<R>(
 }
 
 #[tauri::command]
+pub async fn cancel_launch(state: State<'_, AppState>) -> CmdResult<bool> {
+    let guard = state
+        .launch_cancel
+        .lock()
+        .unwrap_or_else(|err| err.into_inner());
+    if let Some(flag) = guard.as_ref() {
+        flag.store(true, Ordering::SeqCst);
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+pub async fn close_launcher(app: AppHandle) -> CmdResult<()> {
+    close_launcher_inner(&app)
+}
+
+#[tauri::command]
 pub async fn stop_game(app: AppHandle, state: State<'_, AppState>) -> CmdResult<()> {
-    let (pid, stop_requested, version_id) = {
+    let (pid, stop_requested, version_id, log_path, started_instant) = {
         let guard = state.game.lock().unwrap_or_else(|err| err.into_inner());
         let session = guard.as_ref().ok_or_else(|| "游戏尚未运行".to_string())?;
         (
             session.pid,
             session.stop_requested.clone(),
             session.version_id.clone(),
+            session.log_path.clone(),
+            session.started_instant,
         )
     };
-    stop_requested.store(true, std::sync::atomic::Ordering::SeqCst);
+    stop_requested.store(true, Ordering::SeqCst);
+    let _ = app.emit(
+        "game-stopping",
+        serde_json::json!({ "pid": pid, "versionId": version_id }),
+    );
     #[cfg(windows)]
     {
+        use std::os::windows::process::CommandExt;
         let mut command = Command::new("taskkill");
-        command.arg("/PID").arg(pid.to_string()).arg("/T").arg("/F");
+        command
+            .arg("/PID")
+            .arg(pid.to_string())
+            .arg("/T")
+            .arg("/F")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        command.as_std_mut().creation_flags(0x0800_0000);
         let _ = command.status().await;
     }
     #[cfg(not(windows))]
@@ -2553,10 +2817,35 @@ pub async fn stop_game(app: AppHandle, state: State<'_, AppState>) -> CmdResult<
             .status()
             .await;
     }
-    let _ = app.emit(
-        "game-stopping",
-        serde_json::json!({ "pid": pid, "versionId": version_id }),
-    );
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    // If the process is already gone (for instance after closing the window
+    // directly) and the monitor hasn't cleared the session yet, recover now.
+    if !crate::state::is_process_alive(pid) {
+        let cleared = {
+            let mut guard = state.game.lock().unwrap_or_else(|err| err.into_inner());
+            if guard.as_ref().map(|session| session.pid) == Some(pid) {
+                *guard = None;
+                true
+            } else {
+                false
+            }
+        };
+        if cleared {
+            let report = CrashReport {
+                level: "info".to_string(),
+                kind: "stopped".to_string(),
+                exit_code: None,
+                title: "游戏已结束".to_string(),
+                summary: "进程已经结束，启动器已同步释放运行状态。".to_string(),
+                suggestions: Vec::new(),
+                log_path,
+                signal_line: None,
+                play_time_secs: started_instant.elapsed().as_secs(),
+            };
+            state.set_last_crash(report.clone());
+            let _ = app.emit("game-exit", report);
+        }
+    }
     Ok(())
 }
 
@@ -2579,45 +2868,43 @@ pub async fn read_latest_log(
     version_id: String,
 ) -> CmdResult<LogFilePayload> {
     let config = state.config();
-    if let Some(status) = state.game_status() {
-        if status.version_id == version_id {
-            let path = PathBuf::from(&status.log_path);
-            if path.exists() {
-                let content = capture_tail(&path, 800).map_err(|err| err.to_string())?;
-                return Ok(LogFilePayload {
-                    path: status.log_path,
-                    content,
-                });
-            }
-        }
-    }
+    let active_log_path = state
+        .game_status()
+        .filter(|status| status.version_id == version_id)
+        .map(|status| status.log_path);
     let log_dir = config.root().join(".creeper").join("logs").join(
         creeper_core::util::sanitize_component(&version_id)
             .unwrap_or_else(|| "version".to_string()),
     );
-    let latest = std::fs::read_dir(&log_dir)
-        .ok()
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| entry.ok().map(|e| e.path()))
-        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("log"))
-        .max_by_key(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok());
-    if let Some(path) = latest {
-        let content = capture_tail(&path, 800).map_err(|err| err.to_string())?;
-        return Ok(LogFilePayload {
-            path: path.to_string_lossy().to_string(),
-            content,
-        });
-    }
-    Err("还没有这个版本的启动日志".to_string())
-}
-
-fn capture_tail(path: &Path, max_lines: usize) -> Result<String> {
-    let content = std::fs::read_to_string(path)
-        .with_context(|| format!("无法读取日志：{}", path.display()))?;
-    let lines: Vec<&str> = content.lines().collect();
-    let start = lines.len().saturating_sub(max_lines);
-    Ok(lines[start..].join("\n"))
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<LogFilePayload> {
+        if let Some(log_path) = active_log_path {
+            let path = PathBuf::from(&log_path);
+            if path.exists() {
+                let content = launch::read_log_tail(&path, 800).map_err(|err| err.to_string())?;
+                return Ok(LogFilePayload {
+                    path: log_path,
+                    content,
+                });
+            }
+        }
+        let latest = std::fs::read_dir(&log_dir)
+            .ok()
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("log"))
+            .max_by_key(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok());
+        if let Some(path) = latest {
+            let content = launch::read_log_tail(&path, 800).map_err(|err| err.to_string())?;
+            return Ok(LogFilePayload {
+                path: path.to_string_lossy().to_string(),
+                content,
+            });
+        }
+        Err("还没有这个版本的启动日志".to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
 
 #[allow(clippy::permissions_set_readonly_false)]
@@ -2682,13 +2969,26 @@ pub async fn delete_version(state: State<'_, AppState>, version_id: String) -> C
     if state.install.lock().await.is_some() {
         return Err("安装/修复进行中，暂时不能删除版本".to_string());
     }
+    if state
+        .launch_cancel
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some()
+    {
+        return Err("游戏正在启动，请稍候或取消启动后再删除版本".to_string());
+    }
     if let Some(status) = state.game_status() {
         if status.version_id == version_id {
             return Err("该版本正在运行".to_string());
         }
     }
     let root = config.root();
-    let versions = version::scan_versions(&root).map_err(|err| err.to_string())?;
+    let root_for_scan = root.clone();
+    let versions =
+        tauri::async_runtime::spawn_blocking(move || version::scan_versions(&root_for_scan))
+            .await
+            .map_err(|err| err.to_string())?
+            .map_err(|err| err.to_string())?;
     if !versions.iter().any(|item| item.id == version_id) {
         return Err("版本不存在".to_string());
     }
@@ -2970,7 +3270,7 @@ pub async fn save_version_settings(
             {
                 config.version_settings.remove(&version_id);
             }
-            config.clone()
+            config.redacted()
         })
         .map_err(|err| err.to_string())?;
     Ok(config)
@@ -3026,9 +3326,14 @@ pub async fn open_path(
         }
         _ => return Err("未知目录".to_string()),
     };
-    if !path.exists() {
-        let _ = std::fs::create_dir_all(&path);
-    }
+    let path_for_dir = path.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if !path_for_dir.exists() {
+            let _ = std::fs::create_dir_all(&path_for_dir);
+        }
+    })
+    .await
+    .map_err(|err| err.to_string())?;
     #[cfg(windows)]
     {
         Command::new("explorer.exe")
@@ -3055,6 +3360,9 @@ pub async fn open_path(
 
 #[tauri::command]
 pub async fn open_external(url: String) -> CmdResult<()> {
+    if url.chars().any(char::is_control) {
+        return Err("外部链接格式无效".to_string());
+    }
     let parsed = reqwest::Url::parse(&url).map_err(|_| "外部链接格式无效".to_string())?;
     if parsed.scheme() != "https" {
         return Err("只允许打开 HTTPS 链接".to_string());
@@ -3075,10 +3383,11 @@ pub async fn open_external(url: String) -> CmdResult<()> {
     if !allowed {
         return Err("不支持的外部站点".to_string());
     }
+    let canonical = parsed.as_str();
     #[cfg(windows)]
     {
         std::process::Command::new("rundll32.exe")
-            .args(["url.dll,FileProtocolHandler", &url])
+            .args(["url.dll,FileProtocolHandler", canonical])
             .spawn()
             .map_err(|err| format!("无法打开浏览器：{err}"))?;
     }
@@ -3086,7 +3395,7 @@ pub async fn open_external(url: String) -> CmdResult<()> {
     {
         let program = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
         std::process::Command::new(program)
-            .arg(&url)
+            .arg(canonical)
             .spawn()
             .map_err(|err| format!("无法打开浏览器：{err}"))?;
     }
@@ -3097,9 +3406,16 @@ pub async fn open_external(url: String) -> CmdResult<()> {
 pub async fn reveal_latest_log(state: State<'_, AppState>) -> CmdResult<String> {
     let config = state.config();
     let log_dir = config.root().join(".creeper").join("logs");
-    if !log_dir.exists() {
-        std::fs::create_dir_all(&log_dir).map_err(|err| err.to_string())?;
-    }
+    let log_dir_for_create = log_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || -> std::io::Result<()> {
+        if !log_dir_for_create.exists() {
+            std::fs::create_dir_all(&log_dir_for_create)?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map_err(|err| err.to_string())?;
     #[cfg(windows)]
     {
         let _ = Command::new("explorer.exe").arg(&log_dir).spawn();

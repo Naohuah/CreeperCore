@@ -10,7 +10,6 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { CreeperMark } from "../../components/CreeperMark";
 import { SkinHead } from "../../components/SkinCanvas";
 import { api } from "../../lib/bridge";
 import { accountKindLabel, errorMessage, formatRelative } from "../../lib/format";
@@ -441,7 +440,7 @@ export function AccountDialog() {
         {accounts.length === 0 ? (
           <EmptyState
             compact
-            art={<CreeperMark size={24} muted />}
+            art={<UserRound size={18} />}
             title="还没有账户"
             description="先在上方创建离线账户或登录 Microsoft 账户，之后可以在这里切换。"
           />

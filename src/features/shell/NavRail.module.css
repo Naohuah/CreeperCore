@@ -10,8 +10,8 @@
   padding: 0 10px 10px;
   border-right: 1px solid var(--border);
   background: var(--bg-elev);
-  backdrop-filter: blur(var(--surface-blur));
-  transition: width var(--dur-slow) var(--ease-out), padding var(--dur-slow) var(--ease-out);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.32);
+  transition: width var(--dur-slow) var(--ease-spring), padding var(--dur-slow) var(--ease-spring);
   overflow: hidden;
 }
 

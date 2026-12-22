@@ -10,7 +10,7 @@ import { Badge, Button, FieldHint, Skeleton } from "../../../ui";
 import styles from "../Settings.module.css";
 
 const PROJECT_URL = "https://github.com/Naohuah/CreeperCore";
-const FALLBACK_VERSION = "0.1.8";
+const FALLBACK_VERSION = "0.1.9";
 
 export function AboutSection() {
   const toast = useAppStore((state) => state.toast);

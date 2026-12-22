@@ -475,7 +475,7 @@ let mockState: BootstrapData = {
     cpuThreads: 24,
     totalMemoryMb: 32604,
     usedMemoryMb: 14022,
-    launcherVersion: "0.1.8",
+    launcherVersion: "0.1.9",
   },
   diagnostics: diagnosticReport,
   mods,
@@ -1128,6 +1128,29 @@ export async function mockInvoke<T>(
       await new Promise((resolve) => window.setTimeout(resolve, 1200));
       const versionId = String(args.versionId);
       const version = mockState.versions.find((item) => item.id === versionId);
+      mockEventBus.emit("game-launch-stage", {
+        stage: "auth",
+        label: "校验玩家会话",
+        detail: "正在确认账户凭据与档案信息",
+      });
+      await delay(320);
+      mockEventBus.emit("game-launch-stage", {
+        stage: "java",
+        label: "匹配 Java 运行环境",
+        detail: `使用 Java ${mockState.selectedJava?.major ?? 21} 启动实例`,
+      });
+      await delay(300);
+      mockEventBus.emit("game-launch-stage", {
+        stage: "prepare",
+        label: "准备核心与运行库",
+        detail: "解析版本继承与本地运行库",
+      });
+      await delay(360);
+      mockEventBus.emit("game-launch-stage", {
+        stage: "spawn",
+        label: "启动 Java 进程",
+        detail: "创建游戏进程并接管实时日志",
+      });
       const result: LaunchGameResult = {
         pid: 24816,
         versionId,
@@ -1147,6 +1170,7 @@ export async function mockInvoke<T>(
         versionId,
         startedAt: result.startedAt,
         logPath: result.logPath,
+        ready: false,
       };
       mockState.logs = [];
       mockEventBus.emit("game-start", {
@@ -1154,6 +1178,11 @@ export async function mockInvoke<T>(
         versionId,
         startedAt: result.startedAt,
         logPath: result.logPath,
+      });
+      mockEventBus.emit("game-launch-stage", {
+        stage: "window",
+        label: "等待游戏窗口",
+        detail: "正在加载游戏与模组资源，窗口出现后自动就绪",
       });
       const lines = [
         "[10:42:01] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.9",
@@ -1189,10 +1218,19 @@ export async function mockInvoke<T>(
         });
       }, 260);
       window.setTimeout(() => {
-        mockEventBus.emit("game-ready", { pid: result.pid, versionId });
+        if (mockState.gameStatus?.pid === result.pid) {
+          mockState.gameStatus = { ...mockState.gameStatus, ready: true };
+          mockEventBus.emit("game-ready", { pid: result.pid, versionId });
+        }
       }, 2600);
       return result as T;
     }
+
+    case "cancel_launch":
+      return true as T;
+
+    case "close_launcher":
+      return undefined as T;
 
     case "stop_game": {
       if (mockGameLogTimer) clearInterval(mockGameLogTimer);
@@ -1273,7 +1311,7 @@ export async function mockInvoke<T>(
     case "get_app_info":
       return {
         name: "CreeperCore",
-        version: "0.1.8",
+        version: "0.1.9",
         identifier: "com.creepercore.launcher",
         debugBuild: true,
       } as T;

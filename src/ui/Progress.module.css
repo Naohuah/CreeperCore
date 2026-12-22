@@ -9,26 +9,27 @@
 .track {
   position: relative;
   width: 100%;
-  height: 6px;
+  height: 5px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--surface-4);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 .fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent-press), var(--accent));
-  transition: width var(--dur) var(--ease-out);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(90deg, var(--accent-press), var(--accent), var(--accent-hover));
+  transition: width var(--dur-slow) var(--ease-spring);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .indeterminate .fill {
   position: absolute;
-  width: 34%;
-  background: linear-gradient(90deg, transparent, var(--accent) 35%, var(--accent-hover) 55%, var(--accent) 68%, transparent);
-  animation: sl-progress-slide 1.25s var(--ease-in-out) infinite;
-  box-shadow: none;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, var(--accent) 32%, var(--accent-hover) 56%, var(--accent) 72%, transparent);
+  animation: sl-progress-slide 1.35s var(--ease-in-out) infinite;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 36%, transparent);
 }
 
 .lg {

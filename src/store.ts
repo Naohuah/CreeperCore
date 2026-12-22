@@ -14,10 +14,12 @@ import type {
   AppConfig,
   BootstrapData,
   CrashReport,
+  GameLaunchStagePayload,
   GameLogPayload,
   GameStartPayload,
   InstallProgress,
   InstallStartPayload,
+  LaunchStageKey,
   ModInfo,
   PageId,
 } from "./lib/types";
@@ -109,6 +111,7 @@ export interface ContentTask {
 
 export interface GameUiState {
   launching: boolean;
+  cancellingLaunch: boolean;
   running: boolean;
   ready: boolean;
   stopping: boolean;
@@ -116,6 +119,9 @@ export interface GameUiState {
   versionId: string | null;
   startedAt: string | null;
   logPath: string | null;
+  launchStage: LaunchStageKey | null;
+  launchStageLabel: string | null;
+  launchStageDetail: string | null;
   logs: GameLogLine[];
   result: CrashReport | null;
   overlayOpen: boolean;
@@ -171,12 +177,15 @@ interface AppStore {
   cancelInstall: () => Promise<void>;
   repair: (versionId?: string) => Promise<void>;
   launch: (versionId?: string, quickPlayWorld?: string) => Promise<void>;
+  cancelLaunch: () => Promise<void>;
   stopGame: () => Promise<void>;
+  syncGameStatus: () => Promise<void>;
   confirmStopGame: () => Promise<void>;
   restartGame: () => Promise<void>;
   showOverlay: () => void;
   hideOverlay: () => void;
   dismissGameResult: () => void;
+  noteLaunchStage: (payload: GameLaunchStagePayload) => void;
   noteGameStarted: (payload: GameStartPayload, warnings?: string[]) => void;
   noteGameLog: (payload: GameLogPayload) => void;
   noteGameExit: (report: CrashReport) => void;
@@ -185,6 +194,7 @@ interface AppStore {
 
 const emptyGame: GameUiState = {
   launching: false,
+  cancellingLaunch: false,
   running: false,
   ready: false,
   stopping: false,
@@ -192,6 +202,9 @@ const emptyGame: GameUiState = {
   versionId: null,
   startedAt: null,
   logPath: null,
+  launchStage: null,
+  launchStageLabel: null,
+  launchStageDetail: null,
   logs: [],
   result: null,
   overlayOpen: false,
@@ -215,6 +228,7 @@ function readSidebarCollapsed(): boolean {
 
 let toastSeq = 0;
 let refreshSeq = 0;
+let launchSeq = 0;
 const MAX_GAME_LOGS = 1200;
 const LOG_FLUSH_INTERVAL_MS = 60;
 let pendingGameLogs: GameLogLine[] = [];
@@ -308,8 +322,9 @@ export const useAppStore = create<AppStore>((set, get) => ({
         game = {
           ...previous,
           running: true,
-          ready: true,
+          ready: boot.gameStatus.ready ?? previous.ready,
           launching: false,
+          cancellingLaunch: false,
           stopping: false,
           pid: boot.gameStatus.pid,
           versionId: boot.gameStatus.versionId,
@@ -330,10 +345,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
           running: false,
           ready: false,
           launching: false,
+          cancellingLaunch: false,
           stopping: false,
           pid: null,
+          launchStage: null,
+          launchStageLabel: null,
+          launchStageDetail: null,
           versionId: previous.result ? previous.versionId : null,
-          startedAt: previous.result ? previous.startedAt : null,
+          startedAt: null,
           logPath: previous.result ? previous.logPath : null,
           logs: previous.result ? previous.logs : [],
         };
@@ -552,7 +571,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return;
     }
     if (get().game.running || get().game.launching) {
-      get().toast("info", "游戏已经在运行", "正在把窗口切回游戏状态");
       set((state) => ({ game: { ...state.game, overlayOpen: true } }));
       return;
     }
@@ -587,49 +605,99 @@ export const useAppStore = create<AppStore>((set, get) => ({
       // 模组扫描失败不应阻止正常启动。
     }
     clearPendingGameLogs();
+    const currentLaunchSeq = ++launchSeq;
+    const launchClock = new Date().toISOString();
     set((state) => ({
       game: {
         ...state.game,
         launching: true,
-        overlayOpen: true,
+        cancellingLaunch: false,
+        running: false,
+        ready: false,
+        stopping: false,
+        pid: null,
+        startedAt: launchClock,
+        logPath: null,
+        launchStage: "auth",
+        launchStageLabel: "校验玩家会话",
+        launchStageDetail: "正在读取账户信息与启动配置",
+        overlayOpen: false,
         collapsed: false,
         result: null,
         warnings: [],
         versionId: target,
         logs: [
           {
-            line: "正在构建启动链…",
+            line: "正在准备启动环境…",
             stream: "system",
-            timestamp: new Date().toISOString(),
+            timestamp: launchClock,
           },
         ],
       },
     }));
     try {
       const result = await api.launchGame(target, quickPlayWorld);
+      if (currentLaunchSeq !== launchSeq) return;
       recordLaunch(target);
-      set((state) => ({
-        game: {
-          ...state.game,
-          launching: false,
-          running: true,
-          ready: false,
-          stopping: false,
-          pid: result.pid,
-          versionId: result.versionId,
-          startedAt: result.startedAt,
-          logPath: result.logPath,
-          warnings: result.warnings,
-        },
-      }));
+      set((state) => {
+        // If the game process already exited before launch_game returned,
+        // never clobber the exit state back into "running".
+        if (state.game.result !== null) {
+          return state;
+        }
+        return {
+          game: {
+            ...state.game,
+            launching: false,
+            cancellingLaunch: false,
+            running: true,
+            ready: state.game.ready,
+            stopping: false,
+            pid: result.pid,
+            versionId: result.versionId,
+            startedAt: result.startedAt,
+            logPath: result.logPath,
+            launchStage: "window",
+            warnings: result.warnings,
+          },
+        };
+      });
     } catch (error) {
+      if (currentLaunchSeq !== launchSeq) return;
       const message = errorMessage(error);
+      if (message.includes("已取消启动")) {
+        set((state) => ({
+          game: {
+            ...state.game,
+            launching: false,
+            cancellingLaunch: false,
+            running: false,
+            ready: false,
+            pid: null,
+            startedAt: null,
+            launchStage: null,
+            launchStageLabel: null,
+            launchStageDetail: null,
+            overlayOpen: false,
+            collapsed: false,
+          },
+        }));
+        get().toast("info", "已取消启动");
+        return;
+      }
       set((state) => ({
         game: {
           ...state.game,
           launching: false,
+          cancellingLaunch: false,
           running: false,
           ready: false,
+          pid: null,
+          startedAt: null,
+          launchStage: null,
+          launchStageLabel: null,
+          launchStageDetail: null,
+          overlayOpen: true,
           result: {
             level: "error",
             kind: "launch",
@@ -650,13 +718,80 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
+  cancelLaunch: async () => {
+    if (!get().game.launching || get().game.cancellingLaunch) return;
+    set((state) => ({
+      game: { ...state.game, cancellingLaunch: true },
+    }));
+    try {
+      await api.cancelLaunch();
+    } catch (error) {
+      get().toast("error", "取消启动失败", errorMessage(error));
+      set((state) => ({
+        game: { ...state.game, cancellingLaunch: false },
+      }));
+    }
+  },
+
+  syncGameStatus: async () => {
+    const current = get().game;
+    if (!current.running || current.launching) return;
+    try {
+      const status = await api.getGameStatus();
+      const latest = get().game;
+      if (!latest.running || latest.launching) return;
+      if (!status) {
+        clearPendingGameLogs();
+        set((state) => ({
+          game: {
+            ...state.game,
+            launching: false,
+            cancellingLaunch: false,
+            running: false,
+            ready: false,
+            stopping: false,
+            pid: null,
+            startedAt: null,
+            launchStage: null,
+            launchStageLabel: null,
+            launchStageDetail: null,
+            overlayOpen: false,
+            collapsed: false,
+          },
+        }));
+      } else if (status.ready && !latest.ready) {
+        set((state) => ({
+          game: { ...state.game, ready: true },
+        }));
+      }
+    } catch {
+      // background status reconciliation should stay silent
+    }
+  },
+
   stopGame: async () => {
     if (!get().game.running) return;
     set((state) => ({ game: { ...state.game, stopping: true } }));
     try {
       await api.stopGame();
     } catch (error) {
-      get().toast("error", "终止失败", errorMessage(error));
+      const message = errorMessage(error);
+      if (message.includes("尚未运行")) {
+        set((state) => ({
+          game: {
+            ...state.game,
+            running: false,
+            ready: false,
+            stopping: false,
+            pid: null,
+            startedAt: null,
+            overlayOpen: false,
+            collapsed: false,
+          },
+        }));
+        return;
+      }
+      get().toast("error", "终止失败", message);
       set((state) => ({ game: { ...state.game, stopping: false } }));
     }
   },
@@ -701,7 +836,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
   showOverlay: () => set((state) => ({ game: { ...state.game, overlayOpen: true } })),
   hideOverlay: () =>
     set((state) => ({
-      game: { ...state.game, overlayOpen: false, collapsed: state.game.running },
+      game: {
+        ...state.game,
+        overlayOpen: false,
+        collapsed: state.game.running || state.game.launching,
+      },
     })),
   dismissGameResult: () => {
     if (!get().game.running) {
@@ -718,20 +857,33 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }));
   },
 
+  noteLaunchStage: (payload) => {
+    set((state) => ({
+      game: {
+        ...state.game,
+        launchStage: payload.stage,
+        launchStageLabel: payload.label,
+        launchStageDetail: payload.detail,
+      },
+    }));
+  },
+
   noteGameStarted: (payload, warnings = []) => {
     set((state) => ({
       game: {
         ...state.game,
         launching: false,
+        cancellingLaunch: false,
         running: true,
-        ready: false,
+        ready: state.game.ready && state.game.pid === payload.pid,
         stopping: false,
-        overlayOpen: true,
+        overlayOpen: state.game.overlayOpen,
         pid: payload.pid,
         versionId: payload.versionId,
         startedAt: payload.startedAt,
         logPath: payload.logPath,
-        warnings,
+        launchStage: "window",
+        warnings: warnings.length > 0 ? warnings : state.game.warnings,
       },
     }));
   },
@@ -771,10 +923,15 @@ export const useAppStore = create<AppStore>((set, get) => ({
       game: {
         ...current.game,
         launching: false,
+        cancellingLaunch: false,
         running: false,
         ready: false,
         stopping: false,
         pid: null,
+        startedAt: null,
+        launchStage: null,
+        launchStageLabel: null,
+        launchStageDetail: null,
         result: report,
         logs: drainPendingGameLogs(current.game.logs),
         overlayOpen: report.level !== "info" && showPanel,
@@ -842,13 +999,24 @@ async function connectEvents(): Promise<void> {
         useAppStore.getState().toast("error", "任务中断", message);
       }
     });
+    await listenEvent<GameLaunchStagePayload>("game-launch-stage", (payload) => {
+      useAppStore.getState().noteLaunchStage(payload);
+    });
     await listenEvent<GameStartPayload & { warnings?: string[] }>("game-start", (payload) => {
       useAppStore.getState().noteGameStarted(payload, payload.warnings ?? []);
     });
     await listenEvent<{ pid: number; versionId: string }>("game-ready", (payload) => {
-      void payload;
       const state = useAppStore.getState();
-      useAppStore.setState((current) => ({ game: { ...current.game, ready: true } }));
+      if (state.game.pid !== null && state.game.pid !== payload.pid) return;
+      useAppStore.setState((current) => ({
+        game: {
+          ...current.game,
+          launching: false,
+          running: true,
+          ready: true,
+          launchStage: "window",
+        },
+      }));
       if (!state.game.overlayOpen) {
         state.toast("success", "游戏已打开", "窗口已经出现，可以开始游戏了");
       }

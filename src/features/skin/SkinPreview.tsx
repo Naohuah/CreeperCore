@@ -4,6 +4,7 @@ import {
   ImagePlus,
   Info,
   RotateCcw,
+  Shirt,
   Undo2,
   UploadCloud,
   X,
@@ -12,7 +13,6 @@ import {
 import { cx } from "../../lib/format";
 import type { AccountProfile } from "../../lib/types";
 import { Badge, Button, Card, Switch } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import { SkinViewer3D, type SkinViewerHandle } from "./SkinViewer3D";
 import type { SkinStudio } from "./useSkinStudio";
 import styles from "./SkinPreview.module.css";
@@ -70,7 +70,9 @@ export function SkinPreview({
             <div className={styles.stageEmpty}>
               <span className={styles.stageEmptyArt}>
                 <span className={styles.stageEmptyHalo} aria-hidden="true" />
-                <CreeperMark size={104} />
+                <span className={styles.stageEmptyBadge}>
+                  <Shirt size={32} strokeWidth={1.7} />
+                </span>
               </span>
               <p className={styles.stageEmptyTitle}>还没有皮肤</p>
               <p className={styles.stageEmptyText}>

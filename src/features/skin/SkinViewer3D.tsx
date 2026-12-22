@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Box } from "lucide-react";
 
-import { CreeperMark } from "../../components/CreeperMark";
 import { errorMessage } from "../../lib/format";
 import { Button, Spinner } from "../../ui";
 import type { SkinViewer as SkinViewerInstance } from "skinview3d";
@@ -174,7 +173,9 @@ export function SkinViewer3D({
         <div className={styles.viewerOverlay}>
           <span className={styles.stageEmptyArt}>
             <span className={styles.stageEmptyHalo} aria-hidden="true" />
-            <CreeperMark size={96} />
+            <span className={styles.stageEmptyBadge}>
+              <Box size={32} strokeWidth={1.7} />
+            </span>
           </span>
           <p className={styles.stageEmptyTitle}>当前环境不支持 3D 预览</p>
           <p className={styles.stageEmptyText}>

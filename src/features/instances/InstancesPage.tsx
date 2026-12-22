@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   CircleAlert,
+  Layers3,
   LayoutGrid,
   List,
   Play,
@@ -29,7 +30,6 @@ import {
   Select,
   Skeleton,
 } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import { InstanceItem } from "./InstanceCard";
 import { useInstanceActions } from "./useInstanceActions";
 import { useInstanceMeta } from "./useInstanceMeta";
@@ -215,7 +215,7 @@ export function InstancesPage() {
             icon={<Play size={13} fill="currentColor" />}
             onClick={showOverlay}
           >
-            回到游戏
+            查看日志
           </Button>
           <Button size="sm" variant="ghost" icon={<Square size={13} />} onClick={() => void confirmStopGame()}>
             停止
@@ -304,7 +304,7 @@ export function InstancesPage() {
       {total === 0 ? (
         <div className={styles.emptyCard}>
           <EmptyState
-            art={<CreeperMark size={44} />}
+            art={<Layers3 size={24} />}
             title="从第一块方块开始"
             description="Creeper Core 只负责启动与管理本地游戏文件。安装一个游戏版本，或者把游戏目录指向已有的 .minecraft。"
             action={

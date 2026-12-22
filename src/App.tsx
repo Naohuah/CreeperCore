@@ -50,6 +50,8 @@ export default function App() {
   const boot = useAppStore((state) => state.boot);
   const bootError = useAppStore((state) => state.bootError);
   const initialize = useAppStore((state) => state.initialize);
+  const syncGameStatus = useAppStore((state) => state.syncGameStatus);
+  const gameRunning = useAppStore((state) => state.game.running);
   const diagnosticsOpen = useAppStore((state) => state.diagnosticsOpen);
   const setDiagnosticsOpen = useAppStore((state) => state.setDiagnosticsOpen);
   const hasWallpaper = useAppStore((state) => Boolean(state.theme.background));
@@ -61,6 +63,17 @@ export default function App() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    if (!gameRunning) return;
+    const sync = () => void syncGameStatus();
+    window.addEventListener("focus", sync);
+    const timer = window.setInterval(sync, 4000);
+    return () => {
+      window.removeEventListener("focus", sync);
+      window.clearInterval(timer);
+    };
+  }, [gameRunning, syncGameStatus]);
 
   useEffect(() => {
     if (typeof window.requestIdleCallback === "function") {

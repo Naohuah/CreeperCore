@@ -1,6 +1,5 @@
 import { UserRound } from "lucide-react";
 
-import { CreeperMark } from "../../../components/CreeperMark";
 import { SkinHead } from "../../../components/SkinCanvas";
 import { accountKindLabel, formatRelative } from "../../../lib/format";
 import { useAccountSkin } from "../../../lib/useAccountSkin";
@@ -22,7 +21,7 @@ export function AccountSection() {
     return (
       <div className={styles.accountEmpty}>
         <span className={styles.accountAvatar}>
-          <CreeperMark size={34} muted />
+          <UserRound size={22} />
         </span>
         <div className={styles.accountEmptyCopy}>
           <span className={styles.accountEmptyTitle}>还没有账户</span>

@@ -7,8 +7,8 @@
   justify-content: center;
   padding: 32px;
   background: var(--scrim);
-  backdrop-filter: blur(6px);
-  animation: sl-fade-in var(--dur) ease;
+  backdrop-filter: blur(10px) saturate(1.15);
+  animation: sl-fade-in var(--dur) var(--ease-out);
 }
 
 .panel {
@@ -18,11 +18,12 @@
   max-height: calc(100vh - 64px);
   width: 100%;
   flex-direction: column;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
-  background: var(--surface-1);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   box-shadow: var(--shadow-3);
-  animation: sl-scale-in var(--dur-slow) var(--ease-out);
+  animation: sl-scale-in var(--dur-slow) var(--ease-spring);
   outline: none;
   overflow: hidden;
 }
@@ -83,7 +84,7 @@
   gap: var(--space-2);
   padding: 14px 22px 18px;
   border-top: 1px solid var(--border);
-  background: var(--surface-2);
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
 }
 
 /* Drawer */
@@ -92,7 +93,7 @@
   inset: 0;
   z-index: 80;
   background: var(--scrim);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
   animation: sl-fade-in var(--dur) ease;
 }
 
@@ -105,10 +106,11 @@
   display: flex;
   max-width: calc(100vw - 80px);
   flex-direction: column;
-  border-left: 1px solid var(--border-strong);
-  background: var(--surface-1);
+  border-left: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   box-shadow: var(--shadow-3);
-  animation: sl-slide-in-right var(--dur-slow) var(--ease-out);
+  animation: sl-slide-in-right var(--dur-slow) var(--ease-spring);
   outline: none;
 }
 

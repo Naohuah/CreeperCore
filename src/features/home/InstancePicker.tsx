@@ -1,10 +1,9 @@
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight, Layers3 } from "lucide-react";
 
 import { instanceLabel, loaderLabel, relativeFrom } from "../../lib/format";
 import { historyFor } from "../../lib/history";
 import { useAppStore } from "../../store";
 import { Button, Dialog, EmptyState, InstanceIcon } from "../../ui";
-import { CreeperMark } from "../../components/CreeperMark";
 import styles from "./InstancePicker.module.css";
 
 export function InstancePicker({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -36,7 +35,7 @@ export function InstancePicker({ open, onClose }: { open: boolean; onClose: () =
       {versions.length === 0 ? (
         <EmptyState
           compact
-          art={<CreeperMark size={38} muted />}
+          art={<Layers3 size={20} />}
           title="还没有安装版本"
           description="先安装一个游戏版本，再从这里选择。"
           action={

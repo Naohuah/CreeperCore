@@ -19,6 +19,7 @@
   background:
     linear-gradient(100deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%),
     var(--surface-1);
+  backdrop-filter: blur(var(--surface-blur));
   animation: sl-fade-in var(--dur) var(--ease-out);
 }
 
@@ -88,6 +89,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+  backdrop-filter: blur(var(--surface-blur));
 }
 
 .viewButton {

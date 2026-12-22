@@ -6,12 +6,12 @@
   width: 348px;
   max-width: calc(100vw - 32px);
   overflow: hidden;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  background: var(--surface-1);
+  background: var(--glass-bg-strong);
   box-shadow: var(--shadow-2);
-  animation: sl-slide-in-right var(--dur-slow) var(--ease-out);
-  backdrop-filter: blur(14px);
+  animation: sl-slide-in-right var(--dur-slow) var(--ease-spring);
+  backdrop-filter: blur(22px) saturate(1.35);
 }
 
 .inner { padding: 12px 13px; }

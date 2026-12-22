@@ -65,7 +65,7 @@ fn apply_window_geometry(window: &WebviewWindow) {
     let _ = window.set_focus();
 }
 
-fn remember_window_size(window: &WebviewWindow) {
+pub(crate) fn remember_window_size(window: &WebviewWindow) {
     let scale = window.scale_factor().unwrap_or(1.0);
     if let Ok(size) = window.inner_size() {
         let logical = size.to_logical::<f64>(scale);
@@ -124,9 +124,16 @@ pub fn run() {
                 }
                 apply_window_geometry(&window);
                 let handle = window.clone();
+                let app_handle = app.handle().clone();
                 window.on_window_event(move |event| {
                     if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
                         remember_window_size(&handle);
+                        for (label, other) in app_handle.webview_windows() {
+                            if label != "main" {
+                                let _ = other.close();
+                            }
+                        }
+                        app_handle.exit(0);
                     }
                 });
             }
@@ -178,7 +185,9 @@ pub fn run() {
             commands::restore_backup,
             commands::delete_backup,
             commands::launch_game,
+            commands::cancel_launch,
             commands::stop_game,
+            commands::close_launcher,
             commands::get_game_status,
             commands::get_game_logs,
             commands::read_latest_log,
