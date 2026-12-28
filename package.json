@@ -12,10 +12,7 @@
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "desktop:exe": "tauri build --no-bundle",
-    "shot": "node scripts/qa/shot.mjs",
-    "audit": "node scripts/qa/audit.mjs",
-    "screenshots": "node scripts/qa/screenshots.mjs"
+    "desktop:exe": "tauri build --no-bundle"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

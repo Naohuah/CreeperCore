@@ -18,17 +18,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1
 ## 结构
 
 ```text
-core/        Rust 引擎：版本、下载、启动、模组、备份、MSA
-src-tauri/   Tauri 命令、窗口、系统集成
+core/        Rust 启动核心（版本、下载、加载器、Java、登录、模组、备份、整合包、崩溃归因）
+src-tauri/   Tauri 桌面壳、窗口、并发进程与 IPC 命令
 src/         React 界面、bridge、mock 预览
-docs/        架构、设计、路线图、第三方说明
+docs/        隐私、安全、第三方说明与 v0.2.0 截图
 ```
 
-提交前请至少运行：
+提交前请运行：
 
 ```powershell
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+pnpm test
 pnpm build
-cargo check --workspace
+pnpm test:e2e
 ```
 
 请保持改动聚焦，避免把构建产物、截图、账号数据或本机路径提交到仓库。

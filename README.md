@@ -115,7 +115,7 @@ scripts/              构建辅助与 Playwright QA 脚本
 
 ## 数据与隐私
 
-启动器不收集任何使用统计，也不会自动上传日志或配置。具体存储位置与联网清单见 [PRIVACY.md](PRIVACY.md)，安全反馈见 [SECURITY.md](SECURITY.md)。
+启动器不收集任何使用统计，也不会自动上传日志或配置。具体存储位置与联网清单见 [docs/PRIVACY.md](docs/PRIVACY.md)，安全反馈见 [docs/SECURITY.md](docs/SECURITY.md)，参与贡献见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
 
 ## 当前局限（如实说明）
 
