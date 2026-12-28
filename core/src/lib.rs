@@ -7,6 +7,7 @@
 pub mod auth;
 pub mod backups;
 pub mod config;
+pub mod crash;
 pub mod diagnose;
 pub mod download;
 pub mod java;
@@ -14,14 +15,17 @@ pub mod java_runtime;
 pub mod launch;
 pub mod loader_install;
 pub mod model;
+pub mod modpack;
 pub mod modrinth;
 pub mod msa;
 pub mod mods;
 pub mod offline_skin;
 pub mod secret;
 pub mod system;
+pub mod updater;
 pub mod util;
 pub mod version;
+pub mod yggdrasil;
 
 pub use model::*;
 

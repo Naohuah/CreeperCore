@@ -4,10 +4,12 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  FileDown,
   FolderOpen,
   RotateCcw,
   Square,
   Terminal,
+  Wrench,
   X,
 } from "lucide-react";
 
@@ -19,10 +21,11 @@ import {
   instanceLabel,
   loaderLabel,
 } from "../../lib/format";
-import type { LaunchStageKey } from "../../lib/types";
+import type { CrashFixAction, LaunchStageKey } from "../../lib/types";
 import { useNow } from "../../lib/useNow";
 import { useAppStore } from "../../store";
 import { Button, IconButton, InstanceIcon, ProgressBar } from "../../ui";
+import { executeCrashFix } from "./crashActions";
 import styles from "./LaunchOverlay.module.css";
 
 interface Milestone {
@@ -46,11 +49,13 @@ export function LaunchOverlay() {
   const dismissGameResult = useAppStore((state) => state.dismissGameResult);
   const cancelLaunch = useAppStore((state) => state.cancelLaunch);
   const confirmStopGame = useAppStore((state) => state.confirmStopGame);
+  const selectSession = useAppStore((state) => state.selectSession);
   const launch = useAppStore((state) => state.launch);
   const repair = useAppStore((state) => state.repair);
-  const navigate = useAppStore((state) => state.navigate);
   const toast = useAppStore((state) => state.toast);
   const [logOpen, setLogOpen] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [exportingDiag, setExportingDiag] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const now = useNow(1000, game.overlayOpen && (game.launching || game.running));
 
@@ -67,6 +72,7 @@ export function LaunchOverlay() {
   useEffect(() => {
     if (!open) {
       setLogOpen(false);
+      setBusyAction(null);
       return;
     }
     if (!error) {
@@ -146,6 +152,37 @@ export function LaunchOverlay() {
     }
   };
 
+  const runFixAction = async (action: CrashFixAction) => {
+    if (busyAction) return;
+    const key = `${action.kind}:${action.value ?? action.label}`;
+    setBusyAction(key);
+    try {
+      await executeCrashFix(action, game.versionId);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const exportDiag = async () => {
+    if (exportingDiag) return;
+    setExportingDiag(true);
+    try {
+      const saved = await api.exportDiagnosticBundle();
+      toast("success", "诊断报告已导出", saved);
+    } catch (err) {
+      toast("error", "导出诊断报告失败", errorMessage(err));
+    } finally {
+      setExportingDiag(false);
+    }
+  };
+
+  const crashActions = error?.actions ?? [];
+  const hasRepairAction = crashActions.some((item) => item.kind === "repair_files");
+  const hasDiagAction = crashActions.some((item) => item.kind === "export_diagnostics");
+  const missingMods = error?.missingMods ?? [];
+  const culprits = (error?.culprits ?? []).filter((m) => !missingMods.includes(m));
+  const evidence = error?.evidence ?? [];
+
   const loaderText = version ? loaderLabel(version.loader) : null;
   const showLoaderTag = Boolean(
     loaderText && !label.toLowerCase().includes(loaderText.toLowerCase()),
@@ -175,36 +212,109 @@ export function LaunchOverlay() {
           />
         </div>
 
+        {game.sessions.length > 1 && (
+          <div className={styles.sessionBar} role="tablist" aria-label="运行中的游戏会话">
+            {game.sessions.map((session) => {
+              const active = session.pid === game.pid;
+              return (
+                <button
+                  key={session.pid}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={cx(styles.sessionChip, active && styles.sessionChipActive)}
+                  onClick={() => void selectSession(session.pid)}
+                >
+                  <span className={styles.sessionChipName}>{session.versionId}</span>
+                  <span className={cx(styles.sessionChipPid, "sl-mono")}>#{session.pid}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className={styles.body}>
           {error ? (
             <div className={styles.stageCenter}>
               <div className={styles.errorOrb}>
-                <AlertTriangle size={28} />
+                <AlertTriangle size={24} />
               </div>
               <h2 className={styles.title}>{error.title}</h2>
               <p className={styles.subtitle}>{error.summary}</p>
-              {error.culprits && error.culprits.length > 0 && (
-                <div className={styles.culpritBlock}>
-                  <span className={styles.culpritLabel}>疑似冲突模组</span>
-                  <div className={styles.culpritChips}>
-                    {error.culprits.map((mod) => (
-                      <span key={mod} className={cx(styles.culpritChip, "sl-mono")}>
-                        {mod}
-                      </span>
-                    ))}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      dismissGameResult();
-                      navigate("mods");
-                    }}
-                  >
-                    前往模组页排查
-                  </Button>
+
+              {(error.exitCode !== null || error.confidence) && (
+                <div className={styles.diagMeta}>
+                  {error.confidence === "high" && (
+                    <span className={styles.diagTagStrong}>已定位原因</span>
+                  )}
+                  {error.confidence === "medium" && (
+                    <span className={styles.diagTag}>可能原因</span>
+                  )}
+                  {error.exitCode !== null && (
+                    <span className={cx(styles.diagTag, "sl-mono")}>
+                      退出码 {error.exitCode}
+                    </span>
+                  )}
+                  {error.requiredJava ? (
+                    <span className={cx(styles.diagTag, "sl-mono")}>
+                      要求 Java {error.requiredJava}
+                    </span>
+                  ) : null}
                 </div>
               )}
+
+              {crashActions.length > 0 && (
+                <div className={styles.fixStrip}>
+                  {crashActions.map((act) => {
+                    const key = `${act.kind}:${act.value ?? act.label}`;
+                    const loading = busyAction === key;
+                    return (
+                      <Button
+                        key={key}
+                        size="sm"
+                        variant={act.primary ? "primary" : "secondary"}
+                        icon={act.primary ? <Wrench size={13} /> : undefined}
+                        loading={loading}
+                        disabled={busyAction !== null && !loading}
+                        title={act.detail ?? undefined}
+                        onClick={() => void runFixAction(act)}
+                      >
+                        {act.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {(missingMods.length > 0 || culprits.length > 0) && (
+                <div className={styles.culpritBlock}>
+                  {missingMods.length > 0 && (
+                    <div className={styles.culpritGroup}>
+                      <span className={styles.culpritLabel}>缺失前置</span>
+                      <div className={styles.culpritChips}>
+                        {missingMods.map((mod) => (
+                          <span key={mod} className={cx(styles.culpritChip, "sl-mono")}>
+                            {mod}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {culprits.length > 0 && (
+                    <div className={styles.culpritGroup}>
+                      <span className={styles.culpritLabel}>疑似涉及模组</span>
+                      <div className={styles.culpritChips}>
+                        {culprits.map((mod) => (
+                          <span key={mod} className={cx(styles.culpritChip, "sl-mono")}>
+                            {mod}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {error.suggestions.length > 0 && (
                 <div className={styles.suggestions}>
                   {error.suggestions.map((suggestion) => (
@@ -214,20 +324,50 @@ export function LaunchOverlay() {
                   ))}
                 </div>
               )}
-              {game.logs.length > 0 && (
-                <div className={cx(styles.log, styles.logInline)}>
-                  {game.logs.slice(-10).map((line, index) => (
-                    <span
-                      key={index}
-                      className={cx(
-                        styles.logLine,
-                        /error|exception|failed/i.test(line.line) && styles.logLineError,
-                      )}
-                    >
-                      {line.line}
+
+              {evidence.length > 0 && (
+                <div className={styles.evidenceBox}>
+                  <span className={styles.evidenceLabel}>关键崩溃线索</span>
+                  {evidence.map((line, index) => (
+                    <span key={index} className={cx(styles.evidenceLine, "sl-mono")}>
+                      {line}
                     </span>
                   ))}
                 </div>
+              )}
+
+              {game.logs.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.logToggle}
+                    onClick={() => setLogOpen((current) => !current)}
+                  >
+                    <span className={styles.logToggleLeft}>
+                      <Terminal size={13} />
+                      <span>最近日志</span>
+                      <span className={cx(styles.logCount, "sl-mono")}>
+                        {Math.min(game.logs.length, 16)}
+                      </span>
+                    </span>
+                    {logOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                  {logOpen && (
+                    <div className={styles.log}>
+                      {game.logs.slice(-16).map((line, index) => (
+                        <span
+                          key={index}
+                          className={cx(
+                            styles.logLine,
+                            /error|exception|failed/i.test(line.line) && styles.logLineError,
+                          )}
+                        >
+                          {line.line}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           ) : succeeded ? (
@@ -407,31 +547,48 @@ export function LaunchOverlay() {
         </div>
 
         <footer className={styles.footer}>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<FolderOpen size={14} />}
-            onClick={() => void openLogFolder()}
-          >
-            日志目录
-          </Button>
+          <div className={styles.footerLeft}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<FolderOpen size={14} />}
+              onClick={() => void openLogFolder()}
+            >
+              日志目录
+            </Button>
+            {error && !hasDiagAction && (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<FileDown size={14} />}
+                loading={exportingDiag}
+                onClick={() => void exportDiag()}
+              >
+                诊断报告
+              </Button>
+            )}
+          </div>
           <div className={styles.footerActions}>
             {error ? (
               <>
+                {!hasRepairAction && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busyAction !== null}
+                    onClick={() => {
+                      dismissGameResult();
+                      void repair(game.versionId ?? undefined);
+                    }}
+                  >
+                    修复文件
+                  </Button>
+                )}
                 <Button
                   size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    dismissGameResult();
-                    void repair(game.versionId ?? undefined);
-                  }}
-                >
-                  修复文件
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
+                  variant={crashActions.some((a) => a.primary) ? "secondary" : "primary"}
                   icon={<RotateCcw size={14} />}
+                  disabled={busyAction !== null}
                   onClick={() => {
                     dismissGameResult();
                     void launch(game.versionId ?? undefined);

@@ -1,6 +1,6 @@
+import { motion } from "framer-motion";
 import {
   Archive,
-  Check,
   CircleAlert,
   Copy,
   EllipsisVertical,
@@ -31,6 +31,7 @@ import {
   Skeleton,
   Spinner,
 } from "../../ui";
+import { EASE_FLUID } from "../../components/MotionKit";
 import type { InstanceMeta } from "./useInstanceMeta";
 import { BUSY_LABEL, useInstanceActions } from "./useInstanceActions";
 import styles from "./InstancesPage.module.css";
@@ -98,6 +99,7 @@ function InstanceMenuItems({
 }
 
 interface InstanceItemProps {
+  index?: number;
   version: VersionSummary;
   view: InstanceView;
   coverUrl?: string | null;
@@ -111,6 +113,7 @@ interface InstanceItemProps {
 }
 
 export function InstanceItem({
+  index = 0,
   version,
   view,
   coverUrl,
@@ -180,7 +183,7 @@ export function InstanceItem({
           ? {
               label: "进入游戏",
               variant: "secondary" as const,
-              icon: <Play size={14} fill="currentColor" />,
+              icon: null,
               loading: false,
               disabled: true,
             }
@@ -188,14 +191,14 @@ export function InstanceItem({
             ? {
                 label: "创建账户",
                 variant: current ? ("primary" as const) : ("secondary" as const),
-                icon: <LogIn size={14} />,
+                icon: null,
                 loading: false,
                 disabled: false,
               }
             : {
                 label: current ? "进入游戏" : "启动",
                 variant: current ? ("soft" as const) : ("secondary" as const),
-                icon: <Play size={14} fill="currentColor" />,
+                icon: null,
                 loading: false,
                 disabled: false,
               };
@@ -227,7 +230,10 @@ export function InstanceItem({
 
   if (view === "list") {
     return (
-      <div
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, delay: Math.min(index * 0.035, 0.22), ease: EASE_FLUID }}
         className={cx(styles.row, current && styles.rowCurrent, running && styles.rowRunning)}
         aria-busy={Boolean(busy)}
       >
@@ -329,13 +335,20 @@ export function InstanceItem({
             {menu}
           </Menu>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <article
-      className={cx(styles.card, current && styles.cardCurrent, running && styles.cardRunning)}
+    <motion.article
+      initial={{ opacity: 0, y: 14, scale: 0.988 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.32, delay: Math.min(index * 0.04, 0.24), ease: EASE_FLUID }}
+      className={cx(
+        styles.card,
+        current && styles.cardCurrent,
+        running && styles.cardRunning,
+      )}
       aria-busy={Boolean(busy)}
     >
       <div className={styles.cardBody}>
@@ -379,10 +392,7 @@ export function InstanceItem({
                 缺失
               </span>
             ) : current ? (
-              <span className={cx(styles.miniBadge, styles.miniCurrent)}>
-                <Check size={11} strokeWidth={2.8} />
-                当前
-              </span>
+              <span className={cx(styles.miniBadge, styles.miniCurrent)}>当前</span>
             ) : null}
             <Menu
               trigger={
@@ -457,6 +467,6 @@ export function InstanceItem({
           <span>{BUSY_LABEL[busy.kind]}</span>
         </div>
       )}
-    </article>
+    </motion.article>
   );
 }

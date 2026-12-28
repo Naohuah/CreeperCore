@@ -329,11 +329,11 @@ pub struct AccountProfile {
     pub id: String,
     pub username: String,
     pub uuid: String,
-    /// offline | msa
+    /// offline | msa | authlib
     pub kind: String,
     pub created_at: String,
     pub last_used: Option<String>,
-    /// Short-lived Minecraft access token.
+    /// Short-lived Minecraft / Yggdrasil access token.
     #[serde(default)]
     pub access_token: Option<String>,
     /// Microsoft OAuth refresh token. Never prompt for or store passwords.
@@ -345,6 +345,15 @@ pub struct AccountProfile {
     /// Xbox Live user id, used by official-style `--xuid` launch args.
     #[serde(default)]
     pub xuid: Option<String>,
+    /// Yggdrasil API root URL (Authlib-Injector external login).
+    #[serde(default)]
+    pub server_url: Option<String>,
+    /// Human-readable skin server name (e.g. "LittleSkin").
+    #[serde(default)]
+    pub server_name: Option<String>,
+    /// Yggdrasil clientToken paired with `access_token`.
+    #[serde(default)]
+    pub client_token: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -393,6 +402,12 @@ pub struct LaunchSettings {
     /// World folder name under gameDir/saves. Forwarded as
     /// --quickPlaySingleplayer so modern clients can skip the title screen.
     pub quick_play_world: Option<String>,
+    /// Path to verified `authlib-injector.jar` when launching an `authlib` account.
+    #[serde(default)]
+    pub authlib_injector_jar: Option<String>,
+    /// Base64-encoded Yggdrasil API metadata for `-Dauthlibinjector.yggdrasil.prefetched`.
+    #[serde(default)]
+    pub authlib_prefetched_b64: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -420,12 +435,39 @@ pub struct LoaderVersionItem {
     pub recommended: bool,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CrashFixAction {
+    /// Machine-readable executable fix kind:
+    /// install_java | raise_memory | lower_memory | reset_jvm_args | disable_mods
+    /// | search_mod | open_mods | repair_files | open_backups | open_accounts
+    /// | open_config | open_crash_report | export_diagnostics
+    pub kind: String,
+    pub label: String,
+    #[serde(default)]
+    pub detail: Option<String>,
+    #[serde(default)]
+    pub primary: bool,
+    /// Optional scalar payload (Java major e.g. "21", memory MB e.g. "6144", mod id, file path).
+    #[serde(default)]
+    pub value: Option<String>,
+    /// Optional target list (e.g. exact mod jar filenames to disable).
+    #[serde(default)]
+    pub targets: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CrashReport {
     pub level: String,
-    /// exited | crashed | java | memory | graphics | mods | files | unknown
+    /// closed | stopped | java | memory | graphics | mods | files | auth | config | world | unknown
     pub kind: String,
+    /// Specific rule identifier (e.g. "java_too_old", "optifine_sodium_conflict", "heap_oom").
+    #[serde(default)]
+    pub code: String,
+    /// Diagnosis certainty: "high" | "medium" | "low"
+    #[serde(default)]
+    pub confidence: String,
     pub exit_code: Option<i32>,
     pub title: String,
     pub summary: String,
@@ -436,9 +478,27 @@ pub struct CrashReport {
     /// Pinpointed culprit mod ids/names extracted from stack traces or Mixin errors.
     #[serde(default)]
     pub culprits: Vec<String>,
+    /// Extracted missing dependency mod ids (Fabric/Quilt/Forge/NeoForge).
+    #[serde(default)]
+    pub missing_mods: Vec<String>,
+    /// Matched installed `.jar` filenames in `mods/` corresponding to `culprits`.
+    #[serde(default)]
+    pub matched_mod_files: Vec<String>,
+    /// Exact required Java major version if detected (e.g., 8, 17, 21).
+    #[serde(default)]
+    pub required_java: Option<u32>,
+    /// Fresh `crash-reports/crash-*.txt` or `hs_err_pid*.log` produced by this session.
+    #[serde(default)]
+    pub crash_report_path: Option<String>,
+    /// Curated key diagnostic lines supporting the diagnosis.
+    #[serde(default)]
+    pub evidence: Vec<String>,
     /// Extracted Java `Caused by:` chain (top-most frames first).
     #[serde(default)]
     pub cause_chain: Vec<String>,
+    /// Ordered list of actionable one-click fixes surfaced by the UI.
+    #[serde(default)]
+    pub actions: Vec<CrashFixAction>,
 }
 
 // ---------------------------------------------------------------------------

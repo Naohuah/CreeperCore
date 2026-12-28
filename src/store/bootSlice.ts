@@ -42,20 +42,27 @@ export const createBootSlice: SliceCreator<BootSlice> = (set, get) => ({
       if (seq !== refreshSeq) return;
       const previous = get().game;
       let game = previous;
-      if (boot.gameStatus) {
+      const runningSessions =
+        boot.runningSessions ?? (boot.gameStatus ? [boot.gameStatus] : []);
+      const primarySession =
+        runningSessions.find((session) => session.pid === previous.pid) ??
+        runningSessions[0] ??
+        boot.gameStatus;
+      if (primarySession) {
         game = {
           ...previous,
           running: true,
-          ready: boot.gameStatus.ready ?? previous.ready,
+          ready: primarySession.ready ?? previous.ready,
           launching: false,
           cancellingLaunch: false,
           stopping: false,
-          pid: boot.gameStatus.pid,
-          versionId: boot.gameStatus.versionId,
-          startedAt: boot.gameStatus.startedAt,
-          logPath: boot.gameStatus.logPath,
+          pid: primarySession.pid,
+          versionId: primarySession.versionId,
+          startedAt: primarySession.startedAt,
+          logPath: primarySession.logPath,
+          sessions: runningSessions,
           logs:
-            previous.logs.length > 0
+            previous.logs.length > 0 && previous.pid === primarySession.pid
               ? previous.logs
               : boot.logs.map((line) => ({
                   line,
@@ -72,6 +79,7 @@ export const createBootSlice: SliceCreator<BootSlice> = (set, get) => ({
           cancellingLaunch: false,
           stopping: false,
           pid: null,
+          sessions: [],
           launchStage: null,
           launchStageLabel: null,
           launchStageDetail: null,

@@ -338,6 +338,17 @@ code.factValue { font-family: var(--font-mono); }
   line-height: 1.55;
 }
 
+:global(:root[data-aesthetic="compact"]) .actionRow,
+:global(:root[data-aesthetic="compact"]) .danger {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+:global(:root[data-aesthetic="compact"]) .fieldHint {
+  text-align: left;
+}
+
 .dangerNote {
   display: block;
   margin-top: 4px;

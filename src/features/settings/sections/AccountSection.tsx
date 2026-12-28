@@ -49,7 +49,7 @@ export function AccountSection() {
       <div className={styles.accountCopy}>
         <span className={styles.accountName}>{account.username}</span>
         <span className={styles.accountMeta}>
-          <span>{accountKindLabel(account.kind)}</span>
+          <span>{accountKindLabel(account.kind, account.serverName)}</span>
           <span aria-hidden="true">·</span>
           <span>最近使用 {formatRelative(account.lastUsed)}</span>
           {accountCount > 1 && (
@@ -61,8 +61,8 @@ export function AccountSection() {
         </span>
       </div>
       <div className={styles.accountActions}>
-        <Badge tone={account.kind === "msa" ? "accent" : "neutral"}>
-          {account.kind === "msa" ? "正版" : "离线"}
+        <Badge tone={account.kind === "msa" || account.kind === "authlib" ? "accent" : "neutral"}>
+          {account.kind === "msa" ? "正版" : account.kind === "authlib" ? "外置" : "离线"}
         </Badge>
         <Button
           size="sm"

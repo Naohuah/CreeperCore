@@ -11,7 +11,7 @@
   gap: 14px;
 }
 
-/* ---------- Slim Context Strip ---------- */
+/* ---------- Frameless Context Bar ---------- */
 .contextStrip {
   display: flex;
   min-width: 0;
@@ -19,12 +19,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  backdrop-filter: blur(var(--surface-blur));
-  box-shadow: var(--shadow-1);
+  padding: 2px 0;
 }
 
 .contextLeft {
@@ -39,6 +34,28 @@
 .instanceSelect {
   width: 220px;
   max-width: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .instanceSelect {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+:global(:root[data-aesthetic="compact"]) .metaItem {
+  flex-basis: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:global(:root[data-aesthetic="compact"]) .stat {
+  padding: 10px 10px;
+}
+
+:global(:root[data-aesthetic="compact"]) .statValue {
+  font-size: var(--text-lg);
 }
 
 .loaderChip {
@@ -184,6 +201,14 @@
   border-radius: var(--radius-lg);
 }
 
+:global(:root[data-aesthetic="editorial"]) .listCard {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -191,19 +216,30 @@
 
 .row {
   display: flex;
-  min-height: 64px;
+  min-height: 62px;
   align-items: center;
   gap: 14px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   transition: background var(--dur-fast) ease;
 }
 
+:global(:root[data-aesthetic="editorial"]) .row {
+  padding: 12px 4px;
+  border-radius: var(--radius-xs);
+}
+
 .row + .row {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hairline);
 }
 
 .row:hover {
   background: var(--surface-2);
+}
+
+.kindLabel {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .rowIcon {
@@ -272,6 +308,30 @@
 
 .rowActions :global(button) {
   flex: none;
+}
+
+:global(:root[data-aesthetic="compact"]) .row {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding: 11px 12px;
+  gap: 8px 10px;
+}
+
+:global(:root[data-aesthetic="compact"]) .rowCopy {
+  flex: 1 1 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .rowMeta {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  padding-left: 0;
+  gap: 6px 10px;
+  align-self: center;
+}
+
+:global(:root[data-aesthetic="compact"]) .rowActions {
+  flex: none;
+  margin-left: auto;
 }
 
 /* ---------- Skeleton ---------- */

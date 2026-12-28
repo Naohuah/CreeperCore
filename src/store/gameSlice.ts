@@ -48,7 +48,14 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
       get().toast("warning", "没有可启动的实例", "先在资源中心安装一个游戏版本");
       return;
     }
-    if (get().game.running || get().game.launching) {
+    const currentGame = get().game;
+    if (currentGame.launching) {
+      set((state) => ({ game: { ...state.game, overlayOpen: true } }));
+      return;
+    }
+    const existingSession = currentGame.sessions.find((s) => s.versionId === target);
+    if (existingSession) {
+      await get().selectSession(existingSession.pid);
       set((state) => ({ game: { ...state.game, overlayOpen: true } }));
       return;
     }
@@ -119,19 +126,32 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
       if (currentLaunchSeq !== launchSeq) return;
       recordLaunch(target);
       set((state) => {
-        if (state.game.result !== null) return state;
+        const nextSessions = [
+          {
+            pid: result.pid,
+            versionId: result.versionId,
+            startedAt: result.startedAt,
+            logPath: result.logPath,
+            ready: state.game.ready && state.game.pid === result.pid,
+          },
+          ...state.game.sessions.filter((session) => session.pid !== result.pid),
+        ];
+        if (state.game.result !== null) {
+          return { game: { ...state.game, sessions: nextSessions } };
+        }
         return {
           game: {
             ...state.game,
             launching: false,
             cancellingLaunch: false,
             running: true,
-            ready: state.game.ready,
+            ready: state.game.ready && state.game.pid === result.pid,
             stopping: false,
             pid: result.pid,
             versionId: result.versionId,
             startedAt: result.startedAt,
             logPath: result.logPath,
+            sessions: nextSessions,
             launchStage: "window",
             warnings: result.warnings,
           },
@@ -212,12 +232,12 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
 
   syncGameStatus: async () => {
     const current = get().game;
-    if (!current.running || current.launching) return;
+    if ((!current.running && current.sessions.length === 0) || current.launching) return;
     try {
-      const status = await api.getGameStatus();
+      const sessions = await api.getRunningSessions();
       const latest = get().game;
-      if (!latest.running || latest.launching) return;
-      if (!status) {
+      if (latest.launching) return;
+      if (sessions.length === 0) {
         clearPendingGameLogs();
         set((state) => ({
           game: {
@@ -228,6 +248,7 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
             ready: false,
             stopping: false,
             pid: null,
+            sessions: [],
             startedAt: null,
             launchStage: null,
             launchStageLabel: null,
@@ -236,9 +257,20 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
             collapsed: false,
           },
         }));
-      } else if (status.ready && !latest.ready) {
+      } else {
+        const active =
+          sessions.find((session) => session.pid === latest.pid) ?? sessions[0];
         set((state) => ({
-          game: { ...state.game, ready: true },
+          game: {
+            ...state.game,
+            running: true,
+            pid: active.pid,
+            versionId: active.versionId,
+            startedAt: active.startedAt,
+            logPath: active.logPath,
+            ready: Boolean(active.ready),
+            sessions,
+          },
         }));
       }
     } catch {
@@ -246,26 +278,65 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
     }
   },
 
-  stopGame: async () => {
+  selectSession: async (pid) => {
+    const session = get().game.sessions.find((item) => item.pid === pid);
+    if (!session) return;
+    clearPendingGameLogs();
+    set((state) => ({
+      game: {
+        ...state.game,
+        running: true,
+        pid: session.pid,
+        versionId: session.versionId,
+        startedAt: session.startedAt,
+        logPath: session.logPath,
+        ready: Boolean(session.ready),
+        result: null,
+      },
+    }));
+    try {
+      const lines = await api.getGameLogs(400, pid);
+      if (get().game.pid !== pid) return;
+      const now = new Date().toISOString();
+      set((state) => ({
+        game: {
+          ...state.game,
+          logs: lines.map((line) => ({ line, stream: "stdout", timestamp: now })),
+        },
+      }));
+    } catch {
+      // keep existing buffer if fetch fails
+    }
+  },
+
+  stopGame: async (pid) => {
     if (!get().game.running) return;
+    const targetPid = pid ?? get().game.pid ?? undefined;
     set((state) => ({ game: { ...state.game, stopping: true } }));
     try {
-      await api.stopGame();
+      await api.stopGame(targetPid);
     } catch (error) {
       const message = errorMessage(error);
       if (message.includes("尚未运行")) {
-        set((state) => ({
-          game: {
-            ...state.game,
-            running: false,
-            ready: false,
-            stopping: false,
-            pid: null,
-            startedAt: null,
-            overlayOpen: false,
-            collapsed: false,
-          },
-        }));
+        set((state) => {
+          const remaining = state.game.sessions.filter((s) => s.pid !== targetPid);
+          const next = remaining[0] ?? null;
+          return {
+            game: {
+              ...state.game,
+              running: Boolean(next),
+              ready: Boolean(next?.ready),
+              stopping: false,
+              pid: next?.pid ?? null,
+              versionId: next?.versionId ?? null,
+              startedAt: next?.startedAt ?? null,
+              logPath: next?.logPath ?? null,
+              sessions: remaining,
+              overlayOpen: false,
+              collapsed: false,
+            },
+          };
+        });
         return;
       }
       get().toast("error", "终止失败", message);
@@ -273,7 +344,7 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
     }
   },
 
-  confirmStopGame: async () => {
+  confirmStopGame: async (pid) => {
     if (!get().game.running) return;
     const proceed = await get().askConfirm({
       title: "停止游戏？",
@@ -283,7 +354,7 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
       cancelLabel: "继续游戏",
       danger: true,
     });
-    if (proceed) await get().stopGame();
+    if (proceed) await get().stopGame(pid);
   },
 
   restartGame: async () => {
@@ -346,26 +417,44 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
   },
 
   noteGameStarted: (payload, warnings = []) => {
-    set((state) => ({
-      game: {
-        ...state.game,
-        launching: false,
-        cancellingLaunch: false,
-        running: true,
-        ready: state.game.ready && state.game.pid === payload.pid,
-        stopping: false,
-        overlayOpen: state.game.overlayOpen,
-        pid: payload.pid,
-        versionId: payload.versionId,
-        startedAt: payload.startedAt,
-        logPath: payload.logPath,
-        launchStage: "window",
-        warnings: warnings.length > 0 ? warnings : state.game.warnings,
-      },
-    }));
+    set((state) => {
+      const nextSessions = [
+        {
+          pid: payload.pid,
+          versionId: payload.versionId,
+          startedAt: payload.startedAt,
+          logPath: payload.logPath,
+          ready: state.game.ready && state.game.pid === payload.pid,
+        },
+        ...state.game.sessions.filter((session) => session.pid !== payload.pid),
+      ];
+      return {
+        game: {
+          ...state.game,
+          launching: false,
+          cancellingLaunch: false,
+          running: true,
+          ready: state.game.ready && state.game.pid === payload.pid,
+          stopping: false,
+          overlayOpen: state.game.overlayOpen,
+          pid: payload.pid,
+          versionId: payload.versionId,
+          startedAt: payload.startedAt,
+          logPath: payload.logPath,
+          sessions: nextSessions,
+          launchStage: "window",
+          warnings: warnings.length > 0 ? warnings : state.game.warnings,
+        },
+      };
+    });
   },
 
   noteGameLog: (payload) => {
+    const activePid = get().game.pid;
+    // Drop logs belonging to background sessions from the currently viewed log stream.
+    if (payload.pid !== undefined && activePid !== null && payload.pid !== activePid) {
+      return;
+    }
     pendingGameLogs.push({
       line: payload.line,
       stream: payload.stream,
@@ -387,37 +476,89 @@ export const createGameSlice: SliceCreator<GameSlice> = (set, get) => ({
     }
   },
 
-  noteGameExit: (report) => {
+  noteGameExit: (report, exitedPid) => {
     const state = get();
-    const versionId = state.game.versionId;
+    const targetPid = exitedPid ?? state.game.pid;
+    const exitedSession = state.game.sessions.find((session) => session.pid === targetPid);
+    const versionId = exitedSession?.versionId ?? state.game.versionId;
     if (versionId) {
-      const started = state.game.startedAt ? new Date(state.game.startedAt).getTime() : null;
+      const startedIso = exitedSession?.startedAt ?? state.game.startedAt;
+      const started = startedIso ? new Date(startedIso).getTime() : null;
       const fallback = started ? (Date.now() - started) / 1000 : 0;
       recordSession(versionId, report.playTimeSecs || fallback);
     }
     const showPanel = state.boot?.config.showLogOnCrash ?? true;
-    set((current) => ({
-      game: {
-        ...current.game,
-        launching: false,
-        cancellingLaunch: false,
-        running: false,
-        ready: false,
-        stopping: false,
-        pid: null,
-        startedAt: null,
-        launchStage: null,
-        launchStageLabel: null,
-        launchStageDetail: null,
-        result: report,
-        logs: drainPendingGameLogs(current.game.logs),
-        overlayOpen: report.level !== "info" && showPanel,
-        collapsed: false,
-      },
-    }));
+    const remaining =
+      targetPid !== null
+        ? state.game.sessions.filter((session) => session.pid !== targetPid)
+        : [];
+    const fallbackSession = remaining[0] ?? null;
+    const isActiveExit =
+      targetPid === null || state.game.pid === null || state.game.pid === targetPid;
+    const isErrorCrash = report.level !== "info";
+
+    set((current) => {
+      if (!isActiveExit) {
+        return {
+          game: {
+            ...current.game,
+            sessions: remaining,
+            ...(isErrorCrash
+              ? {
+                  versionId: versionId ?? current.game.versionId,
+                  result: report,
+                  overlayOpen: showPanel,
+                }
+              : {}),
+          },
+        };
+      }
+      if (fallbackSession) {
+        return {
+          game: {
+            ...current.game,
+            launching: false,
+            cancellingLaunch: false,
+            running: true,
+            ready: Boolean(fallbackSession.ready),
+            stopping: false,
+            pid: fallbackSession.pid,
+            versionId: isErrorCrash
+              ? (versionId ?? fallbackSession.versionId)
+              : fallbackSession.versionId,
+            startedAt: fallbackSession.startedAt,
+            logPath: fallbackSession.logPath,
+            sessions: remaining,
+            result: isErrorCrash ? report : null,
+            overlayOpen: isErrorCrash && showPanel,
+          },
+        };
+      }
+      return {
+        game: {
+          ...current.game,
+          launching: false,
+          cancellingLaunch: false,
+          running: false,
+          ready: false,
+          stopping: false,
+          pid: null,
+          startedAt: null,
+          sessions: [],
+          launchStage: null,
+          launchStageLabel: null,
+          launchStageDetail: null,
+          versionId: versionId ?? current.game.versionId,
+          result: report,
+          logs: drainPendingGameLogs(current.game.logs),
+          overlayOpen: isErrorCrash && showPanel,
+          collapsed: false,
+        },
+      };
+    });
     if (report.level === "info") {
       state.toast("info", report.title, report.summary);
-    } else {
+    } else if (!showPanel) {
       state.toast("error", report.title, report.summary);
     }
   },

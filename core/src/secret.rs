@@ -1,14 +1,17 @@
-//! OS-backed secret protection for persisted OAuth tokens.
+//! OS-backed secret protection for persisted OAuth and Yggdrasil tokens.
 //!
 //! On Windows, secrets are protected with user-scoped DPAPI (`CryptProtectData`)
-//! and stored with a versioned prefix (`dpapi:v1:<base64>`). Legacy plaintext
-//! values are still decoded transparently on load and automatically re-encrypted
-//! the next time configuration is saved.
+//! and stored with a versioned prefix (`dpapi:v1:<base64>`). Encryption failures
+//! return an error rather than silently downgrading to plaintext. Legacy
+//! plaintext values are still decoded transparently on load and re-encrypted on
+//! the next save.
+
+use anyhow::{bail, Result};
 
 const DPAPI_PREFIX: &str = "dpapi:v1:";
 
 #[cfg(windows)]
-pub fn protect_secret(plain: &str) -> String {
+pub fn protect_secret(plain: &str) -> Result<String> {
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     use std::ptr;
     use windows_sys::Win32::Foundation::LocalFree;
@@ -17,7 +20,7 @@ pub fn protect_secret(plain: &str) -> String {
     };
 
     if plain.is_empty() || plain.starts_with(DPAPI_PREFIX) {
-        return plain.to_string();
+        return Ok(plain.to_string());
     }
     let bytes = plain.as_bytes();
     let input = CRYPT_INTEGER_BLOB {
@@ -36,25 +39,25 @@ pub fn protect_secret(plain: &str) -> String {
             ptr::null(),
             ptr::null(),
             ptr::null_mut(),
-            ptr::null(),
+            ptr::null_mut(),
             CRYPTPROTECT_UI_FORBIDDEN,
             &mut output,
         )
     };
     if ok == 0 || output.pbData.is_null() || output.cbData == 0 {
-        return plain.to_string();
+        bail!("Windows DPAPI 令牌加密失败，已拒绝明文落盘");
     }
     let protected = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) };
     let encoded = format!("{DPAPI_PREFIX}{}", STANDARD.encode(protected));
     unsafe {
         LocalFree(output.pbData as _);
     }
-    encoded
+    Ok(encoded)
 }
 
 #[cfg(not(windows))]
-pub fn protect_secret(plain: &str) -> String {
-    plain.to_string()
+pub fn protect_secret(plain: &str) -> Result<String> {
+    Ok(plain.to_string())
 }
 
 #[cfg(windows)]
@@ -91,9 +94,9 @@ pub fn unprotect_secret(stored: &str) -> Option<String> {
         CryptUnprotectData(
             &input,
             ptr::null_mut(),
-            ptr::null(),
             ptr::null_mut(),
-            ptr::null(),
+            ptr::null_mut(),
+            ptr::null_mut(),
             CRYPTPROTECT_UI_FORBIDDEN,
             &mut output,
         )
@@ -129,14 +132,17 @@ mod tests {
     #[test]
     fn round_trips_secret_and_migrates_plaintext() {
         let raw = "eyJhbGciOiJSUzI1NiJ9.mock-minecraft-token-value";
-        let encrypted = protect_secret(raw);
+        let encrypted = protect_secret(raw).unwrap();
         #[cfg(windows)]
         {
             assert!(is_protected(&encrypted));
             assert!(!encrypted.contains(raw));
+            assert_eq!(protect_secret(&encrypted).unwrap(), encrypted);
         }
         assert_eq!(unprotect_secret(&encrypted).as_deref(), Some(raw));
         // Transparent migration from pre-v0.2 plaintext values.
         assert_eq!(unprotect_secret(raw).as_deref(), Some(raw));
+        // Corrupted DPAPI payload fails closed.
+        assert_eq!(unprotect_secret("dpapi:v1:!!!not-base64!!!"), None);
     }
 }

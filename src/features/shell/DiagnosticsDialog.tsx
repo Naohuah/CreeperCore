@@ -1,7 +1,9 @@
+import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  FileDown,
   Info,
   XCircle,
 } from "lucide-react";
@@ -26,6 +28,7 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
   const openSettings = useAppStore((state) => state.openSettings);
   const setAccountDialogOpen = useAppStore((state) => state.setAccountDialogOpen);
   const toast = useAppStore((state) => state.toast);
+  const [exporting, setExporting] = useState(false);
   const diagnostics = boot?.diagnostics;
   const selected = boot?.versions.find((version) => version.id === boot?.config.selectedVersion);
 
@@ -33,6 +36,19 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
     const order = { error: 0, warn: 1, info: 2, ok: 3 } as Record<string, number>;
     return (order[left.severity] ?? 4) - (order[right.severity] ?? 4);
   });
+
+  const exportReport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const savedPath = await api.exportDiagnosticBundle();
+      toast("success", "诊断报告已导出", `已自动脱敏并定位到 ${savedPath}`);
+    } catch (error) {
+      toast("error", "导出诊断报告失败", errorMessage(error));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const openDir = async () => {
     try {
@@ -137,6 +153,14 @@ export function DiagnosticsDialog({ open, onClose }: { open: boolean; onClose: (
           <span className={styles.footerNote}>
             {diagnostics?.javaMajor ? `Java ${diagnostics.javaMajor}` : "Java 未知"}
           </span>
+          <Button
+            variant="ghost"
+            icon={<FileDown size={14} />}
+            loading={exporting}
+            onClick={() => void exportReport()}
+          >
+            导出诊断报告
+          </Button>
           <Button variant="ghost" onClick={() => void openDir()}>
             打开目录
           </Button>

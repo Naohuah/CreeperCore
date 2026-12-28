@@ -11,9 +11,25 @@ export interface AccountProfile {
   id: string;
   username: string;
   uuid: string;
-  kind: "offline" | "msa" | string;
+  kind: "offline" | "msa" | "authlib" | string;
   createdAt: string;
   lastUsed?: string | null;
+  serverUrl?: string | null;
+  serverName?: string | null;
+}
+
+export interface YggdrasilProfile {
+  id: string;
+  name: string;
+}
+
+export interface YggdrasilLoginResponse {
+  status: "complete" | "choose_profile";
+  serverUrl: string;
+  serverName: string;
+  config?: AppConfig | null;
+  skinDataUrl?: string | null;
+  profiles: YggdrasilProfile[];
 }
 
 export interface MsaPollResponse {
@@ -99,6 +115,22 @@ export interface ModpackInstallResult {
   filesSkipped: number;
   overrides: number;
   warnings: string[];
+}
+
+export interface ModpackExportResult {
+  outputPath: string;
+  packName: string;
+  fileCount: number;
+  totalBytes: number;
+}
+
+export interface AppUpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  releaseNotes: string;
+  publishedAt: string | null;
 }
 
 export interface VersionSettings {
@@ -374,9 +406,34 @@ export interface LaunchGameResult {
   gameDir: string;
 }
 
+export interface CrashFixAction {
+  kind:
+    | "install_java"
+    | "raise_memory"
+    | "lower_memory"
+    | "reset_jvm_args"
+    | "disable_mods"
+    | "search_mod"
+    | "open_mods"
+    | "repair_files"
+    | "open_backups"
+    | "open_accounts"
+    | "open_config"
+    | "open_crash_report"
+    | "export_diagnostics"
+    | string;
+  label: string;
+  detail?: string | null;
+  primary?: boolean;
+  value?: string | null;
+  targets?: string[];
+}
+
 export interface CrashReport {
   level: "info" | "warn" | "error" | string;
   kind: string;
+  code?: string;
+  confidence?: "high" | "medium" | "low" | string;
   exitCode: number | null;
   title: string;
   summary: string;
@@ -385,10 +442,17 @@ export interface CrashReport {
   signalLine: string | null;
   playTimeSecs: number;
   culprits?: string[];
+  missingMods?: string[];
+  matchedModFiles?: string[];
+  requiredJava?: number | null;
+  crashReportPath?: string | null;
+  evidence?: string[];
   causeChain?: string[];
+  actions?: CrashFixAction[];
 }
 
 export interface GameLogPayload {
+  pid?: number;
   line: string;
   stream: string;
   timestamp: string;

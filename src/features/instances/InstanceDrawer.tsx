@@ -8,6 +8,7 @@ import {
   LogIn,
   MonitorPlay,
   Play,
+  Package,
   Save,
   Settings2,
   ShieldAlert,
@@ -16,10 +17,11 @@ import {
   Wrench,
 } from "lucide-react";
 
-import { api } from "../../lib/bridge";
+import { api, isTauri, pickSaveModpackFile } from "../../lib/bridge";
 import {
   cx,
   errorMessage,
+  formatBytes,
   formatElapsed,
   formatMemory,
   formatPlaytime,
@@ -119,6 +121,7 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
     snapshotFrom(settings, globalMemory),
   );
   const [saving, setSaving] = useState(false);
+  const [exportingPack, setExportingPack] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -315,7 +318,7 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
     <Drawer
       open
       onClose={requestClose}
-      width={480}
+      width={640}
       title={label}
       description={`${loaderLabel(version.loader)}${version.loaderVersion ? ` ${version.loaderVersion}` : ""} · 游戏 ${gameVersionOf(version)} · Java ${version.javaMajor ?? "自动"}`}
       headerExtra={
@@ -677,6 +680,46 @@ function InstanceDrawerContent({ versionId }: { versionId: string }) {
                     onClick={() => void actions.createBackup(version)}
                   >
                     立即备份
+                  </Button>
+                </div>
+                <div className={styles.actionRow}>
+                  <div className={styles.actionCopy}>
+                    <p className={styles.actionLabel}>导出整合包（.mrpack）</p>
+                    <p className={styles.actionDesc}>
+                      打包模组、配置、光影与资源包便于分享，自动排除个人存档与日志。
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Package size={14} />}
+                    loading={exportingPack}
+                    disabled={Boolean(actions.busy) || exportingPack}
+                    onClick={() => {
+                      void (async () => {
+                        if (!isTauri()) {
+                          toast("info", "桌面版支持导出整合包", "请在桌面客户端中使用导出功能");
+                          return;
+                        }
+                        const out = await pickSaveModpackFile(version.id);
+                        if (!out) return;
+                        setExportingPack(true);
+                        try {
+                          const res = await api.exportInstanceModpack(version.id, out, version.displayName);
+                          toast(
+                            "success",
+                            "整合包导出完成",
+                            `已打包 ${res.fileCount} 个文件（${formatBytes(res.totalBytes)}）`,
+                          );
+                        } catch (err) {
+                          toast("error", "导出整合包失败", errorMessage(err));
+                        } finally {
+                          setExportingPack(false);
+                        }
+                      })();
+                    }}
+                  >
+                    导出整合包
                   </Button>
                 </div>
                 <div className={styles.actionRow}>

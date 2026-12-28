@@ -161,20 +161,16 @@ async fn main() -> Result<()> {
                 &version_id,
                 flag(&args, "java").or_else(|| Some(java_path_string(&root, &version_id))),
             )?
-            .ok_or_else(|| anyhow::anyhow!("鎵句笉鍒?Java"))?;
+            .ok_or_else(|| anyhow::anyhow!("找不到 Java"))?;
             let account = auth::make_offline_account(
                 &flag(&args, "user").unwrap_or_else(|| "Miner".to_string()),
             )?;
             let settings = LaunchSettings {
                 memory_mb: 4096,
                 java_path: java_info.path,
-                jvm_args: String::new(),
                 width: 1280,
                 height: 720,
-                fullscreen: false,
-                demo: false,
-                extra_game_args: String::new(),
-                quick_play_world: None,
+                ..Default::default()
             };
             let plan = launch::build_launch_plan(&root, &version_id, &root, &account, &settings)?;
             println!("java: {}", plan.java_path);
@@ -187,7 +183,7 @@ async fn main() -> Result<()> {
         "run" => {
             let version_id = required(&args, "version")?;
             let java_info = select_java(&root, &version_id, flag(&args, "java"))?
-                .ok_or_else(|| anyhow::anyhow!("鎵句笉鍒板彲鐢?Java"))?;
+                .ok_or_else(|| anyhow::anyhow!("找不到可用 Java"))?;
             let account = auth::make_offline_account(
                 &flag(&args, "user").unwrap_or_else(|| "Miner".to_string()),
             )?;
@@ -197,13 +193,9 @@ async fn main() -> Result<()> {
             let settings = LaunchSettings {
                 memory_mb: memory,
                 java_path: java_info.path,
-                jvm_args: String::new(),
                 width: 1280,
                 height: 720,
-                fullscreen: false,
-                demo: false,
-                extra_game_args: String::new(),
-                quick_play_world: None,
+                ..Default::default()
             };
             let plan = launch::build_launch_plan(&root, &version_id, &root, &account, &settings)?;
             println!("launching {} with {}", version_id, plan.java_path);

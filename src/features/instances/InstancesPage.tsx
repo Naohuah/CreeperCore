@@ -1,16 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CircleAlert,
   Layers3,
   LayoutGrid,
   List,
-  Plus,
-  RefreshCw,
   Search,
   Wrench,
 } from "lucide-react";
 
-import { instanceLabel } from "../../lib/format";
+import { api, isTauri, pickModpackFile } from "../../lib/bridge";
+import { errorMessage, instanceLabel } from "../../lib/format";
 import { useLocalData } from "../../lib/history";
 import { useInstanceCovers } from "../../lib/useInstanceCovers";
 import { useAppStore } from "../../store";
@@ -77,13 +76,21 @@ export function InstancesPage() {
   const navigate = useAppStore((state) => state.navigate);
   const openDownloads = useAppStore((state) => state.openDownloads);
   const openInstanceDrawer = useAppStore((state) => state.openInstanceDrawer);
+  const setContentTask = useAppStore((state) => state.setContentTask);
+  const toast = useAppStore((state) => state.toast);
   const game = useAppStore((state) => state.game);
+  const aesthetic = useAppStore((state) => state.theme.aesthetic);
   const { history } = useLocalData();
 
+  const [importingPack, setImportingPack] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterId>("all");
   const [sort, setSort] = useState<SortId>("recent");
-  const [view, setView] = useState<ViewMode>("grid");
+  const [view, setView] = useState<ViewMode>(aesthetic === "editorial" ? "list" : "grid");
+
+  useEffect(() => {
+    setView(aesthetic === "editorial" ? "list" : "grid");
+  }, [aesthetic]);
 
   const versions = useMemo(() => boot?.versions ?? [], [boot]);
   const versionIds = useMemo(() => versions.map((version) => version.id), [versions]);
@@ -154,7 +161,33 @@ export function InstancesPage() {
       ? "还没有安装任何版本，先到资源中心安装一个游戏或整合包。"
       : `${total} 个已安装实例${currentVersion ? ` · 当前 ${instanceLabel(currentVersion.id, currentVersion.inheritsFrom, currentVersion.loader)}` : " · 还没有选择当前实例"}`;
   const locked = (versionId: string) =>
-    (game.running || game.launching) && game.versionId !== versionId;
+    game.launching && game.versionId !== versionId;
+
+  const importLocalPack = async () => {
+    if (importingPack) return;
+    if (!isTauri()) {
+      toast("info", "桌面版支持导入本地整合包", "请在桌面客户端中选择 .mrpack 文件导入");
+      return;
+    }
+    const picked = await pickModpackFile();
+    if (!picked) return;
+    setImportingPack(true);
+    setContentTask({ title: "正在导入本地整合包", detail: "解析清单并同步模组与配置…" });
+    try {
+      const result = await api.importLocalModpack(picked);
+      await refresh(true);
+      toast(
+        "success",
+        `已导入整合包「${result.packName}」`,
+        `实例 ${result.versionId} · ${result.filesInstalled} 个下载文件 · ${result.overrides} 个覆盖文件`,
+      );
+    } catch (err) {
+      toast("error", "导入整合包失败", errorMessage(err));
+    } finally {
+      setImportingPack(false);
+      setContentTask(null);
+    }
+  };
 
   return (
     <div className={styles.page}>
@@ -165,17 +198,19 @@ export function InstancesPage() {
           <>
             <Button
               variant="secondary"
-              icon={<RefreshCw size={14} className={refreshing ? "sl-spin" : undefined} />}
-              disabled={refreshing}
+              loading={importingPack}
+              onClick={() => void importLocalPack()}
+            >
+              导入整合包
+            </Button>
+            <Button
+              variant="secondary"
+              loading={refreshing}
               onClick={() => void refresh(true)}
             >
               {refreshing ? "刷新中" : "刷新"}
             </Button>
-            <Button
-              variant="primary"
-              icon={<Plus size={15} />}
-              onClick={() => openDownloads("game")}
-            >
+            <Button variant="primary" onClick={() => openDownloads("game")}>
               新建实例
             </Button>
           </>
@@ -299,9 +334,10 @@ export function InstancesPage() {
         </div>
       ) : view === "grid" ? (
         <div className={styles.grid}>
-          {filtered.map((version) => (
+          {filtered.map((version, index) => (
             <InstanceItem
               key={version.id}
+              index={index}
               view="grid"
               version={version}
               coverUrl={covers[version.id]}
@@ -317,9 +353,10 @@ export function InstancesPage() {
         </div>
       ) : (
         <div className={styles.list}>
-          {filtered.map((version) => (
+          {filtered.map((version, index) => (
             <InstanceItem
               key={version.id}
+              index={index}
               view="list"
               version={version}
               coverUrl={covers[version.id]}

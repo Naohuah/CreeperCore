@@ -1,11 +1,11 @@
-﻿/* 鐨偆宸ヤ綔瀹わ細宸?3D 棰勮 + 鍙冲伐浣滃尯锛堢毊鑲ゅ簱 / 鎶 / 鎴戠殑璐︽埛锛夈€?*/
+﻿/* 皮肤工作室：左 3D 预览 + 右工作区（皮肤库 / 披风 / 我的账户）。 */
 .page {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-/* 椤靛ご璐︽埛鍒囨崲鍏ュ彛 */
+/* 页头账户切换入口 */
 .accountChip {
   display: flex;
   height: 44px;
@@ -63,12 +63,17 @@
   color: var(--text-3);
 }
 
-/* 甯冨眬 */
+/* 布局 */
 .layout {
   display: grid;
-  grid-template-columns: minmax(320px, 43fr) minmax(0, 57fr);
-  gap: 20px;
+  grid-template-columns: minmax(260px, 42fr) minmax(0, 58fr);
+  gap: 18px;
   align-items: stretch;
+}
+
+:global(:root[data-aesthetic="compact"]) .layout {
+  grid-template-columns: 1fr;
+  gap: 14px;
 }
 
 .emptyCard {
@@ -85,12 +90,34 @@
   overflow: hidden;
 }
 
+/* 主题 3：开放式双栏杂志展开，去掉双白盒 */
+:global(:root[data-aesthetic="editorial"]) .layout {
+  gap: 28px;
+}
+
+:global(:root[data-aesthetic="editorial"]) .workspace {
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-left: 24px;
+}
+
+:global(:root[data-aesthetic="editorial"]) .tabsWrap {
+  padding: 0;
+}
+
+:global(:root[data-aesthetic="editorial"]) .panel {
+  padding: 16px 0;
+}
+
 .tabsWrap {
   flex: none;
   padding: 6px 14px 0;
 }
 
-/* 宸ヤ綔鍖洪潰鏉?*/
+/* 工作区面板 */
 .panel {
   display: flex;
   flex: 1;
@@ -149,7 +176,7 @@
   line-height: 1.55;
 }
 
-/* 鐨偆搴?*/
+/* 皮肤库 */
 .libraryGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -288,7 +315,7 @@
   flex: 1;
 }
 
-/* 鎶 */
+/* 披风 */
 .capeList {
   display: flex;
   flex-direction: column;
@@ -372,7 +399,7 @@
   gap: 6px;
 }
 
-/* 閿欒鏉?*/
+/* 错误条 */
 .errorBox {
   display: flex;
   align-items: flex-start;
@@ -414,7 +441,7 @@
   margin-top: 2px;
 }
 
-/* 鎴戠殑璐︽埛 */
+/* 我的账户 */
 .accountHead {
   display: flex;
   align-items: center;
@@ -491,6 +518,19 @@
   background: var(--surface-2);
 }
 
+:global(:root[data-aesthetic="compact"]) .accountActions {
+  margin-left: 0;
+  width: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .infoGrid {
+  gap: 8px;
+}
+
+:global(:root[data-aesthetic="compact"]) .infoItem {
+  padding: 8px 10px;
+}
+
 .infoLabel {
   color: var(--text-3);
   font-size: var(--text-xs);
@@ -524,7 +564,7 @@
   color: var(--accent);
 }
 
-/* 涓婁紶瀵硅瘽妗?*/
+/* 上传对话框 */
 .uploadBody {
   display: flex;
   flex-direction: column;

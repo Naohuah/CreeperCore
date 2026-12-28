@@ -75,16 +75,26 @@ export async function connectEvents(
     });
     await listenEvent<{ pid: number; versionId: string }>("game-ready", (payload) => {
       const state = get();
-      if (state.game.pid !== null && state.game.pid !== payload.pid) return;
-      set((current) => ({
-        game: {
-          ...current.game,
-          launching: false,
-          running: true,
-          ready: true,
-          launchStage: "window",
-        },
-      }));
+      set((current) => {
+        const nextSessions = current.game.sessions.map((session) =>
+          session.pid === payload.pid ? { ...session, ready: true } : session,
+        );
+        const isCurrent = current.game.pid === null || current.game.pid === payload.pid;
+        return {
+          game: {
+            ...current.game,
+            sessions: nextSessions,
+            ...(isCurrent
+              ? {
+                  launching: false,
+                  running: true,
+                  ready: true,
+                  launchStage: "window" as const,
+                }
+              : {}),
+          },
+        };
+      });
       if (!state.game.overlayOpen) {
         state.toast("success", "游戏已打开", "窗口已经出现，可以开始游戏了");
       }
@@ -92,11 +102,24 @@ export async function connectEvents(
     await listenEvent<GameLogPayload>("game-log", (payload) => {
       get().noteGameLog(payload);
     });
+    let lastHandledExitPid: number | null = null;
+    await listenEvent<{ pid: number; report: CrashReport }>("game-session-exit", (payload) => {
+      lastHandledExitPid = payload.pid;
+      get().noteGameExit(payload.report, payload.pid);
+    });
     await listenEvent<CrashReport>("game-exit", (report) => {
+      if (lastHandledExitPid !== null) {
+        lastHandledExitPid = null;
+        return;
+      }
       get().noteGameExit(report);
     });
-    await listenEvent<{ pid: number }>("game-stopping", () => {
-      set((state) => ({ game: { ...state.game, stopping: true } }));
+    await listenEvent<{ pid: number }>("game-stopping", (payload) => {
+      set((state) =>
+        state.game.pid === null || state.game.pid === payload.pid
+          ? { game: { ...state.game, stopping: true } }
+          : state,
+      );
     });
   })();
   return eventsConnected;

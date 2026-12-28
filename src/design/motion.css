@@ -1,4 +1,4 @@
-/* Creeper Core — unified desktop motion system. */
+/* CreeperCore — unified optical & spring choreography keyframes. */
 
 @keyframes sl-fade-in {
   from { opacity: 0; }
@@ -6,17 +6,17 @@
 }
 
 @keyframes sl-page-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes sl-rise-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes sl-float-up {
-  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  from { opacity: 0; transform: translateY(12px) scale(0.988); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -74,9 +74,14 @@
   to { transform: translateX(100%); }
 }
 
+@keyframes sl-sheen-sweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(270%) skewX(-18deg); }
+}
+
 @keyframes sl-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
 }
 
 @keyframes sl-breathe {
@@ -88,11 +93,6 @@
   0% { opacity: 0; transform: scale(0.6); }
   60% { opacity: 1; transform: scale(1.08); }
   100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes sl-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
 }
 
 @keyframes sl-toast-in {
@@ -108,6 +108,11 @@
 @keyframes sl-progress-slide {
   0% { transform: translateX(-110%); }
   100% { transform: translateX(320%); }
+}
+
+@keyframes sl-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
 .sl-spin {
@@ -145,8 +150,4 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
-}
-@keyframes sl-flow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
 }

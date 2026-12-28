@@ -52,6 +52,9 @@ pub fn make_offline_account(username: &str) -> Result<AccountProfile> {
         refresh_token: None,
         expires_at: None,
         xuid: None,
+        server_url: None,
+        server_name: None,
+        client_token: None,
     })
 }
 

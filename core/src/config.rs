@@ -182,7 +182,7 @@ impl AppConfig {
         }
         let temp = path.with_extension("json.tmp");
         let backup = path.with_extension("json.bak");
-        let protected = self.with_protected_tokens();
+        let protected = self.with_protected_tokens()?;
         let raw = serde_json::to_string_pretty(&protected)?;
         fs::write(&temp, raw).with_context(|| format!("无法写入配置：{}", temp.display()))?;
         if path.exists() {
@@ -200,21 +200,24 @@ impl AppConfig {
         Ok(())
     }
 
-    fn with_protected_tokens(&self) -> Self {
+    fn with_protected_tokens(&self) -> Result<Self> {
         let mut copy = self.clone();
         for account in &mut copy.accounts {
-            account.access_token = account
-                .access_token
-                .as_deref()
-                .filter(|v| !v.is_empty())
-                .map(crate::secret::protect_secret);
-            account.refresh_token = account
-                .refresh_token
-                .as_deref()
-                .filter(|v| !v.is_empty())
-                .map(crate::secret::protect_secret);
+            account.access_token = match account.access_token.as_deref().filter(|v| !v.is_empty()) {
+                Some(token) => Some(crate::secret::protect_secret(token)?),
+                None => None,
+            };
+            account.refresh_token = match account.refresh_token.as_deref().filter(|v| !v.is_empty())
+            {
+                Some(token) => Some(crate::secret::protect_secret(token)?),
+                None => None,
+            };
+            account.client_token = match account.client_token.as_deref().filter(|v| !v.is_empty()) {
+                Some(token) => Some(crate::secret::protect_secret(token)?),
+                None => None,
+            };
         }
-        copy
+        Ok(copy)
     }
 
     fn unprotect_tokens(&mut self) {
@@ -225,6 +228,10 @@ impl AppConfig {
                 .and_then(crate::secret::unprotect_secret);
             account.refresh_token = account
                 .refresh_token
+                .as_deref()
+                .and_then(crate::secret::unprotect_secret);
+            account.client_token = account
+                .client_token
                 .as_deref()
                 .and_then(crate::secret::unprotect_secret);
         }
@@ -366,6 +373,7 @@ impl AppConfig {
         for account in &mut safe.accounts {
             account.access_token = None;
             account.refresh_token = None;
+            account.client_token = None;
         }
         safe
     }
@@ -416,11 +424,7 @@ mod tests {
             uuid: "00000000-0000-0000-0000-000000000000".to_string(),
             kind: "offline".to_string(),
             created_at: "2026-01-01T00:00:00Z".to_string(),
-            last_used: None,
-            access_token: None,
-            refresh_token: None,
-            expires_at: None,
-            xuid: None,
+            ..Default::default()
         }];
         config.active_account_id = Some("local-miner".to_string());
         config.normalize();
@@ -457,11 +461,8 @@ mod tests {
             uuid: "00000000-0000-0000-0000-000000000001".to_string(),
             kind: "authlib".to_string(),
             created_at: "2026-01-01T00:00:00Z".to_string(),
-            last_used: None,
             access_token: Some("token".to_string()),
-            refresh_token: None,
-            expires_at: None,
-            xuid: None,
+            ..Default::default()
         }];
         config.active_account_id = Some("old-authlib".to_string());
         config.normalize();
@@ -484,6 +485,7 @@ mod tests {
             refresh_token: Some("secret-refresh".to_string()),
             expires_at: Some(9_999_999_999),
             xuid: Some("123456".to_string()),
+            ..Default::default()
         }];
         let safe = config.redacted();
         assert_eq!(safe.accounts.len(), 1);
@@ -513,11 +515,10 @@ mod tests {
             uuid: "00000000-0000-0000-0000-000000000003".to_string(),
             kind: "msa".to_string(),
             created_at: "2026-01-01T00:00:00Z".to_string(),
-            last_used: None,
             access_token: Some("plain-access-token-xyz".to_string()),
             refresh_token: Some("plain-refresh-token-abc".to_string()),
             expires_at: Some(9_999_999_999),
-            xuid: None,
+            ..Default::default()
         }];
         config.save(&path).unwrap();
 

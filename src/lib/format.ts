@@ -116,8 +116,12 @@ export function shortPath(path: string | null | undefined, max = 54): string {
   return `…\\${result}`;
 }
 
-export function accountKindLabel(kind: string | null | undefined): string {
+export function accountKindLabel(
+  kind: string | null | undefined,
+  serverName?: string | null,
+): string {
   if (kind === "msa") return "Microsoft 账户";
+  if (kind === "authlib") return serverName ? `外置登录 · ${serverName}` : "外置登录";
   return "离线账户";
 }
 

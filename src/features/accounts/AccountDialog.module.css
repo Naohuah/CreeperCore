@@ -1,10 +1,10 @@
-﻿/* 璐︽埛寮圭獥锛?60px锛孴abs + 涓ぎ鐧诲綍/鍒涘缓鍖?+ 搴曢儴澶氳处鎴峰垪琛ㄣ€?*/
+﻿/* 账户弹窗：560px，Tabs + 中央登录/创建区 + 底部多账户列表。 */
 
 div.dialog { max-width: 560px; }
 
 .tabs { margin-bottom: 16px; }
 
-/* ---------- 姝ｇ増鐧诲綍 ---------- */
+/* ---------- 正版登录 ---------- */
 .panel { display: flex; flex-direction: column; gap: 14px; }
 
 .msaIntro {
@@ -138,12 +138,14 @@ div.dialog { max-width: 560px; }
 .msaMeta { color: var(--text-3); font-size: var(--text-xs); }
 .msaRefreshed { color: var(--success); font-size: var(--text-xs); }
 
-/* ---------- 绂荤嚎璐︽埛 ---------- */
+/* ---------- 离线账户 ---------- */
 .offlineForm { display: flex; flex-direction: column; gap: 9px; }
 
 .fieldLabel { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
 
 .offlineActions { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.presetHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.profilePickList { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .tips {
   display: flex;
@@ -167,7 +169,7 @@ div.dialog { max-width: 560px; }
 
 .tipDot { width: 4px; height: 4px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--text-3); }
 
-/* ---------- 璐︽埛鍒楄〃 ---------- */
+/* ---------- 账户列表 ---------- */
 .listSection {
   display: flex;
   flex-direction: column;
@@ -236,4 +238,8 @@ div.dialog { max-width: 560px; }
 @media (max-width: 560px) {
   .accountRow { flex-wrap: wrap; }
   .rowActions { width: 100%; justify-content: flex-end; }
+  .msaIntro { flex-direction: column; gap: 10px; padding: 12px; }
+  .msaActions,
+  .offlineActions { flex-wrap: wrap; }
+  .presetHeader { flex-wrap: wrap; }
 }

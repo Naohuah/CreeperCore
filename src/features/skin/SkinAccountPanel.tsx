@@ -18,13 +18,16 @@ export function SkinAccountPanel({
   studio: SkinStudio;
 }) {
   const isMsa = account.kind === "msa";
+  const isAuthlib = account.kind === "authlib";
   const shortUuid = account.uuid
     ? `${account.uuid.slice(0, 8)}…${account.uuid.slice(-4)}`
     : "未生成";
   const skinSource = studio.localSkin
     ? "本地皮肤"
     : studio.onlineSkin
-      ? "Microsoft 在线皮肤"
+      ? isAuthlib
+        ? `${account.serverName ?? "外置皮肤站"}在线皮肤`
+        : "Microsoft 在线皮肤"
       : "尚未设置";
   const deleting = studio.busy === "delete-account";
 
@@ -37,8 +40,8 @@ export function SkinAccountPanel({
         <div className={styles.accountCopy}>
           <div className={styles.accountNameRow}>
             <h2 className={styles.accountName}>{account.username}</h2>
-            <Badge tone={isMsa ? "accent" : "neutral"} dot>
-              {isMsa ? "正版登录" : "离线账户"}
+            <Badge tone={isMsa || isAuthlib ? "accent" : "neutral"} dot>
+              {isMsa ? "正版登录" : isAuthlib ? account.serverName ?? "外置登录" : "离线账户"}
             </Badge>
           </div>
           <p className={styles.accountUuid}>UUID · {shortUuid}</p>
@@ -69,7 +72,9 @@ export function SkinAccountPanel({
       <div className={styles.infoGrid}>
         <div className={styles.infoItem}>
           <span className={styles.infoLabel}>账户类型</span>
-          <span className={styles.infoValue}>{accountKindLabel(account.kind)}</span>
+          <span className={styles.infoValue}>
+            {accountKindLabel(account.kind, account.serverName)}
+          </span>
         </div>
         <div className={styles.infoItem}>
           <span className={styles.infoLabel}>最近使用</span>
@@ -90,7 +95,9 @@ export function SkinAccountPanel({
         <p>
           {isMsa
             ? "皮肤与披风通过 Microsoft 账户同步；本地皮肤覆盖只影响这台电脑，需要点「上传到 Microsoft」才会公开。"
-            : "离线皮肤保存在本机；离线启动时会生成资源包，修改后需要重启游戏才会生效。"}
+            : isAuthlib
+              ? "外置登录账户的皮肤与披风由所绑定的皮肤站托管，启动游戏时通过 authlib-injector 自动加载。"
+              : "离线皮肤保存在本机；离线启动时会生成资源包，修改后需要重启游戏才会生效。"}
         </p>
       </div>
 

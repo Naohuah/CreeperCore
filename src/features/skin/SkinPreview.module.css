@@ -1,5 +1,6 @@
 ﻿/*
- * 3D 棰勮鍗°€傜敾甯冭儗鏅笌涓婚鍜岃皭铻嶅悎锛氭祬鑹蹭娇鐢ㄦ煍鍜岀煶鏉垮伐浣滃鑸炲彴锛屾繁鑹蹭娇鐢ㄦ繁鏋楄垶鍙般€? */
+ * 3D 预览卡：画布背景与主题和谐融合。
+ */
 .previewCard {
   --stage-top: var(--surface-2);
   --stage-base: var(--surface-inset);
@@ -26,23 +27,24 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(92% 58% at 50% -10%, color-mix(in srgb, var(--info) 10%, transparent), transparent 62%),
-    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-base) 64%);
+  background: var(--surface-2);
 }
 
-.stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--stage-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--stage-line) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(72% 62% at 50% 58%, var(--stage-mask-core), transparent 82%);
-  opacity: 0.7;
+:global(:root[data-aesthetic="editorial"]) .previewCard {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:global(:root[data-aesthetic="editorial"]) .stage {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+}
+
+:global(:root[data-aesthetic="editorial"]) .previewFooter {
+  padding: 14px 2px 0;
 }
 
 .stageLabel {
@@ -81,6 +83,22 @@
   overflow: hidden;
 }
 
+:global(:root[data-aesthetic="compact"]) .viewport {
+  height: 205px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stageEmpty {
+  padding: 24px 20px 18px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stageEmptyTitle {
+  font-size: var(--text-lg);
+}
+
+:global(:root[data-aesthetic="compact"]) .stageEmptyText {
+  font-size: var(--text-xs);
+}
+
 .viewportLive {
   cursor: grab;
 }
@@ -95,7 +113,7 @@
   z-index: 2;
 }
 
-/* 鍦伴潰绔欎綅鍦堬細鏃犵毊鑲ゅ崰浣嶆椂鏈夋槑纭殑"瑙掕壊绔欒繖閲?鐨勬殫绀恒€?*/
+/* 地面站位圈：无皮肤占位时提供明确的角色站立位置提示。 */
 .standRing {
   position: absolute;
   bottom: 20px;
@@ -386,6 +404,13 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewStateText {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
   white-space: nowrap;
 }
 

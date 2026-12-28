@@ -13,6 +13,8 @@
 .source {
   display: inline-flex;
   align-items: center;
+  color: var(--text-3);
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 900px) {

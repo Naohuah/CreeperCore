@@ -5,9 +5,11 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { motion } from "framer-motion";
 import { X } from "lucide-react";
 
 import { cx } from "../lib/format";
+import { SPRING_SNAPPY } from "../components/MotionKit";
 import { IconButton } from "./Button";
 import styles from "./Overlay.module.css";
 
@@ -168,7 +170,7 @@ export function Drawer({
   description,
   children,
   footer,
-  width = 460,
+  width = 600,
   className,
   headerExtra,
 }: DrawerProps) {
@@ -178,21 +180,23 @@ export function Drawer({
   useFocusTrap(open, panelRef, onClose, true, stackId);
   if (!open) return null;
   return createPortal(
-    <>
-      <div
-        className={styles.drawerBackdrop}
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      />
-      <aside
+    <div
+      className={styles.drawerBackdrop}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <motion.div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         className={cx(styles.drawer, className)}
-        style={{ width }}
+        style={{ maxWidth: Math.max(width, 580) }}
+        initial={{ opacity: 0, y: 12, scale: 0.982 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={SPRING_SNAPPY}
       >
         <header className={styles.drawerHeader}>
           <div className={styles.headerCopy}>
@@ -208,8 +212,8 @@ export function Drawer({
         </header>
         <div className={styles.drawerBody}>{children}</div>
         {footer && <footer className={styles.drawerFooter}>{footer}</footer>}
-      </aside>
-    </>,
+      </motion.div>
+    </div>,
     document.body,
   );
 }

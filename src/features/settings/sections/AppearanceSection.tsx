@@ -1,15 +1,17 @@
 import { useRef, useState } from "react";
 import { Check, Image as ImageIcon, Images, Trash2 } from "lucide-react";
 
-import { errorMessage } from "../../../lib/format";
+import { cx, errorMessage } from "../../../lib/format";
 import {
   ACCENTS,
+  AESTHETICS,
   THEME_LABELS,
   prepareBackground,
+  type AestheticStyle,
   type ThemeMode,
 } from "../../../lib/theme";
 import { useAppStore } from "../../../store";
-import { Button, FieldHint, Segmented, Slider, Switch } from "../../../ui";
+import { Button, FieldHint, Slider, Switch } from "../../../ui";
 import { SettingsNote, SettingsRow } from "../SettingsRow";
 import styles from "../Settings.module.css";
 
@@ -37,6 +39,14 @@ export function AppearanceSection() {
   const tilesRef = useRef<Partial<Record<ThemeMode, HTMLButtonElement | null>>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const chooseAesthetic = (aesthetic: AestheticStyle) => {
+    const preset = AESTHETICS.find((item) => item.key === aesthetic) ?? AESTHETICS[0];
+    setTheme({
+      aesthetic,
+      mode: preset.defaultMode,
+    });
+  };
 
   const chooseTheme = (mode: ThemeMode) => {
     setTheme({ mode });
@@ -78,48 +88,57 @@ export function AppearanceSection() {
     <>
       <SettingsRow
         stacked
-        label="主题"
-        description="纸素为纯净浅色画廊主题；曜石为中性深色主题；跟随系统会随 Windows 明暗设置切换。"
+        label="界面主题"
+        description="选择启动器的导航方式与整体界面风格，切换后立即生效。"
         control={
-          <div
-            className={styles.themeGroup}
-            role="radiogroup"
-            aria-label="主题模式"
-            onKeyDown={onThemeKeyDown}
-          >
-            {THEME_ORDER.map((mode) => {
-              const active = theme.mode === mode;
+          <div className={styles.aestheticGrid} role="radiogroup" aria-label="界面主题">
+            {AESTHETICS.map((preset) => {
+              const active = theme.aesthetic === preset.key;
               return (
                 <button
-                  key={mode}
-                  ref={(node) => {
-                    tilesRef.current[mode] = node;
-                  }}
+                  key={preset.key}
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  tabIndex={active ? 0 : -1}
-                  className={active ? `${styles.themeTile} ${styles.themeTileActive}` : styles.themeTile}
-                  onClick={() => chooseTheme(mode)}
+                  className={cx(styles.aestheticCard, active && styles.aestheticCardActive)}
+                  onClick={() => chooseAesthetic(preset.key)}
                 >
-                  <span className={styles.themePreview} data-preview={mode} aria-hidden="true">
-                    {mode === "system" ? (
+                  <span
+                    className={styles.aestheticPreview}
+                    data-style={preset.key}
+                    aria-hidden="true"
+                  >
+                    {preset.key === "liquid" && (
                       <>
-                        <span className={styles.themePreviewHalf} data-side="light">
-                          <PreviewMockup />
-                        </span>
-                        <span className={styles.themePreviewHalf} data-side="dark">
-                          <PreviewMockup />
-                        </span>
+                        <span className={styles.miniDock} />
+                        <span className={styles.miniCapsule} />
                       </>
-                    ) : (
-                      <PreviewMockup />
+                    )}
+                    {preset.key === "obsidian" && (
+                      <>
+                        <span className={styles.miniTopPill} />
+                        <span className={styles.miniHeroLeft} />
+                        <span className={styles.miniHeroTiles} />
+                      </>
+                    )}
+                    {preset.key === "editorial" && (
+                      <>
+                        <span className={styles.miniTopLine} />
+                        <span className={styles.miniEditorialBar} />
+                      </>
+                    )}
+                    {preset.key === "compact" && (
+                      <span className={styles.miniCompactFrame}>
+                        <span className={styles.miniCompactBtn} />
+                        <span className={styles.miniCompactBar} />
+                      </span>
                     )}
                   </span>
-                  <span className={styles.themeLabel}>
-                    {THEME_LABELS[mode]}
+                  <span className={styles.aestheticHead}>
+                    <span className={styles.aestheticName}>{preset.name}</span>
                     {active && <Check size={14} className={styles.themeCheck} strokeWidth={2.6} />}
                   </span>
+                  <span className={styles.aestheticDesc}>{preset.tagline}</span>
                 </button>
               );
             })}
@@ -127,9 +146,64 @@ export function AppearanceSection() {
         }
       />
 
+      {theme.aesthetic !== "obsidian" && (
+        <SettingsRow
+          stacked
+          label="明暗模式"
+          description="主题 1、3、4 支持浅色、深色或跟随系统；主题 2 固定为深色风格。"
+          control={
+            <div
+              className={styles.themeGroup}
+              role="radiogroup"
+              aria-label="明暗模式"
+              onKeyDown={onThemeKeyDown}
+            >
+              {THEME_ORDER.map((mode) => {
+                const active = theme.mode === mode;
+                return (
+                  <button
+                    key={mode}
+                    ref={(node) => {
+                      tilesRef.current[mode] = node;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    tabIndex={active ? 0 : -1}
+                    className={
+                      active ? `${styles.themeTile} ${styles.themeTileActive}` : styles.themeTile
+                    }
+                    onClick={() => chooseTheme(mode)}
+                  >
+                    <span className={styles.themePreview} data-preview={mode} aria-hidden="true">
+                      {mode === "system" ? (
+                        <>
+                          <span className={styles.themePreviewHalf} data-side="light">
+                            <PreviewMockup />
+                          </span>
+                          <span className={styles.themePreviewHalf} data-side="dark">
+                            <PreviewMockup />
+                          </span>
+                        </>
+                      ) : (
+                        <PreviewMockup />
+                      )}
+                    </span>
+                    <span className={styles.themeLabel}>
+                      {THEME_LABELS[mode]}
+                      {active && <Check size={14} className={styles.themeCheck} strokeWidth={2.6} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          }
+        />
+      )}
+
       <SettingsRow
         label="强调色"
-        description="主操作、选中态与焦点环会一起变色，中性表面不受影响。"
+        description="主按钮、选中状态与焦点环会同步切换，中性表面保持不变。"
         control={
           <div className={styles.accentRow} role="radiogroup" aria-label="强调色">
             {ACCENTS.map((preset) => {
@@ -142,8 +216,11 @@ export function AppearanceSection() {
                   aria-checked={active}
                   aria-label={preset.label}
                   title={preset.label}
-                  className={active ? `${styles.accentSwatch} ${styles.accentSwatchActive}` : styles.accentSwatch}
-                  style={{ background: preset.color }}
+                  data-swatch={preset.key}
+                  className={
+                    active ? `${styles.accentSwatch} ${styles.accentSwatchActive}` : styles.accentSwatch
+                  }
+                  style={preset.key === "ink" ? undefined : { background: preset.color }}
                   onClick={() => setTheme({ accent: preset.key })}
                 >
                   {active && <Check size={14} strokeWidth={3} aria-hidden="true" />}
@@ -155,25 +232,9 @@ export function AppearanceSection() {
       />
 
       <SettingsRow
-        label="主页布局"
-        description="左下画廊停靠会让出画面上方主视觉区域，完美展示自定义壁纸；也可切回传统居中布局。"
-        control={
-          <Segmented
-            ariaLabel="主页控制台布局"
-            value={theme.dockLayout}
-            onChange={(dockLayout) => setTheme({ dockLayout })}
-            options={[
-              { value: "corner", label: "画廊停靠" },
-              { value: "center", label: "居中极简" },
-            ]}
-          />
-        }
-      />
-
-      <SettingsRow
         stacked
-        label="背景图片"
-        description="桌面版会自动持久化到本地磁盘文件，不占用浏览器缓存。启用后控件自动切换高通透毛玻璃。"
+        label="自定义壁纸"
+        description="上传自己的图片作为启动器背景，图片会保存在本地，不会上传。"
         control={
           <div className={styles.backgroundRow}>
             <span className={styles.backgroundThumb}>
@@ -195,7 +256,7 @@ export function AppearanceSection() {
                   disabled={busy}
                   onClick={() => fileRef.current?.click()}
                 >
-                  {busy ? "正在处理…" : theme.background ? "更换图片" : "选择图片"}
+                  {busy ? "正在处理…" : theme.background ? "更换壁纸" : "上传本地壁纸"}
                 </Button>
                 {theme.background && (
                   <Button
@@ -209,7 +270,7 @@ export function AppearanceSection() {
                       toast("info", "已恢复默认背景");
                     }}
                   >
-                    清除
+                    清除壁纸
                   </Button>
                 )}
               </div>
@@ -230,8 +291,8 @@ export function AppearanceSection() {
       />
 
       <SettingsRow
-        label="背景变暗"
-        description="数值越高文字越清晰；0% 会让浅色文字压在亮图上，不建议。"
+        label="壁纸微调压暗"
+        description="仅在启用自定义本地壁纸时生效，可微调明暗平衡让文字更清晰。"
         control={
           <span
             className={
@@ -246,7 +307,7 @@ export function AppearanceSection() {
               step={0.05}
               value={theme.dim}
               onChange={(value) => setTheme({ dim: value })}
-              label="背景变暗程度"
+              label="壁纸压暗程度"
               format={(value) => `${Math.round(value * 100)}%`}
               disabled={!theme.background}
             />
@@ -256,7 +317,7 @@ export function AppearanceSection() {
 
       <SettingsRow
         label="减少动效"
-        description="默认跟随系统设置；开启后页面淡入、抽屉与悬浮层不再使用位移动画。"
+        description="默认跟随系统设置；开启后会关闭页面切换和导航的位移动画。"
         control={
           <Switch
             checked={theme.motion === "reduce"}
@@ -268,7 +329,7 @@ export function AppearanceSection() {
 
       <div className={styles.noteBlock}>
         <SettingsNote>
-          外观设置会立即生效并保存在本机，不需要点保存；它只影响启动器界面，不写入游戏配置。
+          外观设置会立即生效并保存在本机，不影响 Minecraft 游戏目录或存档文件。
         </SettingsNote>
       </div>
     </>

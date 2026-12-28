@@ -1,6 +1,7 @@
 import type {
   AppConfig,
   AppInfo,
+  AppUpdateInfo,
   BackupInfo,
   BootstrapData,
   CancelInstallResult,
@@ -18,6 +19,7 @@ import type {
   LogFilePayload,
   ModActionReport,
   ModInfo,
+  ModpackExportResult,
   ModpackInstallResult,
   ModUpdateInfo,
   ModrinthHit,
@@ -35,6 +37,7 @@ import type {
   VersionSettingsUpdate,
   VersionManifest,
   VersionSummary,
+  YggdrasilLoginResponse,
 } from "./types";
 import {
   mockEventBus,
@@ -112,6 +115,29 @@ export async function pickJavaFile(defaultPath?: string): Promise<string | null>
   return typeof selected === "string" ? selected : null;
 }
 
+export async function pickModpackFile(): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const selected = await open({
+    multiple: false,
+    directory: false,
+    title: "选择本地整合包 (.mrpack)",
+    filters: [{ name: "Modrinth 整合包", extensions: ["mrpack"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export async function pickSaveModpackFile(defaultName: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const selected = await save({
+    title: "导出整合包 (.mrpack)",
+    defaultPath: defaultName.endsWith(".mrpack") ? defaultName : `${defaultName}.mrpack`,
+    filters: [{ name: "Modrinth 整合包", extensions: ["mrpack"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
 export async function minimizeWindow(): Promise<void> {
   if (!isTauri()) return;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
@@ -131,6 +157,15 @@ export async function closeWindow(): Promise<void> {
   } catch {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     await getCurrentWindow().close();
+  }
+}
+
+export async function setWindowMode(compact: boolean): Promise<void> {
+  if (!isTauri()) return;
+  try {
+    await invokeCommand<void>("set_window_mode", { compact });
+  } catch {
+    // Ignore outside desktop runtime.
   }
 }
 
@@ -187,6 +222,20 @@ export const api = {
     invokeCommand<MsaProfileInfo>("msa_set_cape", { accountId, capeId }),
   msaRefreshAccount: (accountId: string) =>
     invokeCommand<MsaPollResponse>("msa_refresh_account", { accountId }),
+  yggdrasilLogin: (
+    serverUrl: string,
+    username: string,
+    password: string,
+    profileId?: string | null,
+  ) =>
+    invokeCommand<YggdrasilLoginResponse>("yggdrasil_login", {
+      serverUrl,
+      username,
+      password,
+      profileId: profileId ?? null,
+    }),
+  yggdrasilRefresh: (accountId: string) =>
+    invokeCommand<MsaPollResponse>("yggdrasil_refresh", { accountId }),
   selectAccount: (accountId: string) =>
     invokeCommand<AppConfig>("select_account", { accountId }),
   deleteAccount: (accountId: string) =>
@@ -299,6 +348,21 @@ export const api = {
       versionId,
       projectId,
     }),
+  importLocalModpack: (path: string, customName?: string | null) =>
+    invokeCommand<ModpackInstallResult>("import_local_modpack", {
+      path,
+      customName: customName ?? null,
+    }),
+  exportInstanceModpack: (
+    versionId: string,
+    outputPath: string,
+    packName?: string | null,
+  ) =>
+    invokeCommand<ModpackExportResult>("export_instance_modpack", {
+      versionId,
+      outputPath,
+      packName: packName ?? null,
+    }),
   listMods: (versionId: string) =>
     invokeCommand<ModInfo[]>("list_mods", { versionId }),
   toggleMod: (versionId: string, fileName: string, enabled: boolean) =>
@@ -331,7 +395,8 @@ export const api = {
       quickPlayWorld: quickPlayWorld ?? null,
     }),
   cancelLaunch: () => invokeCommand<boolean>("cancel_launch"),
-  stopGame: () => invokeCommand<void>("stop_game"),
+  stopGame: (pid?: number) =>
+    invokeCommand<void>("stop_game", pid !== undefined ? { pid } : undefined),
   closeLauncher: () => invokeCommand<void>("close_launcher"),
   getGameStatus: () =>
     invokeCommand<{
@@ -351,8 +416,8 @@ export const api = {
         ready?: boolean;
       }>
     >("get_running_sessions"),
-  getGameLogs: (limit = 400) =>
-    invokeCommand<string[]>("get_game_logs", { limit }),
+  getGameLogs: (limit = 400, pid?: number) =>
+    invokeCommand<string[]>("get_game_logs", { limit, pid: pid ?? null }),
   readLatestLog: (versionId: string) =>
     invokeCommand<LogFilePayload>("read_latest_log", { versionId }),
   deleteVersion: (versionId: string) =>
@@ -363,6 +428,8 @@ export const api = {
   openPath: (target: string, versionId?: string | null) =>
     invokeCommand<void>("open_path", { target, versionId: versionId ?? null }),
   revealLatestLog: () => invokeCommand<string>("reveal_latest_log"),
+  exportDiagnosticBundle: () => invokeCommand<string>("export_diagnostic_bundle"),
+  checkAppUpdate: () => invokeCommand<AppUpdateInfo>("check_app_update"),
   appInfo: () => invokeCommand<AppInfo>("get_app_info"),
 };
 

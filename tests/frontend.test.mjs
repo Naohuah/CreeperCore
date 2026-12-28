@@ -60,6 +60,30 @@ test("architecture invariant: monolith commands.rs & store.ts are decomposed", (
   assert.ok(cmdModules.length >= 8, `Expected >= 8 command modules, found ${cmdModules.length}`);
   const storeSlices = walk(path.join(ROOT, "src/store"), (f) => f.endsWith(".ts"));
   assert.ok(storeSlices.length >= 6, `Expected >= 6 store modules, found ${storeSlices.length}`);
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "core/src/modrinth.rs")),
+    false,
+    "core/src/modrinth.rs monolith should remain split into core/src/modrinth/*",
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "core/src/download.rs")),
+    false,
+    "core/src/download.rs monolith should remain split into core/src/download/*",
+  );
+  const homeLines = fs.readFileSync(path.join(ROOT, "src/features/home/HomePage.tsx"), "utf8").split(/\r?\n/).length;
+  assert.ok(homeLines < 300, `HomePage.tsx should stay concise (<300 lines), got ${homeLines}`);
+  const modsLines = fs.readFileSync(path.join(ROOT, "src/features/mods/ModsPage.tsx"), "utf8").split(/\r?\n/).length;
+  assert.ok(modsLines < 550, `ModsPage.tsx should stay concise (<550 lines), got ${modsLines}`);
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "core/src/crash.rs")),
+    true,
+    "core/src/crash.rs crash diagnosis module must exist",
+  );
+  assert.equal(
+    fs.existsSync(path.join(ROOT, "src/features/launch/crashActions.ts")),
+    true,
+    "src/features/launch/crashActions.ts crash remediation module must exist",
+  );
 });
 
 test("security invariant: bootCache strips legacy OAuth tokens on read and write", async () => {

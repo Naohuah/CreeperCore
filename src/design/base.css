@@ -119,15 +119,16 @@ select:focus-visible {
   -webkit-app-region: no-drag;
 }
 
-/* Scrollbars — consistent on WebView2 and Chromium. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+/* Scrollbars — sleek arrow-free WebView2 / Chromium scrollbar (avoid scrollbar-width override). */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 *::-webkit-scrollbar-track {
@@ -135,7 +136,7 @@ select:focus-visible {
 }
 
 *::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: var(--border-strong);
   background-clip: content-box;

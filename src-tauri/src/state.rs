@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+const MAX_SESSION_LOGS: usize = 800;
+
 pub struct GameSession {
     pub pid: u32,
     pub version_id: String,
@@ -16,6 +18,7 @@ pub struct GameSession {
     pub log_path: String,
     pub ready: Arc<AtomicBool>,
     pub stop_requested: Arc<AtomicBool>,
+    pub logs: VecDeque<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -133,19 +136,58 @@ impl AppState {
             })
     }
 
-    pub fn clear_logs(&self) {
-        self.logs.lock().unwrap_or_else(|e| e.into_inner()).clear();
-    }
-
     pub fn push_log(&self, line: &str) {
         let mut logs = self.logs.lock().unwrap_or_else(|e| e.into_inner());
         logs.push_back(line.to_string());
-        while logs.len() > 500 {
+        while logs.len() > MAX_SESSION_LOGS {
             logs.pop_front();
         }
     }
 
+    /// Append a line into a specific game session's isolated ring buffer so
+    /// concurrent multi-instance launches never interleave log streams.
+    pub fn push_session_log(&self, pid: u32, line: &str) {
+        let mut guard = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(session) = guard.get_mut(&pid) {
+            session.logs.push_back(line.to_string());
+            while session.logs.len() > MAX_SESSION_LOGS {
+                session.logs.pop_front();
+            }
+        } else {
+            drop(guard);
+            self.push_log(line);
+        }
+    }
+
+    /// Copy an exiting session's log tail into the fallback buffer so post-exit
+    /// log inspection still works after the session is removed from `sessions`.
+    pub fn snapshot_session_logs(&self, pid: u32) {
+        let snapshot = {
+            let guard = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            guard.get(&pid).map(|session| session.logs.clone())
+        };
+        if let Some(lines) = snapshot {
+            let mut logs = self.logs.lock().unwrap_or_else(|e| e.into_inner());
+            *logs = lines;
+        }
+    }
+
     pub fn log_tail(&self, limit: usize) -> Vec<String> {
+        self.log_tail_for(None, limit)
+    }
+
+    pub fn log_tail_for(&self, pid: Option<u32>, limit: usize) -> Vec<String> {
+        {
+            let guard = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
+            let target = match pid {
+                Some(id) => guard.get(&id),
+                None => guard.values().max_by_key(|session| session.started_instant),
+            };
+            if let Some(session) = target {
+                let start = session.logs.len().saturating_sub(limit);
+                return session.logs.iter().skip(start).cloned().collect();
+            }
+        }
         let logs = self.logs.lock().unwrap_or_else(|e| e.into_inner());
         let start = logs.len().saturating_sub(limit);
         logs.iter().skip(start).cloned().collect()
@@ -186,4 +228,62 @@ pub fn is_process_alive(pid: u32) -> bool {
 #[cfg(not(windows))]
 pub fn is_process_alive(_pid: u32) -> bool {
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_state() -> AppState {
+        AppState {
+            config_path: PathBuf::from("test-config.json"),
+            config: std::sync::RwLock::new(AppConfig::default()),
+            http: reqwest::Client::new(),
+            tasks: TaskManager::new(),
+            launch_cancel: Mutex::new(None),
+            sessions: Mutex::new(HashMap::new()),
+            logs: Mutex::new(VecDeque::new()),
+            last_crash: Mutex::new(None),
+            translations: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn make_session(pid: u32, version: &str) -> GameSession {
+        GameSession {
+            pid,
+            version_id: version.to_string(),
+            started_at_iso: "2026-01-01T00:00:00Z".to_string(),
+            started_instant: Instant::now(),
+            log_path: format!("{version}.log"),
+            ready: Arc::new(AtomicBool::new(false)),
+            stop_requested: Arc::new(AtomicBool::new(false)),
+            logs: VecDeque::new(),
+        }
+    }
+
+    #[test]
+    fn isolates_logs_between_concurrent_sessions() {
+        let state = test_state();
+        {
+            let mut guard = state.sessions.lock().unwrap();
+            guard.insert(101, make_session(101, "1.21.1-fabric"));
+            guard.insert(202, make_session(202, "1.20.1-forge"));
+        }
+        state.push_session_log(101, "fabric line A");
+        state.push_session_log(202, "forge line B");
+        state.push_session_log(101, "fabric line C");
+
+        assert_eq!(
+            state.log_tail_for(Some(101), 10),
+            vec!["fabric line A".to_string(), "fabric line C".to_string()]
+        );
+        assert_eq!(
+            state.log_tail_for(Some(202), 10),
+            vec!["forge line B".to_string()]
+        );
+
+        state.snapshot_session_logs(202);
+        state.sessions.lock().unwrap().clear();
+        assert_eq!(state.log_tail(10), vec!["forge line B".to_string()]);
+    }
 }

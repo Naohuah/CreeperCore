@@ -1,41 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Box,
-  Boxes,
-  Gamepad2,
-  Globe,
-  Package,
-  RefreshCw,
-  ScrollText,
-  Sparkles,
-} from "lucide-react";
 
 import { api } from "../../lib/bridge";
 import { errorMessage } from "../../lib/format";
 import type { VersionManifest } from "../../lib/types";
 import { useAppStore, type DownloadSection } from "../../store";
-import { Badge, Button, PageHeader, Tabs, type TabOption } from "../../ui";
+import { Button, PageHeader, Tabs, type TabOption } from "../../ui";
 import { GameVersionsPanel } from "./GameVersionsPanel";
 import { ResourcePanel } from "./ResourcePanel";
 import { modeForSection } from "./resourceMeta";
 import styles from "./DownloadsPage.module.css";
 
 const TAB_OPTIONS: Array<TabOption<DownloadSection>> = [
-  { value: "game", label: "游戏", icon: <Gamepad2 size={15} /> },
-  { value: "mods", label: "Mod", icon: <Box size={15} /> },
-  { value: "packs", label: "整合包", icon: <Boxes size={15} /> },
-  { value: "resourcepack", label: "资源包", icon: <Package size={15} /> },
-  { value: "shader", label: "光影", icon: <Sparkles size={15} /> },
-  { value: "datapack", label: "数据包", icon: <ScrollText size={15} /> },
+  { value: "game", label: "游戏版本" },
+  { value: "mods", label: "模组" },
+  { value: "packs", label: "整合包" },
+  { value: "resourcepack", label: "资源包" },
+  { value: "shader", label: "光影" },
+  { value: "datapack", label: "数据包" },
 ];
 
 const SECTION_DESCRIPTION: Record<DownloadSection, string> = {
-  game: "安装 Minecraft 游戏版本，或为已安装的版本补齐 Fabric / Quilt / Forge / NeoForge。支持断点续传与双源自动切换。",
-  mods: "从 Modrinth 浏览模组并安装到带加载器的实例，重启游戏后生效。",
-  packs: "下载 Modrinth 整合包并创建独立隔离实例，支持 Fabric、Quilt、Forge 与 NeoForge 整合包。",
-  resourcepack: "为实例安装资源包，安装后可在游戏内的「资源包」界面启用。",
-  shader: "为实例安装光影包，配合 Iris 或 OptiFine 使用。",
-  datapack: "为实例安装数据包，文件会写入 datapacks 目录。",
+  game: "安装原版或带 Fabric、Quilt、Forge、NeoForge 加载器的游戏版本。",
+  mods: "从 Modrinth 搜索并安装模组到当前实例。",
+  packs: "下载整合包并自动创建独立实例。",
+  resourcepack: "安装资源包到当前实例目录。",
+  shader: "安装光影包，配合 Iris 或 OptiFine 使用。",
+  datapack: "安装数据包到当前实例的 datapacks 目录。",
 };
 
 export function DownloadsPage() {
@@ -90,25 +80,13 @@ export function DownloadsPage() {
           section === "game" ? (
             <Button
               variant="secondary"
-              icon={<RefreshCw size={14} className={manifestLoading ? "sl-spin" : undefined} />}
-              disabled={manifestLoading}
+              loading={manifestLoading}
               onClick={() => void loadManifest()}
             >
               刷新清单
             </Button>
           ) : (
-            <span
-              className={styles.source}
-              title={
-                communitySource === "mcim"
-                  ? "社区来源：MCIM 镜像。可在设置 → 下载与网络切换。"
-                  : "社区来源：Modrinth 官方。可在设置 → 下载与网络切换。"
-              }
-            >
-              <Badge tone="neutral" icon={<Globe size={12} />}>
-                {sourceLabel}
-              </Badge>
-            </span>
+            <span className={styles.source}>{sourceLabel}</span>
           )
         }
       />

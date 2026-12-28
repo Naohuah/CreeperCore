@@ -1,18 +1,52 @@
-import { api, isTauri } from "./bridge";
+import { api, isTauri, setWindowMode } from "./bridge";
 
 export type ThemeMode = "dark" | "light" | "system";
-export type AccentKey = "green" | "cyan" | "blue" | "purple" | "amber" | "pink";
+export type AccentKey = "grass" | "ink" | "blue" | "indigo" | "slate" | "terracotta" | "rose";
 export type MotionMode = "system" | "reduce";
-export type DockLayout = "corner" | "center";
+export type AestheticStyle = "liquid" | "obsidian" | "editorial" | "compact";
 
 export interface ThemePrefs {
+  aesthetic: AestheticStyle;
   mode: ThemeMode;
   accent: AccentKey;
   background: string | null;
   dim: number;
   motion: MotionMode;
-  dockLayout: DockLayout;
 }
+
+export interface AestheticPreset {
+  key: AestheticStyle;
+  name: string;
+  tagline: string;
+  defaultMode: ThemeMode;
+}
+
+export const AESTHETICS: AestheticPreset[] = [
+  {
+    key: "liquid",
+    name: "主题 1",
+    tagline: "左侧悬浮导航 · 居中毛玻璃布局",
+    defaultMode: "light",
+  },
+  {
+    key: "obsidian",
+    name: "主题 2",
+    tagline: "顶部居中导航 · 深色宽屏布局",
+    defaultMode: "dark",
+  },
+  {
+    key: "editorial",
+    name: "主题 3",
+    tagline: "顶部极简导航 · 柔和留白布局",
+    defaultMode: "light",
+  },
+  {
+    key: "compact",
+    name: "主题 4",
+    tagline: "小窗精简布局 · 底部轻导航",
+    defaultMode: "light",
+  },
+];
 
 export interface AccentPreset {
   key: AccentKey;
@@ -22,56 +56,80 @@ export interface AccentPreset {
 }
 
 export const ACCENTS: AccentPreset[] = [
-  { key: "green", label: "苦力怕绿", color: "#3ecf62", soft: "rgba(62,207,98,.14)" },
-  { key: "cyan", label: "深海青", color: "#38c4be", soft: "rgba(56,196,190,.14)" },
-  { key: "blue", label: "冰霜蓝", color: "#58a4ff", soft: "rgba(88,164,255,.14)" },
-  { key: "purple", label: "紫水晶", color: "#ac87ff", soft: "rgba(172,135,255,.14)" },
-  { key: "amber", label: "熔岩琥珀", color: "#eeae46", soft: "rgba(238,174,70,.14)" },
-  { key: "pink", label: "樱花粉", color: "#ef70a6", soft: "rgba(239,112,166,.14)" },
+  { key: "grass", label: "草绿", color: "#5f9e36", soft: "rgba(95,158,54,.12)" },
+  { key: "ink", label: "极简墨黑", color: "#18181b", soft: "rgba(24,24,27,.08)" },
+  { key: "blue", label: "晴蓝", color: "#0071e3", soft: "rgba(0,113,227,.10)" },
+  { key: "indigo", label: "靛紫", color: "#5e6ad2", soft: "rgba(94,106,210,.12)" },
+  { key: "slate", label: "雾蓝灰", color: "#3b6790", soft: "rgba(59,103,144,.12)" },
+  { key: "terracotta", label: "陶土橘", color: "#c25536", soft: "rgba(194,85,54,.12)" },
+  { key: "rose", label: "烟粉", color: "#be3f65", soft: "rgba(190,63,101,.12)" },
 ];
 
 export const THEME_LABELS: Record<ThemeMode, string> = {
-  dark: "曜石深色",
-  light: "纸素浅色",
+  dark: "深色模式",
+  light: "浅色模式",
   system: "跟随系统",
 };
 
-const STORAGE_KEY = "creeper-theme-v1";
+const STORAGE_KEY = "creeper-theme-v3";
+const V2_STORAGE_KEY = "creeper-theme-v2";
+const PREV_STORAGE_KEY = "creeper-theme-v1";
 const LEGACY_KEY = "creeper-core-appearance";
 
 const DEFAULT_THEME: ThemePrefs = {
+  aesthetic: "liquid",
   mode: "light",
-  accent: "green",
+  accent: "grass",
   background: null,
-  dim: 0.18,
+  dim: 0.16,
   motion: "system",
-  dockLayout: "corner",
+};
+
+const ACCENT_MIGRATION: Record<string, AccentKey> = {
+  grass: "grass",
+  green: "grass",
+  ink: "ink",
+  cyan: "slate",
+  blue: "blue",
+  purple: "indigo",
+  amber: "terracotta",
+  orange: "terracotta",
+  pink: "rose",
+  slate: "slate",
+  indigo: "indigo",
+  terracotta: "terracotta",
+  rose: "rose",
 };
 
 function readStored(): Partial<ThemePrefs> | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw) as Partial<ThemePrefs>;
+
+    const v2 = window.localStorage.getItem(V2_STORAGE_KEY);
+    if (v2) {
+      const parsed = JSON.parse(v2) as Partial<ThemePrefs>;
+      const migratedAccent =
+        parsed.accent === "ink" || !parsed.accent ? "grass" : parsed.accent;
+      return { ...DEFAULT_THEME, ...parsed, accent: migratedAccent };
+    }
+
+    const prev = window.localStorage.getItem(PREV_STORAGE_KEY);
+    if (prev) {
+      const parsed = JSON.parse(prev) as Partial<ThemePrefs>;
+      return { ...DEFAULT_THEME, ...parsed, aesthetic: "liquid", accent: "grass" };
+    }
+
     const legacy = window.localStorage.getItem(LEGACY_KEY);
     if (!legacy) return null;
-    const value = JSON.parse(legacy) as { accent?: string; background?: unknown; dim?: unknown };
-    const accentMap: Record<string, AccentKey> = {
-      green: "green",
-      blue: "blue",
-      pink: "pink",
-      orange: "amber",
-      purple: "purple",
-    };
+    const value = JSON.parse(legacy) as { accent?: string; background?: unknown };
     return {
-      mode: "light",
-      accent: accentMap[value.accent ?? ""] ?? "green",
+      ...DEFAULT_THEME,
+      accent: ACCENT_MIGRATION[value.accent ?? ""] ?? DEFAULT_THEME.accent,
       background:
         typeof value.background === "string" && value.background.startsWith("data:image/")
           ? value.background
           : null,
-      dim: 0.18,
-      motion: "system",
-      dockLayout: "corner",
     };
   } catch {
     return null;
@@ -81,16 +139,22 @@ function readStored(): Partial<ThemePrefs> | null {
 export function readTheme(): ThemePrefs {
   const stored = readStored();
   if (!stored) return { ...DEFAULT_THEME };
+  const aesthetic: AestheticStyle =
+    stored.aesthetic === "liquid" ||
+    stored.aesthetic === "obsidian" ||
+    stored.aesthetic === "editorial" ||
+    stored.aesthetic === "compact"
+      ? stored.aesthetic
+      : DEFAULT_THEME.aesthetic;
   const mode: ThemeMode =
     stored.mode === "light" || stored.mode === "dark" || stored.mode === "system"
       ? stored.mode
       : DEFAULT_THEME.mode;
-  const accent = ACCENTS.some((preset) => preset.key === stored.accent)
-    ? (stored.accent as AccentKey)
-    : DEFAULT_THEME.accent;
-  const dockLayout: DockLayout =
-    stored.dockLayout === "center" ? "center" : "corner";
+  const accent: AccentKey =
+    (typeof stored.accent === "string" && ACCENT_MIGRATION[stored.accent]) ||
+    DEFAULT_THEME.accent;
   return {
+    aesthetic,
     mode,
     accent,
     background:
@@ -102,15 +166,16 @@ export function readTheme(): ThemePrefs {
         ? Math.max(0, Math.min(0.75, stored.dim))
         : DEFAULT_THEME.dim,
     motion: stored.motion === "reduce" ? "reduce" : "system",
-    dockLayout,
   };
 }
 
 let current: ThemePrefs = DEFAULT_THEME;
 let mediaBound = false;
+let lastWindowCompact: boolean | null = null;
 
-function resolvedTheme(mode: ThemeMode): "dark" | "light" {
-  if (mode !== "system") return mode;
+export function resolvedThemeMode(prefs: Pick<ThemePrefs, "aesthetic" | "mode">): "dark" | "light" {
+  if (prefs.aesthetic === "obsidian") return "dark";
+  if (prefs.mode !== "system") return prefs.mode;
   return typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: light)").matches
     ? "light"
@@ -121,15 +186,27 @@ export function applyTheme(prefs: ThemePrefs): void {
   if (typeof document === "undefined") return;
   current = prefs;
   const root = document.documentElement;
-  root.dataset.theme = resolvedTheme(prefs.mode);
+  const effectiveTheme = resolvedThemeMode(prefs);
+  const compact = prefs.aesthetic === "compact";
+
+  root.dataset.aesthetic = prefs.aesthetic;
+  root.dataset.theme = effectiveTheme;
+  root.dataset.homeTone = effectiveTheme;
   root.dataset.accent = prefs.accent;
   root.dataset.motion = prefs.motion === "reduce" ? "reduced" : "system";
+  root.dataset.desktop = isTauri() ? "tauri" : "web";
   root.classList.toggle("has-wallpaper", Boolean(prefs.background));
   root.style.setProperty("--wallpaper-dim", String(prefs.dim));
   root.style.setProperty(
     "--wallpaper-image",
     prefs.background ? `url("${prefs.background}")` : "none",
   );
+
+  if (lastWindowCompact !== compact) {
+    lastWindowCompact = compact;
+    void setWindowMode(compact);
+  }
+
   if (!mediaBound && typeof window !== "undefined") {
     mediaBound = true;
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -142,8 +219,6 @@ export function applyTheme(prefs: ThemePrefs): void {
 export function saveTheme(prefs: ThemePrefs): void {
   applyTheme(prefs);
   try {
-    // When running in Tauri desktop mode, persist the large wallpaper binary on disk
-    // instead of bloating WebView localStorage with multi-megabyte Base64 strings.
     const serialized: ThemePrefs = isTauri() ? { ...prefs, background: null } : prefs;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serialized));
   } catch {
@@ -158,17 +233,12 @@ export function saveTheme(prefs: ThemePrefs): void {
   }
 }
 
-/**
- * Hydrate disk-backed wallpaper on desktop startup and transparently migrate
- * any legacy Base64 wallpaper out of localStorage onto disk.
- */
 export async function hydrateDiskWallpaper(
   currentPrefs: ThemePrefs,
   onLoaded: (background: string) => void,
 ): Promise<void> {
   if (!isTauri()) return;
   if (currentPrefs.background) {
-    // Legacy localStorage wallpaper detected — migrate to disk and scrub localStorage.
     try {
       await api.saveWallpaper(currentPrefs.background);
       window.localStorage.setItem(
@@ -176,15 +246,13 @@ export async function hydrateDiskWallpaper(
         JSON.stringify({ ...currentPrefs, background: null }),
       );
     } catch {
-      // keep working smoothly
+      // ignore migration failure
     }
     return;
   }
   try {
     const diskUrl = await api.getWallpaper();
-    if (diskUrl) {
-      onLoaded(diskUrl);
-    }
+    if (diskUrl) onLoaded(diskUrl);
   } catch {
     // ignore disk read failure
   }

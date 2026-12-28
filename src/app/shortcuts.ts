@@ -28,12 +28,6 @@ export function useGlobalShortcuts(): void {
         else void state.launch();
         return;
       }
-      if (mod && event.key.toLowerCase() === "b") {
-        if (typing) return;
-        event.preventDefault();
-        state.setSidebarCollapsed(!state.sidebarCollapsed);
-        return;
-      }
       if (mod && /^[1-7]$/.test(event.key)) {
         if (typing) return;
         event.preventDefault();

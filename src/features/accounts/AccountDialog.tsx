@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
+  Globe,
+  KeyRound,
   LogIn,
   Plus,
   RefreshCw,
@@ -14,7 +16,7 @@ import { SkinHead } from "../../components/SkinCanvas";
 import { api } from "../../lib/bridge";
 import { accountKindLabel, errorMessage, formatRelative } from "../../lib/format";
 import { removeLocalSkin, writeCape, writeOnlineSkin } from "../../lib/skins";
-import type { AccountProfile } from "../../lib/types";
+import type { AccountProfile, YggdrasilProfile } from "../../lib/types";
 import { notifySkinChanged, useAccountSkin } from "../../lib/useAccountSkin";
 import { useAppStore } from "../../store";
 import {
@@ -31,7 +33,9 @@ import {
 } from "../../ui";
 import styles from "./AccountDialog.module.css";
 
-type AccountTab = "msa" | "offline";
+type AccountTab = "msa" | "authlib" | "offline";
+
+const PRESET_LITTLESKIN = "https://littleskin.cn/api/yggdrasil";
 
 const EMPTY_ACCOUNTS: AccountProfile[] = [];
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/;
@@ -69,6 +73,13 @@ export function AccountDialog() {
   const [msaWaiting, setMsaWaiting] = useState(false);
   const [msaError, setMsaError] = useState<string | null>(null);
   const [msaSuccess, setMsaSuccess] = useState<string | null>(null);
+  const [yggServer, setYggServer] = useState(PRESET_LITTLESKIN);
+  const [yggUser, setYggUser] = useState("");
+  const [yggPass, setYggPass] = useState("");
+  const [yggBusy, setYggBusy] = useState(false);
+  const [yggError, setYggError] = useState<string | null>(null);
+  const [yggProfiles, setYggProfiles] = useState<YggdrasilProfile[]>([]);
+  const [yggServerName, setYggServerName] = useState<string | null>(null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<Record<string, number>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -77,10 +88,13 @@ export function AccountDialog() {
 
   useEffect(() => {
     if (!open) return;
-    setTab(active?.kind === "msa" ? "msa" : "offline");
+    setTab(active?.kind === "msa" ? "msa" : active?.kind === "authlib" ? "authlib" : "offline");
     setCreateError(null);
     setMsaError(null);
     setMsaSuccess(null);
+    setYggError(null);
+    setYggProfiles([]);
+    setYggPass("");
     setListError(null);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -134,6 +148,51 @@ export function AccountDialog() {
     msaAttempt.current += 1;
     setMsaWaiting(false);
     toast("info", "已停止等待登录", "登录窗口可能仍然打开，可以手动关闭它");
+  };
+
+  const submitYggdrasil = async (profileId?: string) => {
+    if (yggBusy) return;
+    const server = yggServer.trim();
+    const user = yggUser.trim();
+    if (!server || !user || !yggPass) {
+      setYggError("请完整填写服务器地址、账号与密码");
+      return;
+    }
+    setYggBusy(true);
+    setYggError(null);
+    try {
+      const result = await api.yggdrasilLogin(server, user, yggPass, profileId);
+      if (result.status === "choose_profile") {
+        setYggProfiles(result.profiles);
+        setYggServerName(result.serverName);
+        return;
+      }
+      if (!result.config) {
+        throw new Error("外置登录没有返回账户信息");
+      }
+      const profile = result.config.accounts.find(
+        (account) => account.id === result.config?.activeAccountId,
+      );
+      if (profile && result.skinDataUrl) {
+        writeOnlineSkin(profile, result.skinDataUrl);
+        removeLocalSkin(profile);
+        notifySkinChanged();
+      }
+      applyConfig(result.config);
+      await refresh(true);
+      setYggPass("");
+      setYggProfiles([]);
+      toast(
+        "success",
+        "外置登录成功",
+        `${profile?.username ?? user} · ${result.serverName}`,
+      );
+      close();
+    } catch (err) {
+      setYggError(errorMessage(err));
+    } finally {
+      setYggBusy(false);
+    }
   };
 
   const createOffline = async () => {
@@ -255,10 +314,12 @@ export function AccountDialog() {
           setCreateError(null);
           setMsaError(null);
           setMsaSuccess(null);
+          setYggError(null);
         }}
         ariaLabel="账户类型"
         options={[
           { value: "msa", label: "正版登录", icon: <ShieldCheck size={14} /> },
+          { value: "authlib", label: "外置登录", icon: <Globe size={14} /> },
           { value: "offline", label: "离线账户", icon: <UserRound size={14} /> },
         ]}
       />
@@ -354,6 +415,128 @@ export function AccountDialog() {
               )}
             </>
           )}
+        </div>
+      ) : tab === "authlib" ? (
+        <div className={styles.panel}>
+          <form
+            className={styles.offlineForm}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitYggdrasil();
+            }}
+          >
+            <div className={styles.presetHeader}>
+              <label className={styles.fieldLabel} htmlFor="account-ygg-server">
+                认证服务器（Yggdrasil / Authlib-Injector）
+              </label>
+              <Button
+                size="sm"
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  setYggServer(PRESET_LITTLESKIN);
+                  setYggProfiles([]);
+                  setYggError(null);
+                }}
+              >
+                填入 LittleSkin
+              </Button>
+            </div>
+            <Input
+              id="account-ygg-server"
+              value={yggServer}
+              autoComplete="url"
+              spellCheck={false}
+              icon={<Globe size={15} />}
+              placeholder="例如 https://littleskin.cn/api/yggdrasil"
+              onChange={(event) => {
+                setYggServer(event.target.value);
+                setYggProfiles([]);
+                setYggError(null);
+              }}
+            />
+
+            <label className={styles.fieldLabel} htmlFor="account-ygg-user">
+              邮箱或用户名
+            </label>
+            <Input
+              id="account-ygg-user"
+              value={yggUser}
+              autoComplete="username"
+              spellCheck={false}
+              icon={<UserRound size={15} />}
+              placeholder="皮肤站注册邮箱或用户名"
+              onChange={(event) => {
+                setYggUser(event.target.value);
+                setYggError(null);
+              }}
+            />
+
+            <label className={styles.fieldLabel} htmlFor="account-ygg-pass">
+              密码
+            </label>
+            <Input
+              id="account-ygg-pass"
+              type="password"
+              value={yggPass}
+              autoComplete="current-password"
+              icon={<KeyRound size={15} />}
+              placeholder="仅用于向皮肤站换取令牌，不会保存到本地"
+              onChange={(event) => {
+                setYggPass(event.target.value);
+                setYggError(null);
+              }}
+            />
+
+            <FieldHint>
+              支持 LittleSkin、Blessing Skin 及兼容 Authlib-Injector (ALI) 规范的皮肤站；令牌使用系统本机加密保存。
+            </FieldHint>
+
+            {yggProfiles.length > 0 && (
+              <div className={styles.msaList}>
+                <span className={styles.blockLabel}>
+                  选择 {yggServerName ?? "皮肤站"} 下的游戏角色
+                </span>
+                <div className={styles.profilePickList}>
+                  {yggProfiles.map((profile) => (
+                    <Button
+                      key={profile.id}
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      loading={yggBusy}
+                      onClick={() => void submitYggdrasil(profile.id)}
+                    >
+                      {profile.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className={styles.offlineActions}>
+              <Button
+                type="submit"
+                variant="primary"
+                icon={<LogIn size={15} />}
+                loading={yggBusy}
+                disabled={!yggServer.trim() || !yggUser.trim() || !yggPass || yggBusy}
+              >
+                登录并切换
+              </Button>
+              <span className={styles.msaHint}>启动时自动下载并校验 authlib-injector</span>
+            </div>
+
+            {yggError && (
+              <div className={styles.errorBox} role="alert">
+                <TriangleAlert size={15} className={styles.errorIcon} />
+                <div className={styles.errorCopy}>
+                  <span className={styles.errorTitle}>外置登录失败</span>
+                  <span className={styles.errorText}>{yggError}</span>
+                </div>
+              </div>
+            )}
+          </form>
         </div>
       ) : (
         <div className={styles.panel}>
@@ -495,7 +678,7 @@ function AccountRow({
           )}
         </span>
         <span className={styles.rowMeta}>
-          {accountKindLabel(account.kind)} · 最近使用 {formatRelative(account.lastUsed)}
+          {accountKindLabel(account.kind, account.serverName)} · 最近使用 {formatRelative(account.lastUsed)}
         </span>
       </div>
       <div className={styles.rowActions}>

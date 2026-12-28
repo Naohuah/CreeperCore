@@ -503,6 +503,7 @@ pub async fn open_path(
         "datapacks" => game_dir.join("datapacks"),
         "saves" => game_dir.join("saves"),
         "config" => game_dir.join("config"),
+        "crash_reports" => game_dir.join("crash-reports"),
         "screenshots" => game_dir.join("screenshots"),
         "logs" => {
             if version.is_empty() {

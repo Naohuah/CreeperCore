@@ -118,44 +118,23 @@ export function CreeperMark({
   );
 }
 
-/** Sleek dual-arc orbital loader matching the launcher's modern glass aesthetic. */
-export function CreeperLoader({ size = 44, label = "正在加载" }: { size?: number; label?: string }) {
+/** Understated native desktop spinner — quiet neutral ring without decorative gimmicks. */
+export function CreeperLoader({ size = 20, label = "正在加载" }: { size?: number; label?: string }) {
   return (
     <span
-      className={styles.orbital}
+      className={styles.loader}
       style={{ width: size, height: size }}
       role="img"
       aria-label={label}
     >
-      <svg viewBox="0 0 48 48" width={size} height={size} fill="none" aria-hidden="true">
-        <circle
-          cx="24"
-          cy="24"
-          r="19"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          opacity="0.14"
-        />
-        <circle
-          className={styles.orbitOuter}
-          cx="24"
-          cy="24"
-          r="19"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray="34 88"
-        />
-        <circle
-          className={styles.orbitInner}
-          cx="24"
-          cy="24"
-          r="12"
+      <svg viewBox="0 0 24 24" width={size} height={size} fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" opacity="0.16" />
+        <path
+          className={styles.loaderArc}
+          d="M12 3a9 9 0 0 1 9 9"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
-          strokeDasharray="18 58"
-          opacity="0.55"
         />
       </svg>
     </span>

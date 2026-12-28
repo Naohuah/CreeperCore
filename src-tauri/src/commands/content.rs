@@ -6,8 +6,9 @@ use crate::state::AppState;
 use crate::tasks::TaskKind;
 use anyhow::Result;
 use creeper_core::download::CancelFlag;
+use creeper_core::download::DownloadSource;
 use creeper_core::model::{ModActionReport, ModInfo};
-use creeper_core::{modrinth, mods, version};
+use creeper_core::{modpack, modrinth, mods, version};
 use futures_util::{stream, StreamExt};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -533,6 +534,72 @@ pub async fn install_modrinth_modpack(
         })
         .map_err(|err| err.to_string())?;
     Ok(result)
+}
+
+#[tauri::command]
+pub async fn import_local_modpack(
+    state: State<'_, AppState>,
+    path: String,
+    custom_name: Option<String>,
+) -> CmdResult<modrinth::ModpackInstallResult> {
+    let config = state.config();
+    let root = config.root();
+    let source = DownloadSource::parse(&config.download_source);
+    let mrpack_path = std::path::PathBuf::from(path);
+    let label = mrpack_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("本地整合包")
+        .to_string();
+    let result = run_content_task(
+        &state,
+        format!("导入整合包 {label}"),
+        modpack::import_local_mrpack(
+            &state.http,
+            &root,
+            &mrpack_path,
+            source,
+            custom_name.as_deref(),
+        ),
+    )
+    .await?;
+    state
+        .mutate_config(|config| {
+            let entry = config
+                .version_settings
+                .entry(result.version_id.clone())
+                .or_default();
+            entry.isolate = Some(true);
+            config.selected_version = Some(result.version_id.clone());
+        })
+        .map_err(|err| err.to_string())?;
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn export_instance_modpack(
+    state: State<'_, AppState>,
+    version_id: String,
+    output_path: String,
+    pack_name: Option<String>,
+) -> CmdResult<modpack::ModpackExportResult> {
+    let config = state.config();
+    let root = config.root();
+    let game_dir = config.game_dir_for(&version_id);
+    let out = std::path::PathBuf::from(output_path);
+    tauri::async_runtime::spawn_blocking(move || {
+        modpack::export_instance_mrpack(
+            &root,
+            &version_id,
+            &game_dir,
+            &out,
+            pack_name.as_deref(),
+            None,
+        )
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map_err(|err| err.to_string())
 }
 
 #[tauri::command]

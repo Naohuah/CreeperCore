@@ -12,6 +12,10 @@
   pointer-events: none;
 }
 
+:global(:root[data-aesthetic="compact"]) .container {
+  bottom: 60px;
+}
+
 .toast {
   display: flex;
   align-items: flex-start;

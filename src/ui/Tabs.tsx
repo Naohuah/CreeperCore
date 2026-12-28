@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { motion } from "framer-motion";
 
 import { cx } from "../lib/format";
+import { SPRING_SNAPPY } from "../components/MotionKit";
 import styles from "./Tabs.module.css";
 
 export interface TabOption<T extends string> {
@@ -25,26 +27,42 @@ export function Tabs<T extends string>({
   ariaLabel?: string;
   variant?: "underline" | "pill";
 }) {
+  const layoutGroupId = useId();
+  const isPill = variant === "pill";
+
   return (
     <nav
-      className={cx(styles.tabs, variant === "pill" && styles.pill, className)}
+      className={cx(styles.tabs, isPill && styles.pill, className)}
       role="tablist"
       aria-label={ariaLabel}
     >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="tab"
-          aria-selected={option.value === value}
-          className={cx(styles.tab, variant === "pill" && styles.pillTab)}
-          onClick={() => onChange(option.value)}
-        >
-          {option.icon}
-          {option.label}
-          {typeof option.count === "number" && <span className={styles.count}>{option.count}</span>}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            className={cx(styles.tab, isPill && styles.pillTab, active && styles.tabActive)}
+            onClick={() => onChange(option.value)}
+          >
+            {active && (
+              <motion.span
+                layoutId={`tabs-${layoutGroupId}`}
+                className={isPill ? styles.pillIndicator : styles.underlineIndicator}
+                transition={SPRING_SNAPPY}
+              />
+            )}
+            <span className={styles.tabContent}>
+              {option.label}
+              {typeof option.count === "number" && (
+                <span className={styles.count}>{option.count}</span>
+              )}
+            </span>
+          </button>
+        );
+      })}
     </nav>
   );
 }
@@ -64,20 +82,35 @@ export function Segmented<T extends string>({
   ariaLabel?: string;
   accent?: boolean;
 }) {
+  const layoutGroupId = useId();
+
   return (
     <div className={cx(styles.segmented, className)} role="group" aria-label={ariaLabel}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={option.value === value}
-          className={cx(styles.segment, accent && styles.segmentAccent)}
-          onClick={() => onChange(option.value)}
-        >
-          {option.icon}
-          {option.label}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            className={cx(
+              styles.segment,
+              active && styles.segmentActive,
+              accent && styles.segmentAccent,
+            )}
+            onClick={() => onChange(option.value)}
+          >
+            {active && (
+              <motion.span
+                layoutId={`seg-${layoutGroupId}`}
+                className={cx(styles.segmentIndicator, accent && styles.segmentIndicatorAccent)}
+                transition={SPRING_SNAPPY}
+              />
+            )}
+            <span className={styles.tabContent}>{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

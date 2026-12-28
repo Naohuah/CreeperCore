@@ -15,10 +15,10 @@
       {
         "label": "main",
         "title": "苦力怕启动器 · Creeper Core",
-        "width": 1120,
-        "height": 700,
-        "minWidth": 920,
-        "minHeight": 600,
+        "width": 940,
+        "height": 600,
+        "minWidth": 380,
+        "minHeight": 500,
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
@@ -28,7 +28,7 @@
         "shadow": true,
         "theme": "Light",
         "dragDropEnabled": true,
-        "backgroundColor": "#f5f6f5"
+        "backgroundColor": "#f4f5f7"
       }
     ],
     "security": {

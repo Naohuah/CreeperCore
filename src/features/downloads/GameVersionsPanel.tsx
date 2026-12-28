@@ -1,18 +1,10 @@
 import { useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  Download,
-  Play,
-  RefreshCw,
-  Search,
-} from "lucide-react";
+import { AlertTriangle, Search } from "lucide-react";
 
-import { formatDate, typeLabel } from "../../lib/format";
+import { cx, formatDate, typeLabel } from "../../lib/format";
 import type { VersionManifest, VersionSummary } from "../../lib/types";
 import { useAppStore } from "../../store";
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -21,7 +13,6 @@ import {
   Skeleton,
   Spinner,
 } from "../../ui";
-import { cx } from "../../lib/format";
 import styles from "./GameVersionsPanel.module.css";
 
 type LoaderMode = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge";
@@ -42,12 +33,6 @@ const CHANNEL_OPTIONS: Array<{ value: Channel; label: string }> = [
 ];
 
 const PAGE_SIZE = 40;
-
-function typeTone(type: string): "neutral" | "info" | "warning" {
-  if (type === "snapshot") return "info";
-  if (type === "release") return "neutral";
-  return "warning";
-}
 
 function yearOf(releaseTime: string): string {
   const date = new Date(releaseTime);
@@ -191,8 +176,7 @@ export function GameVersionsPanel({
             resetVisible();
           }}
         >
-          <Check size={13} />
-          仅显示已安装
+          仅已安装
           <span className={styles.toggleCount}>{installedCount}</span>
         </button>
       </div>
@@ -212,12 +196,7 @@ export function GameVersionsPanel({
             <p className={styles.errorTitle}>无法获取版本清单</p>
             <p className={styles.errorText}>{error}。已安装的版本不受影响，请检查网络后重试。</p>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<RefreshCw size={13} />}
-            onClick={onReload}
-          >
+          <Button variant="secondary" size="sm" onClick={onReload}>
             重试
           </Button>
         </Card>
@@ -276,24 +255,21 @@ export function GameVersionsPanel({
                       data-current={isCurrent || undefined}
                       data-installing={isInstalling || undefined}
                     >
-                      <span
-                        className={styles.loaderSwatch}
-                        style={{ background: `var(--loader-${loader})` }}
-                        aria-hidden="true"
-                      />
                       <div className={styles.rowMain}>
                         <span className={styles.versionId}>{remote.id}</span>
-                        <Badge tone={typeTone(remote.type)}>{typeLabel(remote.type)}</Badge>
+                        {remote.type !== "release" && (
+                          <span className={styles.typeTag}>{typeLabel(remote.type)}</span>
+                        )}
                         {remote.id === manifest?.latest.release && (
-                          <Badge tone="accent">最新</Badge>
+                          <span className={styles.latestTag}>最新</span>
                         )}
                         <span className={styles.rowDate}>{formatDate(remote.releaseTime)}</span>
                       </div>
                       <div className={styles.rowEnd}>
                         {installedVersion && (
-                          <Badge tone={isCurrent ? "accent" : "neutral"} dot>
-                            {isCurrent ? "当前版本" : "已安装"}
-                          </Badge>
+                          <span className={cx(styles.stateTag, isCurrent && styles.stateTagCurrent)}>
+                            {isCurrent ? "当前实例" : "已安装"}
+                          </span>
                         )}
                         {isInstalling ? (
                           <span className={styles.progress}>
@@ -306,7 +282,6 @@ export function GameVersionsPanel({
                           <Button
                             size="sm"
                             variant="secondary"
-                            icon={<Play size={12} fill="currentColor" />}
                             onClick={() => void goLaunch(installedVersion.id)}
                           >
                             进入游戏
@@ -315,7 +290,6 @@ export function GameVersionsPanel({
                           <Button
                             size="sm"
                             variant="soft"
-                            icon={<Download size={12} />}
                             disabled={busy}
                             onClick={() => void startInstall(remote.id, loader)}
                           >

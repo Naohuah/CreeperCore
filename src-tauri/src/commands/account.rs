@@ -3,7 +3,7 @@
 use crate::commands::CmdResult;
 use crate::state::AppState;
 use creeper_core::model::AccountProfile;
-use creeper_core::{auth, msa, offline_skin};
+use creeper_core::{auth, msa, offline_skin, yggdrasil};
 use serde::Serialize;
 use std::path::Path;
 use std::time::Duration;
@@ -161,6 +161,9 @@ fn save_msa_identity(state: &AppState, identity: msa::MsaIdentity) -> CmdResult<
             refresh_token: Some(identity.refresh_token.clone()),
             expires_at: Some(identity.expires_at),
             xuid: identity.xuid.clone(),
+            server_url: None,
+            server_name: None,
+            client_token: None,
         };
         config.accounts.push(account.clone());
         account
@@ -463,5 +466,188 @@ pub async fn msa_refresh_account(
         status: "complete".to_string(),
         config: Some(config.redacted()),
         skin_data_url: identity.skin_data_url,
+    })
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YggdrasilLoginResponse {
+    /// "complete" | "choose_profile"
+    pub status: String,
+    pub server_url: String,
+    pub server_name: String,
+    pub config: Option<creeper_core::config::AppConfig>,
+    pub skin_data_url: Option<String>,
+    pub profiles: Vec<yggdrasil::YggdrasilProfile>,
+}
+
+#[tauri::command]
+pub async fn yggdrasil_login(
+    state: State<'_, AppState>,
+    server_url: String,
+    username: String,
+    password: String,
+    profile_id: Option<String>,
+) -> CmdResult<YggdrasilLoginResponse> {
+    let mut session = yggdrasil::authenticate(&state.http, &server_url, &username, &password, None)
+        .await
+        .map_err(|err| err.to_string())?;
+
+    let chosen = if let Some(requested_id) = profile_id.as_deref().filter(|s| !s.is_empty()) {
+        let compact = auth::compact_uuid(requested_id);
+        let target = session
+            .available_profiles
+            .iter()
+            .find(|p| auth::compact_uuid(&p.id).eq_ignore_ascii_case(&compact))
+            .cloned()
+            .ok_or_else(|| "所选角色不在该外置登录账户下".to_string())?;
+        if session
+            .selected_profile
+            .as_ref()
+            .map(|p| !auth::compact_uuid(&p.id).eq_ignore_ascii_case(&compact))
+            .unwrap_or(true)
+        {
+            let refreshed = yggdrasil::refresh(
+                &state.http,
+                &session.api_url,
+                &session.access_token,
+                Some(&session.client_token),
+                Some(&target),
+            )
+            .await
+            .map_err(|err| err.to_string())?;
+            session.access_token = refreshed.access_token;
+            if !refreshed.client_token.is_empty() {
+                session.client_token = refreshed.client_token;
+            }
+        }
+        Some(target)
+    } else {
+        session.selected_profile.clone()
+    };
+
+    let Some(profile) = chosen else {
+        if session.available_profiles.is_empty() {
+            return Err("该外置登录账户下还没有创建 Minecraft 角色，请先前往皮肤站创建角色".to_string());
+        }
+        return Ok(YggdrasilLoginResponse {
+            status: "choose_profile".to_string(),
+            server_url: session.api_url,
+            server_name: session.server_name,
+            config: None,
+            skin_data_url: None,
+            profiles: session.available_profiles,
+        });
+    };
+
+    let dashed_uuid = yggdrasil::format_dashed_uuid(&profile.id).map_err(|err| err.to_string())?;
+    let skin_data_url =
+        yggdrasil::fetch_profile_skin(&state.http, &session.api_url, &dashed_uuid).await;
+
+    let mut config = state.config();
+    let existing = config.accounts.iter().position(|account| {
+        account.kind.eq_ignore_ascii_case("authlib")
+            && account.uuid.eq_ignore_ascii_case(&dashed_uuid)
+            && account
+                .server_url
+                .as_deref()
+                .map(|url| url.eq_ignore_ascii_case(&session.api_url))
+                .unwrap_or(false)
+    });
+    let now = auth::now_iso();
+    let account_id = if let Some(index) = existing {
+        let account = &mut config.accounts[index];
+        account.username = profile.name.clone();
+        account.access_token = Some(session.access_token);
+        account.client_token = Some(session.client_token);
+        account.server_url = Some(session.api_url.clone());
+        account.server_name = Some(session.server_name.clone());
+        account.last_used = Some(now);
+        account.id.clone()
+    } else {
+        let id = uuid::Uuid::new_v4().to_string();
+        config.accounts.push(AccountProfile {
+            id: id.clone(),
+            username: profile.name.clone(),
+            uuid: dashed_uuid,
+            kind: "authlib".to_string(),
+            created_at: now.clone(),
+            last_used: Some(now),
+            access_token: Some(session.access_token),
+            refresh_token: None,
+            expires_at: None,
+            xuid: None,
+            server_url: Some(session.api_url.clone()),
+            server_name: Some(session.server_name.clone()),
+            client_token: Some(session.client_token),
+        });
+        id
+    };
+    config.active_account_id = Some(account_id);
+    state.save_config(&config).map_err(|err| err.to_string())?;
+    Ok(YggdrasilLoginResponse {
+        status: "complete".to_string(),
+        server_url: session.api_url,
+        server_name: session.server_name,
+        config: Some(config.redacted()),
+        skin_data_url,
+        profiles: Vec::new(),
+    })
+}
+
+#[tauri::command]
+pub async fn yggdrasil_refresh(
+    state: State<'_, AppState>,
+    account_id: String,
+) -> CmdResult<MsaPollResponse> {
+    let mut config = state.config();
+    let index = config
+        .accounts
+        .iter()
+        .position(|account| account.id == account_id)
+        .ok_or_else(|| "账户不存在".to_string())?;
+    if !config.accounts[index].kind.eq_ignore_ascii_case("authlib") {
+        return Err("不是外置登录账户".to_string());
+    }
+    let server_url = config.accounts[index]
+        .server_url
+        .clone()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "缺少外置登录服务器地址，请重新登录".to_string())?;
+    let access_token = config.accounts[index]
+        .access_token
+        .clone()
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "外置登录令牌缺失，请重新登录".to_string())?;
+    let client_token = config.accounts[index].client_token.clone();
+
+    let refreshed = yggdrasil::refresh(
+        &state.http,
+        &server_url,
+        &access_token,
+        client_token.as_deref(),
+        None,
+    )
+    .await
+    .map_err(|err| format!("外置登录令牌刷新失败，请重新输入密码登录：{err}"))?;
+
+    let uuid = config.accounts[index].uuid.clone();
+    {
+        let account = &mut config.accounts[index];
+        account.access_token = Some(refreshed.access_token);
+        if !refreshed.client_token.is_empty() {
+            account.client_token = Some(refreshed.client_token);
+        }
+        if let Some(profile) = refreshed.selected_profile {
+            account.username = profile.name;
+        }
+        account.last_used = Some(auth::now_iso());
+    }
+    state.save_config(&config).map_err(|err| err.to_string())?;
+    let skin_data_url = yggdrasil::fetch_profile_skin(&state.http, &server_url, &uuid).await;
+    Ok(MsaPollResponse {
+        status: "complete".to_string(),
+        config: Some(config.redacted()),
+        skin_data_url,
     })
 }

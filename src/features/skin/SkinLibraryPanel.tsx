@@ -1,4 +1,4 @@
-import { Check, ImagePlus, Images, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 
 import { cx } from "../../lib/format";
 import type { LibrarySkin } from "../../lib/skinLibrary";
@@ -28,7 +28,6 @@ export function SkinLibraryPanel({
         <Button
           size="sm"
           variant="secondary"
-          icon={<ImagePlus size={14} />}
           onClick={onPickFile}
           loading={busy === "import-library"}
           disabled={hasBusy && busy !== "import-library"}
@@ -41,11 +40,10 @@ export function SkinLibraryPanel({
         <div className={styles.panelEmpty}>
           <EmptyState
             compact
-            art={<Images size={20} />}
             title="皮肤库还是空的"
             description="导入 64×64、64×32 或 128×128 的 PNG 皮肤，保存后会一直留在这台电脑上。"
             action={
-              <Button size="sm" variant="soft" icon={<ImagePlus size={14} />} onClick={onPickFile}>
+              <Button size="sm" variant="soft" onClick={onPickFile}>
                 导入第一张皮肤
               </Button>
             }

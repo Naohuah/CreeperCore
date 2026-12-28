@@ -18,6 +18,15 @@
   backdrop-filter: blur(22px) saturate(1.35);
 }
 
+:global(:root[data-aesthetic="compact"]) .pill {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 58px;
+  width: auto;
+  max-width: none;
+}
+
 .visual {
   flex: none;
   display: inline-flex;

@@ -6,19 +6,7 @@ import {
 } from "../lib/theme";
 import { pageFromHash, type SliceCreator, type UiSlice } from "./types";
 
-const SIDEBAR_KEY = "creeper-sidebar-collapsed";
 let toastSeq = 0;
-
-function readSidebarCollapsed(): boolean {
-  try {
-    const stored = window.localStorage.getItem(SIDEBAR_KEY);
-    if (stored === "1") return true;
-    if (stored === "0") return false;
-    return window.innerWidth < 920;
-  } catch {
-    return false;
-  }
-}
 
 const initialTheme = readTheme();
 applyTheme(initialTheme);
@@ -35,21 +23,11 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
   instanceDrawerId: null,
   diagnosticsOpen: false,
   theme: initialTheme,
-  sidebarCollapsed: readSidebarCollapsed(),
 
   setTheme: (patch) => {
     const theme: ThemePrefs = { ...get().theme, ...patch };
     saveTheme(theme);
     set({ theme });
-  },
-
-  setSidebarCollapsed: (collapsed) => {
-    try {
-      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? "1" : "0");
-    } catch {
-      // preference-only
-    }
-    set({ sidebarCollapsed: collapsed });
   },
 
   navigate: (page) => {

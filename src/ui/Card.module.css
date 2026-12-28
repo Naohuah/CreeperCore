@@ -4,8 +4,24 @@
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
-  backdrop-filter: blur(var(--surface-blur));
-  transition: border-color var(--dur) ease, box-shadow var(--dur) ease, transform var(--dur) ease;
+  backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate));
+  transition:
+    border-color var(--dur) ease,
+    box-shadow var(--dur) ease,
+    transform var(--dur) var(--ease-spring),
+    background var(--dur) ease;
+}
+
+/* Liquid Glass: luminous specular glass cards */
+:global(:root[data-aesthetic="liquid"]) .card {
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-1);
+}
+
+/* Soft Editorial: calm matte ceramic planes without loud drop shadows */
+:global(:root[data-aesthetic="editorial"]) .card {
+  border-color: var(--hairline);
+  box-shadow: none;
 }
 
 .padded { padding: var(--space-5); }
@@ -20,7 +36,13 @@
 .interactive:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-2);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+}
+
+:global(:root[data-aesthetic="editorial"]) .interactive:hover {
+  transform: none;
+  background: var(--surface-active);
+  box-shadow: var(--shadow-1);
 }
 
 .interactive:focus-visible {

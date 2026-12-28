@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
-  ArchiveRestore,
   FolderOpen,
-  Plus,
   RefreshCw,
   Trash2,
   TriangleAlert,
@@ -16,7 +14,6 @@ import {
   formatBytes,
   formatDateTime,
   instanceLabel,
-  loaderAccent,
   loaderLabel,
   relativeFrom,
 } from "../../lib/format";
@@ -233,8 +230,6 @@ export function BackupsPage() {
     [backups],
   );
   const latest = sortedBackups[0] ?? null;
-  const savesCount = backups.filter((item) => item.kind !== "full").length;
-  const fullCount = backups.length - savesCount;
   const busy = restoring || deletingId !== null;
   const latestRelative = latest
     ? relativeFrom(new Date(latest.createdAt).getTime())
@@ -256,18 +251,13 @@ export function BackupsPage() {
     <PageHeader
       title="备份"
       description="为当前实例的存档与配置创建快照，随时回到某个时间点。"
-      badge={
-        backups.length > 0 ? (
-          <Badge tone="neutral">{backups.length} 份备份</Badge>
-        ) : undefined
-      }
       actions={
         <>
           <IconButton
             label="刷新备份列表"
             icon={
               <RefreshCw
-                size={16}
+                size={15}
                 className={cx(status === "loading" && "sl-spin")}
               />
             }
@@ -276,7 +266,6 @@ export function BackupsPage() {
           />
           <Button
             variant="primary"
-            icon={<Plus size={15} />}
             onClick={() => {
               if (!activeId) return;
               setCreateError(null);
@@ -344,7 +333,7 @@ export function BackupsPage() {
                 <InstanceIcon
                   versionId={version.id}
                   loader={version.loader}
-                  size={32}
+                  size={30}
                 />
               ) : null}
               <Select
@@ -355,56 +344,16 @@ export function BackupsPage() {
                 ariaLabel="切换实例"
                 className={styles.instanceSelect}
               />
-              {version ? (
-                <span className={styles.loaderChip}>
-                  <span
-                    className={styles.loaderDot}
-                    style={{ background: loaderAccent(version.loader) }}
-                  />
-                  {loaderLabel(version.loader)}
-                </span>
-              ) : null}
               <span className={styles.metaItem}>
-                快照独立保存在启动器数据目录，不占用游戏存档路径
+                {backups.length > 0
+                  ? `共 ${backups.length} 份 · ${formatBytes(totalSize)}${latestRelative ? ` · 最近 ${latestRelative}` : ""}`
+                  : "暂无快照"}
               </span>
             </div>
             <div className={styles.contextAside}>
               {game.running ? (
-                <Badge tone="warning" dot>
-                  游戏运行中
-                </Badge>
+                <Badge tone="warning">游戏运行中</Badge>
               ) : null}
-            </div>
-          </div>
-
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>备份数量</span>
-              <span className={styles.statValue}>
-                {backups.length}
-                <small>份</small>
-              </span>
-              <span className={styles.statHint}>
-                {backups.length > 0
-                  ? savesCount + " 份存档 · " + fullCount + " 份完整"
-                  : "创建后显示明细"}
-              </span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>占用空间</span>
-              <span className={styles.statValue}>{formatBytes(totalSize)}</span>
-              <span className={styles.statHint}>压缩后的归档大小</span>
-            </div>
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>最近备份</span>
-              <span className={cx(styles.statValue, styles.statValueText)}>
-                {latestRelative ?? "—"}
-              </span>
-              <span className={styles.statHint}>
-                {latest
-                  ? formatDateTime(latest.createdAt) + " · " + latest.name
-                  : "还没有备份"}
-              </span>
             </div>
           </div>
 
@@ -490,7 +439,6 @@ export function BackupsPage() {
                   <div className={styles.emptyActions}>
                     <Button
                       variant="primary"
-                      icon={<Plus size={15} />}
                       onClick={() => {
                         setCreateError(null);
                         setCreateOpen(true);
@@ -500,7 +448,6 @@ export function BackupsPage() {
                     </Button>
                     <Button
                       variant="secondary"
-                      icon={<FolderOpen size={14} />}
                       onClick={handleOpenFolder}
                     >
                       打开备份目录
@@ -516,30 +463,19 @@ export function BackupsPage() {
               <div className={styles.list}>
                 {sortedBackups.map((backup) => (
                   <article className={styles.row} key={backup.id}>
-                    <span className={styles.rowIcon}>
-                      <Archive size={17} />
-                    </span>
                     <div className={styles.rowCopy}>
                       <div className={styles.rowTitleRow}>
                         <span className={styles.rowName} title={backup.name}>
                           {backup.name}
                         </span>
-                        <Badge
-                          tone={backup.kind === "full" ? "accent" : "neutral"}
-                        >
+                        <span className={styles.kindLabel}>
                           {backup.kind === "full" ? "完整快照" : "存档快照"}
-                        </Badge>
-                        {backup.format === "cas" ? (
-                          <Badge tone="success">
-                            {(backup.savedBytes ?? 0) > 0
-                              ? `去重省 ${formatBytes(backup.savedBytes ?? 0)}`
-                              : "内容去重"}
-                          </Badge>
-                        ) : null}
+                          {backup.format === "cas" && (backup.savedBytes ?? 0) > 0
+                            ? ` · 去重省 ${formatBytes(backup.savedBytes ?? 0)}`
+                            : ""}
+                        </span>
                         {restoring && restoreTarget?.id === backup.id ? (
-                          <Badge tone="info" dot>
-                            正在恢复
-                          </Badge>
+                          <Badge tone="info">正在恢复</Badge>
                         ) : null}
                       </div>
                       {backup.note ? (
@@ -560,7 +496,6 @@ export function BackupsPage() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        icon={<ArchiveRestore size={13} />}
                         loading={restoring && restoreTarget?.id === backup.id}
                         disabled={busy}
                         onClick={() => openRestore(backup)}

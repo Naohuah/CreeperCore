@@ -7,19 +7,14 @@
 .halo { filter: drop-shadow(var(--brand-halo-shadow)); }
 .muted { opacity: 0.55; filter: grayscale(0.3); }
 
-.orbital {
+.loader {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
+  color: var(--text-3);
 }
 
-.orbitOuter {
-  transform-origin: 24px 24px;
-  animation: sl-orbit 1.15s linear infinite;
-}
-
-.orbitInner {
-  transform-origin: 24px 24px;
-  animation: sl-orbit-reverse 1.9s linear infinite;
+.loaderArc {
+  transform-origin: 12px 12px;
+  animation: sl-spin 780ms linear infinite;
 }

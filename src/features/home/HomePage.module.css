@@ -1,619 +1,988 @@
-﻿/*
- * Creeper Core v0.2 — Gallery-Grade Home Cockpit.
- * 100% token-driven (zero hardcoded raw colors).
- * Asymmetric bottom-left layout leaves the upper 60%+ canvas untouched for wallpapers.
- */
+﻿/* CreeperCore — 3 Bespoke Flagship Home Compositions + Inline Spring Launch Morph */
 
-.canvas {
-  position: relative;
-  display: flex;
+/* =========================================================================
+   AESTHETIC A · LIQUID GLASS ATELIER HOME
+   ========================================================================= */
+.liquidCanvas {
   flex: 1;
-  min-height: 100%;
+  display: flex;
   flex-direction: column;
-  width: 100%;
-}
-
-.canvasGallery {
+  align-items: center;
   justify-content: flex-end;
-  gap: 20px;
+  padding: 20px 16px 30px;
+  min-height: 0;
 }
 
-.canvasCenter {
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 24px;
-}
-
-/* Targeted bottom gradient scrim — keeps upper wallpaper 100% vivid and crisp */
-.horizonScrim {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: var(--nav-w);
-  height: 46vh;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--wallpaper-horizon);
-}
-
-/* Editorial quiet canvas watermark when no custom wallpaper is set */
-.editorialStage {
-  position: relative;
-  z-index: 1;
+.liquidIdentity {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  max-width: 640px;
-  padding: 20px 6px 8px;
-  animation: sl-float-up 260ms var(--ease-spring) both;
-}
-
-.editorialKicker {
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.editorialTitle {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3.6vw, 40px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
-}
-
-.editorialMeta {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin-top: 10px;
-  color: var(--text-3);
-  font-size: var(--text-md);
+  gap: 6px;
+  margin-bottom: 22px;
+  text-align: center;
+  transition: transform var(--dur-fast) var(--ease-spring);
 }
 
-/* ---------- Bottom Dock Horizon ---------- */
+.liquidIdentity:hover {
+  transform: translateY(-2px);
+}
 
-.dockRow {
+.liquidAvatarRing {
+  position: relative;
+  display: inline-flex;
+  padding: 5px;
+  border-radius: 20px;
+  background: var(--media-chip-bg);
+  border: 1px solid var(--media-chip-border);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--shadow-2);
+}
+
+.liquidAvatarRing > canvas,
+.liquidAvatarRing > img {
+  border-radius: 15px;
+}
+
+.liquidOnlineDot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--text-3);
+  border: 2.5px solid var(--surface-solid);
+}
+
+.liquidOnlineDotMsa {
+  background: var(--success);
+}
+
+.liquidPlayerName {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--hero-text);
+  text-shadow: var(--hero-shadow);
+  line-height: 1.2;
+}
+
+.liquidPlayerSub {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--hero-sub);
+  text-shadow: var(--hero-shadow);
+}
+
+.liquidCapsule {
+  width: 100%;
+  max-width: 556px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  box-shadow: var(--capsule-shadow);
+  backdrop-filter: blur(30px) saturate(190%);
+}
+
+.liquidCapsuleInner {
   position: relative;
   z-index: 2;
   display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.liquidInstanceBtn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--text);
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+
+:global(:root[data-aesthetic="liquid"][data-home-tone="dark"]) .liquidInstanceBtn {
+  color: var(--hero-text);
+}
+
+.liquidInstanceBtn:hover {
+  background: var(--capsule-hover);
+}
+
+.liquidInstanceBtn:active {
+  transform: scale(0.985);
+}
+
+.liquidInstCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.liquidInstName {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.liquidInstMeta {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(:root[data-aesthetic="liquid"][data-home-tone="dark"]) .liquidInstMeta {
+  color: var(--hero-sub);
+}
+
+.selectChevron {
+  flex: none;
+  color: var(--text-3);
+  margin-right: 2px;
+}
+
+.liquidQuickRow {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--hero-sub);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-shadow: var(--hero-shadow);
+}
+
+.liquidQuickBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  opacity: 0.88;
+  transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.liquidQuickBtn:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.quickDot {
+  opacity: 0.4;
+}
+
+/* =========================================================================
+   PRIMARY TACTILE LAUNCH BUTTON (Restrained solid desktop craft, zero neon)
+   ========================================================================= */
+.ctaPrimary {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 14px;
+  border: 1px solid var(--cta-border);
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: var(--cta-shadow);
+  transition:
+    background var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    transform 140ms var(--ease-spring);
+}
+
+.ctaPrimary:hover {
+  background: var(--cta-bg-hover);
+  box-shadow: var(--cta-shadow-hover);
+}
+
+.ctaPrimary:active {
+  background: var(--cta-bg-press);
+  transform: translateY(1px) scale(0.985);
+  box-shadow: var(--shadow-press);
+}
+
+/* =========================================================================
+   AESTHETIC B · SPATIAL OBSIDIAN PRO HOME (Widescreen Low-Center Cinema)
+   ========================================================================= */
+.obsidianCanvas {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 14px 20px;
+  min-height: 0;
+}
+
+.obsidianBottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
   width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.obsidianHero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.obsidianPillBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-bright);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.obsidianLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  animation: sl-pulse 2.2s ease-in-out infinite;
+}
+
+.obsidianHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.obsidianTitle {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.2vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+  color: var(--text);
+}
+
+.obsidianSpec {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+  letter-spacing: 0.02em;
+}
+
+.obsidianActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.obsidianActions .ctaPrimary {
+  height: 46px;
+  border-radius: 12px;
+  padding: 0 24px;
+}
+
+.obsidianGhostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(20px);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-spring);
+}
+
+.obsidianGhostBtn:hover {
+  background: var(--surface-3);
+}
+
+.obsidianGhostBtn:active {
+  transform: scale(0.97);
+}
+
+.obsidianRibbonBox {
+  width: min(460px, 100%);
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-glow);
+  backdrop-filter: blur(26px);
+}
+
+.obsidianTiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(134px, 148px));
+  gap: 10px;
+  flex: none;
+}
+
+.obsidianTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  text-align: left;
+  transition: border-color var(--dur-fast) ease, transform var(--dur) var(--ease-spring);
+}
+
+.obsidianTile:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.tileKicker {
+  position: relative;
+  z-index: 2;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.tileValue {
+  position: relative;
+  z-index: 2;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.tileAccent {
+  position: relative;
+  z-index: 2;
+  font-size: var(--text-xs);
+  color: var(--accent-bright);
+}
+
+.tileMuted {
+  position: relative;
+  z-index: 2;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.obsidianMicroBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.obsidianMicroBtn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* =========================================================================
+   AESTHETIC C · SOFT EDITORIAL CRAFT HOME (Feathered Ceramic Horizon)
+   ========================================================================= */
+.editorialCanvas {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px 20px 30px;
+  min-height: 0;
+}
+
+.editorialDock {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.editorialTopRow {
+  display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
 }
 
-.dockRowCenter {
-  flex-direction: column;
+.editorialIdentity {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  text-align: left;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.editorialIdentity:hover {
+  opacity: 0.88;
+}
+
+.editorialAvatarFrame {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 16px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+
+.editorialAvatarFrame > canvas,
+.editorialAvatarFrame > img {
+  border-radius: 13px;
+}
+
+.editorialIdentityCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.editorialNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorialName {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.editorialTag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.editorialSub {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.editorialSpecs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.editorialBar {
+  padding: 8px;
+  border-radius: 20px;
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  box-shadow: var(--capsule-shadow);
+  backdrop-filter: blur(22px);
+}
+
+.editorialBarInner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editorialSelect {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
-}
-
-/* ---------- Unified Architectural Launch Console ---------- */
-
-.console {
-  display: flex;
-  width: min(404px, 100%);
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.65);
-  box-shadow: var(--shadow-2);
-  animation: sl-float-up 260ms var(--ease-spring) both;
-}
-
-:global(:root.has-wallpaper) .console,
-:global(:root.has-wallpaper) .worldCard {
-  background: var(--glass-bg);
-}
-
-.consoleDivider {
-  height: 1px;
-  background: var(--border);
-  margin: 0 2px;
-}
-
-/* Player Strip */
-.profileRow {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 11px;
-  padding: 4px 6px 4px 4px;
-  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  border-radius: 14px;
   text-align: left;
   transition: background var(--dur-fast) ease;
 }
 
-.profileRow:hover {
-  background: var(--surface-3);
+.editorialSelect:hover {
+  background: var(--capsule-hover);
 }
 
-.profileRow:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-
-.avatarFrame {
-  display: inline-flex;
-  flex: none;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-1);
-}
-
-.profileCopy {
-  display: flex;
-  flex: 1;
+.editorialSelectCopy {
   min-width: 0;
+  display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.playerName {
-  color: var(--text);
+.editorialInstName {
   font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.accountMeta {
+.editorialInstMeta {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorialVRule {
+  width: 1px;
+  height: 30px;
+  background: var(--hairline);
+  flex: none;
+}
+
+.editorialPlayBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 26px;
+  border-radius: 12px;
+  border: 1px solid var(--cta-border);
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--cta-shadow);
+  transition: transform 140ms var(--ease-spring), background var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.editorialPlayBtn:hover {
+  background: var(--cta-bg-hover);
+  box-shadow: var(--cta-shadow-hover);
+}
+
+.editorialPlayBtn:active {
+  background: var(--cta-bg-press);
+  transform: translateY(1px) scale(0.985);
+}
+
+.editorialFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.editorialLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.editorialLink {
+  color: var(--text-2);
+  transition: color var(--dur-fast) ease;
+}
+
+.editorialLink:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.editorialHint {
+  opacity: 0.72;
+}
+
+/* =========================================================================
+   SHARED INLINE LAUNCH MORPH RIBBON (3D Kinetic Core + Comet Progress)
+   ========================================================================= */
+.launchRibbon {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.launchRibbonCompact {
+  padding: 0;
+  border-radius: 0;
+}
+
+.ribbonAmbientSweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ribbonAmbientSweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 9%, transparent),
+    transparent
+  );
+  animation: sl-sheen-sweep 2.6s ease-in-out infinite;
+}
+
+.ribbonTop {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ribbonStatus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ribbonCopy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ribbonTextGroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ribbonTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+:global(:root[data-aesthetic="liquid"][data-home-tone="dark"]) .ribbonTitle {
+  color: var(--hero-text);
+}
+
+.ribbonPct {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--accent);
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+}
+
+.ribbonSub {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(:root[data-aesthetic="liquid"][data-home-tone="dark"]) .ribbonSub {
+  color: var(--hero-sub);
+}
+
+.ribbonActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.ribbonGhostBtn,
+.ribbonStopBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    transform 150ms var(--ease-spring);
+}
+
+.ribbonGhostBtn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.ribbonStopBtn:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ribbonGhostBtn:active,
+.ribbonStopBtn:active {
+  transform: scale(0.95);
+}
+
+.ribbonTrack {
+  position: relative;
+  z-index: 2;
+  height: 6px;
+  width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.ribbonFill {
+  position: relative;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--aurora-grad);
+  background-size: 200% 100%;
+  animation: sl-flow 1.6s linear infinite;
+}
+
+/* Glowing comet leading tip while actively launching */
+.ribbonFillLive::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--btn-highlight);
+  opacity: 0.75;
+  filter: blur(2px);
+}
+
+.ribbonSteps {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.ribbonStepNode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.ribbonStepNode:last-child {
+  flex: none;
+}
+
+.ribbonStep {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-3);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.accountDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-3);
-}
-
-.accountDotMsa {
-  background: var(--accent);
-}
-
-.switchTag {
-  flex: none;
-  padding: 4px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background var(--dur-fast) ease;
-}
-
-.profileRow:hover .switchTag {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-/* Instance Row */
-.instanceRow {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  text-align: left;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-
-.instanceRow:hover {
-  background: var(--surface-3);
-  border-color: var(--border-strong);
-}
-
-.instanceRow:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-
-.instanceCopy {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.instanceName {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--dur-fast) ease;
 }
 
-.instanceMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text-3);
-  font-size: var(--text-xs);
-}
-
-.instanceChevron {
-  flex: none;
-  color: var(--text-3);
-  transition: transform var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.instanceRow:hover .instanceChevron {
-  color: var(--text);
-  transform: translateY(1px);
-}
-
-/* Primary Launch Button & Inline Progress Morph */
-.playRow {
-  display: flex;
-  width: 100%;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.playBtn {
-  flex: 1;
-  height: 46px;
-  min-height: 46px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.stopBtn {
-  flex: none;
-  height: 46px;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.launchBar {
+.ribbonStepIndicator {
   position: relative;
-  flex: 1;
-  min-width: 0;
-  height: 46px;
-  overflow: hidden;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  box-shadow: var(--shadow-1);
-  text-align: left;
-  transition: border-color var(--dur) ease, box-shadow var(--dur) ease;
-}
-
-.launchBar:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
-}
-
-.launchBar:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-
-.launchBarReady {
-  border-color: color-mix(in srgb, var(--success) 56%, var(--border));
-}
-
-.launchFill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--accent) 26%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 12%, transparent) 100%
-  );
-  transition: width 460ms var(--ease-spring);
-}
-
-.launchBarReady .launchFill {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--success) 24%, transparent) 0%,
-    color-mix(in srgb, var(--success) 10%, transparent) 100%
-  );
-}
-
-.launchBeam {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 34%;
-  background: linear-gradient(90deg, transparent 0%, var(--shimmer-sheen) 50%, transparent 100%);
-  animation: sl-progress-slide 1.7s var(--ease-in-out) infinite;
-  pointer-events: none;
-}
-
-.launchBarInner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  height: 100%;
-  align-items: center;
-  gap: 9px;
-  padding: 0 12px;
-}
-
-.launchEmblem {
   display: inline-flex;
-  flex: none;
+  width: 16px;
+  height: 16px;
   align-items: center;
   justify-content: center;
-  color: var(--accent);
-}
-
-.launchReadyCheck {
-  color: var(--success);
-  animation: sl-pop 340ms var(--ease-pop) both;
-}
-
-.launchStatus {
-  flex: 1;
-  min-width: 0;
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.launchTimer {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-/* Console Footer (Utility Links or Stage Telemetry) */
-.utilityRow,
-.launchFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 2px 0;
-}
-
-.utilityLinks,
-.launchActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.footerBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 7px;
-  border-radius: var(--radius-xs);
-  color: var(--text-3);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.footerBtn:hover {
+  border-radius: 50%;
   background: var(--surface-3);
-  color: var(--text);
-}
-
-.footerBtn:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-
-.runtimeMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   color: var(--text-3);
-  font-size: var(--text-xs);
+  transition: background var(--dur) ease, color var(--dur) ease, box-shadow var(--dur) ease;
 }
 
-.miniSteps {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.miniStep {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text-3);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.miniDot {
+.ribbonStepCore {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--border-strong);
+  background: currentColor;
 }
 
-.miniStepDone {
+.ribbonStepDone {
   color: var(--text-2);
 }
 
-.miniStepDone .miniDot {
-  background: var(--success);
+.ribbonStepDone .ribbonStepIndicator {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-.miniStepActive {
-  color: var(--text);
+.ribbonStepActive {
+  color: var(--accent);
   font-weight: 600;
 }
 
-.miniStepActive .miniDot {
-  background: var(--accent);
-  animation: sl-pulse 1.5s ease-in-out infinite;
-}
-
-/* ---------- Companion World Resume Card (Bottom-Right) ---------- */
-
-.worldCard {
-  display: flex;
-  width: 244px;
-  flex: none;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.55);
-  box-shadow: var(--shadow-2);
-  animation: sl-float-up 300ms var(--ease-spring) 60ms both;
-}
-
-.dockRowCenter .worldCard {
-  width: min(404px, 100%);
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-}
-
-.worldHead {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-
-.worldIconWrap {
-  display: inline-flex;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+.ribbonStepActive .ribbonStepIndicator {
   background: var(--accent-soft);
   color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-.worldCopy {
-  display: flex;
+.ribbonStepActive .ribbonStepCore {
+  width: 6px;
+  height: 6px;
+  animation: sl-pulse 1.4s ease-in-out infinite;
+}
+
+.ribbonConnector {
   flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 1px;
+  height: 1.5px;
+  border-radius: var(--radius-full);
+  background: var(--hairline);
+  transition: background 360ms var(--ease-out);
 }
 
-.worldKicker {
-  color: var(--text-3);
-  font-size: var(--text-xs);
-  font-weight: 500;
+.ribbonConnectorDone {
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
 }
 
-.worldName {
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.worldFoot {
+/* =========================================================================
+   FIRST-RUN ONBOARDING
+   ========================================================================= */
+.onboardWrap {
+  flex: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  padding: 24px 16px;
 }
-
-.worldTime {
-  color: var(--text-3);
-  font-size: var(--text-xs);
-}
-
-/* ---------- First-Run Onboarding Card ---------- */
 
 .onboardCard {
+  width: min(560px, 100%);
+  padding: 26px;
+  border-radius: var(--radius-xl);
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  box-shadow: var(--capsule-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--surface-saturate));
   display: flex;
-  width: min(500px, 100%);
   flex-direction: column;
-  gap: 18px;
-  padding: 24px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-  box-shadow: var(--shadow-2);
-  animation: sl-float-up 260ms var(--ease-spring) both;
+  gap: 20px;
 }
 
 .onboardHead {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
+.onboardMark {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  flex: none;
+}
+
 .onboardCopy {
   display: flex;
-  flex: 1;
-  min-width: 0;
   flex-direction: column;
   gap: 3px;
 }
 
 .onboardTitle {
-  color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .onboardDesc {
-  color: var(--text-3);
   font-size: var(--text-sm);
+  color: var(--text-2);
 }
 
 .stepList {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -622,11 +991,20 @@
 .stepItem {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  padding: 13px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.stepHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 
 .stepDone {
@@ -638,14 +1016,15 @@
   display: inline-flex;
   width: 26px;
   height: 26px;
-  flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-xs);
+  border-radius: 50%;
   background: var(--surface-3);
   color: var(--text-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 600;
+  flex: none;
+  margin-top: 1px;
 }
 
 .stepDone .stepNum {
@@ -654,22 +1033,20 @@
 }
 
 .stepInfo {
-  display: flex;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .stepTitle {
-  color: var(--text);
   font-size: var(--text-md);
   font-weight: 600;
+  color: var(--text);
 }
 
 .stepSub {
-  color: var(--text-3);
+  margin-top: 2px;
   font-size: var(--text-xs);
+  color: var(--text-3);
 }
 
 .stepActions {
@@ -679,16 +1056,261 @@
   flex: none;
 }
 
-@media (max-width: 820px) {
-  .dockRow {
+@media (max-width: 860px) {
+  .obsidianBottom {
     flex-direction: column;
     align-items: stretch;
   }
-  .console,
-  .worldCard {
-    width: 100%;
+  .obsidianTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .horizonScrim {
-    left: var(--nav-w-collapsed);
+  .editorialTopRow {
+    flex-direction: column;
+    align-items: flex-start;
   }
+  .editorialSpecs {
+    align-items: flex-start;
+  }
+}
+
+/* =========================================================================
+   AESTHETIC D · COMPACT MINI-WINDOW HOME (Pocket Desktop Craft)
+   ========================================================================= */
+.compactCanvas {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 2px 6px;
+  min-height: 0;
+}
+
+.compactIdentityWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.compactIdentity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.compactIdentity:hover {
+  transform: translateY(-2px);
+}
+
+.compactAvatarFrame {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-1);
+}
+
+.compactAvatarFrame > canvas,
+.compactAvatarFrame > img {
+  border-radius: 14px;
+}
+
+.compactPlayerName {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--hero-text);
+  line-height: 1.2;
+}
+
+.compactPlayerSub {
+  font-size: var(--text-xs);
+  color: var(--hero-sub);
+}
+
+.compactDeck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.compactPanel {
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  box-shadow: var(--capsule-shadow);
+  backdrop-filter: blur(22px);
+}
+
+.compactStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compactInstanceBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  text-align: left;
+  color: var(--text);
+  transition: background var(--dur-fast) ease;
+}
+
+.compactInstanceBtn:hover {
+  background: var(--capsule-hover);
+}
+
+.compactInstCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.compactInstName {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactInstMeta {
+  font-size: 11.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactPlayBtn {
+  width: 100%;
+  height: 44px;
+  border-radius: 11px;
+}
+
+.compactQuickRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.compactQuickLink {
+  color: var(--text-2);
+  transition: color var(--dur-fast) ease;
+}
+
+.compactQuickLink:hover {
+  color: var(--text);
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardWrap {
+  padding: 6px 0;
+  align-items: center;
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardCard {
+  padding: 16px;
+  gap: 14px;
+  border-radius: 16px;
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardHead {
+  gap: 11px;
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardMark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardTitle {
+  font-size: 16.5px;
+  line-height: 1.25;
+}
+
+:global(:root[data-aesthetic="compact"]) .onboardDesc {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepList {
+  gap: 10px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepItem {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepHead {
+  gap: 10px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepNum {
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepTitle {
+  font-size: 13px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepSub {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+:global(:root[data-aesthetic="compact"]) .stepActions {
+  padding-left: 32px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .stepItem {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .stepActions {
+    padding-left: 36px;
+    flex-wrap: wrap;
+  }
+}
+
+:global(:root[data-aesthetic="compact"]) .ribbonTop {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:global(:root[data-aesthetic="compact"]) .ribbonActions {
+  width: 100%;
+  justify-content: flex-end;
 }

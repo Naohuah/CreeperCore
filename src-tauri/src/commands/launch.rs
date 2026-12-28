@@ -3,14 +3,15 @@
 
 use crate::commands::{choose_java, java_required, CmdResult};
 use crate::state::{AppState, GameSession, GameStatus};
+use creeper_core::download::DownloadSource;
 use creeper_core::model::*;
-use creeper_core::{auth, backups, java, launch, msa, offline_skin};
+use creeper_core::{auth, backups, crash, java, launch, mods, msa, offline_skin, system, yggdrasil};
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::process::Command;
@@ -31,6 +32,7 @@ pub struct LaunchGameResult {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameLogPayload {
+    pub pid: u32,
     pub line: String,
     pub stream: String,
     pub timestamp: String,
@@ -321,6 +323,72 @@ pub async fn launch_game(
             return Err("Microsoft 登录已失效，请在玩家档案中重新登录".to_string());
         }
     }
+    let mut authlib_injector_jar: Option<String> = None;
+    let mut authlib_prefetched_b64: Option<String> = None;
+    if account.kind.eq_ignore_ascii_case("authlib") {
+        let server_url = account
+            .server_url
+            .clone()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "外置登录缺少服务器地址，请在账户管理中重新登录".to_string())?;
+        let access_token = account
+            .access_token
+            .clone()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "外置登录令牌已失效，请在账户管理中重新登录".to_string())?;
+        let client_token = account.client_token.clone();
+
+        emit_launch_stage(&app, "auth", "校验外置登录会话", "正在验证外置皮肤站令牌并准备注入器");
+        let valid = tokio::select! {
+            _ = wait_for_flag(cancel_flag.clone()) => return Err("已取消启动".to_string()),
+            res = yggdrasil::validate(&state.http, &server_url, &access_token, client_token.as_deref()) => res,
+        };
+        match valid {
+            Ok(true) => {}
+            Ok(false) => {
+                let refreshed = tokio::select! {
+                    _ = wait_for_flag(cancel_flag.clone()) => return Err("已取消启动".to_string()),
+                    res = yggdrasil::refresh(&state.http, &server_url, &access_token, client_token.as_deref(), None) => res,
+                };
+                match refreshed {
+                    Ok(session) => {
+                        account.access_token = Some(session.access_token);
+                        if !session.client_token.is_empty() {
+                            account.client_token = Some(session.client_token);
+                        }
+                        if let Some(profile) = session.selected_profile {
+                            account.username = profile.name;
+                        }
+                        account.last_used = Some(auth::now_iso());
+                        if let Some(saved) = config.accounts.iter_mut().find(|item| item.id == account.id) {
+                            *saved = account.clone();
+                        }
+                        state.save_config(&config).map_err(|err| err.to_string())?;
+                    }
+                    Err(err) => {
+                        return Err(format!("外置登录已失效，请在账户管理中重新登录：{err}"));
+                    }
+                }
+            }
+            Err(err) => {
+                warnings.push(format!("无法连接外置登录服务器校验令牌，将使用本地凭证继续启动：{err}"));
+            }
+        }
+        check_cancelled()?;
+
+        let source = DownloadSource::parse(&config.download_source);
+        let authlib_root = config.root();
+        let jar = tokio::select! {
+            _ = wait_for_flag(cancel_flag.clone()) => return Err("已取消启动".to_string()),
+            res = yggdrasil::ensure_authlib_injector(&state.http, &authlib_root, source) => res,
+        }
+        .map_err(|err| format!("准备 authlib-injector 失败：{err}"))?;
+        authlib_injector_jar = Some(jar.to_string_lossy().to_string());
+
+        if let Ok(b64) = yggdrasil::prefetch_metadata_b64(&state.http, &server_url).await {
+            authlib_prefetched_b64 = Some(b64);
+        }
+    }
     check_cancelled()?;
 
     let auth_elapsed = launch_started.elapsed();
@@ -386,6 +454,8 @@ pub async fn launch_game(
         demo: false,
         extra_game_args: String::new(),
         quick_play_world,
+        authlib_injector_jar,
+        authlib_prefetched_b64,
     };
 
     emit_launch_stage(&app, "prepare", "准备核心与运行库", "解析版本继承、同步皮肤与本地库");
@@ -517,9 +587,12 @@ pub async fn launch_game(
         .ok_or_else(|| "无法获取游戏进程 PID".to_string())?;
     let started_at = chrono::Local::now().to_rfc3339();
     let started_instant = Instant::now();
+    let started_at_sys = SystemTime::now();
     let ready_flag = Arc::new(AtomicBool::new(false));
     let stop_requested = Arc::new(AtomicBool::new(false));
     {
+        let mut initial_logs = VecDeque::new();
+        initial_logs.push_back(header.clone());
         let mut guard = state.sessions.lock().unwrap_or_else(|err| err.into_inner());
         guard.insert(
             pid,
@@ -531,11 +604,10 @@ pub async fn launch_game(
                 log_path: plan.log_path.clone(),
                 ready: ready_flag.clone(),
                 stop_requested: stop_requested.clone(),
+                logs: initial_logs,
             },
         );
     }
-    state.clear_logs();
-    state.push_log(&header);
     let startup = GameStartPayload {
         pid,
         version_id: version_id.clone(),
@@ -565,6 +637,7 @@ pub async fn launch_game(
     let stdout_handle = stdout.map(|stream| {
         tauri::async_runtime::spawn(pump_stream(
             app.clone(),
+            pid,
             stream,
             "stdout",
             log_file.clone(),
@@ -574,6 +647,7 @@ pub async fn launch_game(
     let stderr_handle = stderr.map(|stream| {
         tauri::async_runtime::spawn(pump_stream(
             app.clone(),
+            pid,
             stream,
             "stderr",
             log_file.clone(),
@@ -586,6 +660,10 @@ pub async fn launch_game(
     let tail_for_monitor = tail;
     let stop_for_monitor = stop_requested;
     let game_dir_for_monitor = game_dir.clone();
+    let version_for_monitor = version_id.clone();
+    let allocated_memory_mb = u64::from(memory);
+    let java_major_for_monitor = Some(selected_java.major);
+    let has_custom_jvm_args = !settings.jvm_args.trim().is_empty();
     tauri::async_runtime::spawn(async move {
         let status = child.wait().await;
         if let Some(mut handle) = stdout_handle {
@@ -610,28 +688,49 @@ pub async fn launch_game(
             tail.iter().cloned().collect::<Vec<_>>().join("\n")
         };
         let play_time_secs = started_instant.elapsed().as_secs();
-        let latest_log_path = game_dir_for_monitor.join("logs").join("latest.log");
         let log_path_for_analysis = log_path_for_monitor.clone();
         let stopped_by_user = stop_for_monitor.load(Ordering::SeqCst);
         let report = tauri::async_runtime::spawn_blocking(move || {
-            let analysis_text = launch::read_log_tail(&latest_log_path, 600)
-                .ok()
-                .filter(|text| !text.trim().is_empty())
-                .unwrap_or(log_text);
-            let mut report = launch::analyze_crash(
-                &analysis_text,
+            let installed_mods = mods::list_mods(&game_dir_for_monitor)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|m| m.enabled)
+                .map(|m| crash::InstalledModHint {
+                    file_name: m.file_name,
+                    mod_id: m.mod_id,
+                    name: m.name,
+                })
+                .collect();
+            let system_memory_mb = system::system_info().total_memory_mb;
+            let ctx = crash::CrashContext {
+                stdout_stderr: log_text,
+                game_dir: game_dir_for_monitor,
+                version_id: version_for_monitor,
+                pid: Some(pid),
+                started_at: started_at_sys,
                 exit_code,
-                &log_path_for_analysis,
+                log_path: log_path_for_analysis,
                 play_time_secs,
-            );
+                allocated_memory_mb,
+                system_memory_mb,
+                java_major: java_major_for_monitor,
+                has_custom_jvm_args,
+                installed_mods,
+            };
+            let mut report = crash::analyze_session_crash(&ctx);
             if stopped_by_user {
                 report.level = "info".to_string();
                 report.kind = "stopped".to_string();
+                report.code = "user_stopped".to_string();
+                report.confidence = "high".to_string();
                 report.title = "游戏已由启动器终止".to_string();
                 report.summary =
                     "进程已被手动结束，存档通常会保留最近一次自动保存。".to_string();
                 report.suggestions = vec!["如果误触终止，请重新启动游戏".to_string()];
                 report.culprits.clear();
+                report.missing_mods.clear();
+                report.matched_mod_files.clear();
+                report.actions.clear();
             }
             report
         })
@@ -639,18 +738,17 @@ pub async fn launch_game(
         .unwrap_or_else(|_| CrashReport {
             level: "info".to_string(),
             kind: "unknown".to_string(),
+            code: "unknown".to_string(),
             exit_code,
             title: "游戏已退出".to_string(),
             summary: "进程已结束。".to_string(),
-            suggestions: Vec::new(),
             log_path: log_path_for_monitor,
-            signal_line: None,
             play_time_secs,
-            culprits: Vec::new(),
-            cause_chain: Vec::new(),
+            ..Default::default()
         });
         let emitted = {
             let app_state = app_for_monitor.state::<AppState>();
+            app_state.snapshot_session_logs(pid);
             let mut guard = app_state
                 .sessions
                 .lock()
@@ -660,6 +758,10 @@ pub async fn launch_game(
             removed
         };
         if emitted {
+            let _ = app_for_monitor.emit(
+                "game-session-exit",
+                serde_json::json!({ "pid": pid, "report": report }),
+            );
             let _ = app_for_monitor.emit("game-exit", report);
         }
     });
@@ -745,6 +847,7 @@ impl LogXmlContext {
 
 async fn pump_stream<R>(
     app: AppHandle,
+    pid: u32,
     stream: R,
     stream_name: &'static str,
     log_file: Arc<tokio::sync::Mutex<BufWriter<tokio::fs::File>>>,
@@ -777,11 +880,12 @@ async fn pump_stream<R>(
             continue;
         };
         if let Some(state) = app.try_state::<AppState>() {
-            state.push_log(&display_line);
+            state.push_session_log(pid, &display_line);
         }
         let _ = app.emit(
             "game-log",
             GameLogPayload {
+                pid,
                 line: display_line,
                 stream: stream_name.to_string(),
                 timestamp: chrono::Local::now().to_rfc3339(),
@@ -862,6 +966,7 @@ pub async fn stop_game(
     }
     tokio::time::sleep(Duration::from_millis(250)).await;
     if !crate::state::is_process_alive(target_pid) {
+        state.snapshot_session_logs(target_pid);
         let cleared = {
             let mut guard = state.sessions.lock().unwrap_or_else(|err| err.into_inner());
             guard.remove(&target_pid).is_some()
@@ -870,17 +975,19 @@ pub async fn stop_game(
             let report = CrashReport {
                 level: "info".to_string(),
                 kind: "stopped".to_string(),
-                exit_code: None,
+                code: "user_stopped".to_string(),
+                confidence: "high".to_string(),
                 title: "游戏已结束".to_string(),
                 summary: "进程已经结束，启动器已同步释放运行状态。".to_string(),
-                suggestions: Vec::new(),
                 log_path,
-                signal_line: None,
                 play_time_secs: started_instant.elapsed().as_secs(),
-                culprits: Vec::new(),
-                cause_chain: Vec::new(),
+                ..Default::default()
             };
             state.set_last_crash(report.clone());
+            let _ = app.emit(
+                "game-session-exit",
+                serde_json::json!({ "pid": target_pid, "report": report }),
+            );
             let _ = app.emit("game-exit", report);
         }
     }
@@ -901,8 +1008,9 @@ pub async fn get_running_sessions(state: State<'_, AppState>) -> CmdResult<Vec<G
 pub async fn get_game_logs(
     state: State<'_, AppState>,
     limit: Option<usize>,
+    pid: Option<u32>,
 ) -> CmdResult<Vec<String>> {
-    Ok(state.log_tail(limit.unwrap_or(400).min(2000)))
+    Ok(state.log_tail_for(pid, limit.unwrap_or(400).min(2000)))
 }
 
 #[tauri::command]

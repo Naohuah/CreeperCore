@@ -1,18 +1,9 @@
 import { useRef, useState } from "react";
-import {
-  BookmarkPlus,
-  ImagePlus,
-  Info,
-  RotateCcw,
-  Shirt,
-  Undo2,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { RotateCcw, X } from "lucide-react";
 
 import { cx } from "../../lib/format";
 import type { AccountProfile } from "../../lib/types";
-import { Badge, Button, Card, Switch } from "../../ui";
+import { Button, Card, Switch } from "../../ui";
 import { SkinViewer3D, type SkinViewerHandle } from "./SkinViewer3D";
 import type { SkinStudio } from "./useSkinStudio";
 import styles from "./SkinPreview.module.css";
@@ -56,7 +47,7 @@ export function SkinPreview({
         <span className={styles.stageLabel}>角色预览</span>
         {previewing && <span className={styles.stageBadge}>预览中</span>}
         <div className={cx(styles.viewport, previewSkin && styles.viewportLive)}>
-          <div className={styles.standRing} aria-hidden="true" />
+          {previewSkin && <div className={styles.standRing} aria-hidden="true" />}
           {previewSkin ? (
             <SkinViewer3D
               key={account.id}
@@ -68,21 +59,10 @@ export function SkinPreview({
             />
           ) : (
             <div className={styles.stageEmpty}>
-              <span className={styles.stageEmptyArt}>
-                <span className={styles.stageEmptyHalo} aria-hidden="true" />
-                <span className={styles.stageEmptyBadge}>
-                  <Shirt size={32} strokeWidth={1.7} />
-                </span>
-              </span>
               <p className={styles.stageEmptyTitle}>还没有皮肤</p>
               <p className={styles.stageEmptyText}>
-                导入一张 PNG，或到皮肤库挑一张。3D 预览会自动识别宽臂与细臂模型，并在离线启动时写入资源包。
+                导入一张 PNG（64×64、64×32 或 128×128），或从皮肤库直接选用。
               </p>
-              <span className={styles.stageEmptyTags}>
-                <span>64×64</span>
-                <span>64×32</span>
-                <span>128×128</span>
-              </span>
               <div className={styles.stageEmptyActions}>
                 <button
                   type="button"
@@ -104,7 +84,7 @@ export function SkinPreview({
               </div>
             </div>
           )}
-          <div className={styles.stageFloor} aria-hidden="true" />
+          {previewSkin && <div className={styles.stageFloor} aria-hidden="true" />}
         </div>
         <div className={styles.stageBar}>
           <div className={styles.rotateControl}>
@@ -141,13 +121,9 @@ export function SkinPreview({
             <span className={styles.previewName} title={previewLabel}>
               {previewLabel}
             </span>
-            {previewing ? (
-              <Badge tone="accent">皮肤库预览</Badge>
-            ) : (
-              <Badge tone={currentSkin ? "success" : "neutral"} dot>
-                {currentSkin ? "当前使用" : "未设置"}
-              </Badge>
-            )}
+            <span className={styles.previewStateText}>
+              {previewing ? "预览中" : currentSkin ? "当前使用" : "未设置"}
+            </span>
             {previewing && (
               <button
                 type="button"
@@ -167,17 +143,15 @@ export function SkinPreview({
             <Button
               size="sm"
               variant="secondary"
-              icon={<ImagePlus size={14} />}
               onClick={onPickLocalSkin}
               loading={busy === "import-skin"}
               disabled={hasBusy && busy !== "import-skin"}
             >
-              导入本地皮肤
+              更换皮肤
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              icon={<BookmarkPlus size={14} />}
               onClick={studio.saveToLibrary}
               disabled={!canSaveToLibrary || hasBusy}
               title={!canSaveToLibrary ? "这张皮肤已经在皮肤库中" : undefined}
@@ -193,7 +167,6 @@ export function SkinPreview({
               <Button
                 size="sm"
                 variant="ghost"
-                icon={<Undo2 size={14} />}
                 onClick={() => void studio.restoreOnlineSkin()}
                 loading={busy === "restore-online"}
                 disabled={hasBusy && busy !== "restore-online"}
@@ -205,7 +178,6 @@ export function SkinPreview({
               <Button
                 size="sm"
                 variant="soft"
-                icon={<UploadCloud size={14} />}
                 onClick={studio.openUpload}
                 disabled={!previewSkin || hasBusy}
               >
@@ -216,8 +188,7 @@ export function SkinPreview({
         )}
 
         <p className={styles.previewHint}>
-          <Info size={12} />
-          离线启动时会生成资源包，修改后需要重启游戏才会生效。
+          离线启动时自动生成资源包，修改后重启游戏生效。
         </p>
       </div>
     </Card>

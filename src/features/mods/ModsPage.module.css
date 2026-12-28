@@ -11,7 +11,7 @@
   gap: 12px;
 }
 
-/* ---------- Slim Context Strip ---------- */
+/* ---------- Frameless Context Bar ---------- */
 .contextStrip {
   display: flex;
   min-width: 0;
@@ -19,12 +19,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  backdrop-filter: blur(var(--surface-blur));
-  box-shadow: var(--shadow-1);
+  padding: 2px 0;
 }
 
 .contextLeft {
@@ -39,6 +34,21 @@
 .instanceSelect {
   width: 220px;
   max-width: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .instanceSelect {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+:global(:root[data-aesthetic="compact"]) .contextStats {
+  flex-basis: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .contextAside {
+  width: 100%;
+  flex-wrap: wrap;
 }
 
 .loaderChip {
@@ -220,6 +230,19 @@
 }
 
 .search { width: 210px; }
+
+:global(:root[data-aesthetic="compact"]) .toolbarActions {
+  width: 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .search {
+  width: 100%;
+  flex: 1 1 100%;
+}
+
+:global(:root[data-aesthetic="compact"]) .grid {
+  grid-template-columns: 1fr;
+}
 
 .viewToggle {
   display: inline-flex;
@@ -428,19 +451,32 @@
 
 /* ---------- List view ---------- */
 .listCard { overflow: hidden; border-radius: var(--radius-lg); }
+
+:global(:root[data-aesthetic="editorial"]) .listCard {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
 .list { display: flex; flex-direction: column; }
 
 .listRow {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 54px;
-  padding: 7px 13px;
+  min-height: 58px;
+  padding: 8px 14px;
   transition: background var(--dur-fast) ease;
 }
 
-.listRow + .listRow { border-top: 1px solid var(--border); }
+.listRow + .listRow { border-top: 1px solid var(--hairline); }
 .listRow:hover { background: var(--surface-2); }
+
+:global(:root[data-aesthetic="editorial"]) .listRow {
+  border-radius: var(--radius-sm);
+}
 .listRowHighlight { background: var(--accent-soft); }
 
 .listMain {

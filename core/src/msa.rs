@@ -1,8 +1,9 @@
 //! Microsoft account authentication for Minecraft: Java Edition.
 //!
-//! The flow is intentionally device-code based: no embedded browser, no
-//! redirect URI and no client secret. The public client id belongs to the
-//! CreeperCore Entra application; it is not a secret.
+//! Uses OAuth 2.0 Authorization Code with PKCE (`S256`) via an isolated Tauri
+//! login window (no client secret stored) and keeps device-code helpers for
+//! headless / CLI authentication. The public client id belongs to the
+//! CreeperCore Entra application.
 
 use anyhow::{anyhow, bail, Context, Result};
 use base64::{

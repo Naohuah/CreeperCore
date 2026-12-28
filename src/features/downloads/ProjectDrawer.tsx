@@ -319,7 +319,7 @@ export function ProjectDrawer({
     <Drawer
       open={open}
       onClose={closeDrawer}
-      width={460}
+      width={620}
       title={title}
       description={description}
       footer={

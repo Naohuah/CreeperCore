@@ -8,6 +8,7 @@ import type {
   GameLaunchStagePayload,
   GameLogPayload,
   GameStartPayload,
+  GameStatus,
   InstallProgress,
   LaunchStageKey,
   PageId,
@@ -112,6 +113,7 @@ export interface GameUiState {
   launchStageLabel: string | null;
   launchStageDetail: string | null;
   logs: GameLogLine[];
+  sessions: GameStatus[];
   result: CrashReport | null;
   overlayOpen: boolean;
   collapsed: boolean;
@@ -132,6 +134,7 @@ export const EMPTY_GAME_STATE: GameUiState = {
   launchStageLabel: null,
   launchStageDetail: null,
   logs: [],
+  sessions: [],
   result: null,
   overlayOpen: false,
   collapsed: false,
@@ -150,7 +153,6 @@ export interface UiSlice {
   instanceDrawerId: string | null;
   diagnosticsOpen: boolean;
   theme: ThemePrefs;
-  sidebarCollapsed: boolean;
   navigate: (page: PageId) => void;
   setDownloadSection: (section: DownloadSection) => void;
   setDownloadQuery: (query: string) => void;
@@ -167,7 +169,6 @@ export interface UiSlice {
   closeInstanceDrawer: () => void;
   setDiagnosticsOpen: (open: boolean) => void;
   setTheme: (patch: Partial<ThemePrefs>) => void;
-  setSidebarCollapsed: (collapsed: boolean) => void;
 }
 
 export interface BootSlice {
@@ -198,9 +199,10 @@ export interface GameSlice {
   game: GameUiState;
   launch: (versionId?: string, quickPlayWorld?: string) => Promise<void>;
   cancelLaunch: () => Promise<void>;
-  stopGame: () => Promise<void>;
+  stopGame: (pid?: number) => Promise<void>;
+  selectSession: (pid: number) => Promise<void>;
   syncGameStatus: () => Promise<void>;
-  confirmStopGame: () => Promise<void>;
+  confirmStopGame: (pid?: number) => Promise<void>;
   restartGame: () => Promise<void>;
   showOverlay: () => void;
   hideOverlay: () => void;
@@ -208,7 +210,7 @@ export interface GameSlice {
   noteLaunchStage: (payload: GameLaunchStagePayload) => void;
   noteGameStarted: (payload: GameStartPayload, warnings?: string[]) => void;
   noteGameLog: (payload: GameLogPayload) => void;
-  noteGameExit: (report: CrashReport) => void;
+  noteGameExit: (report: CrashReport, pid?: number) => void;
 }
 
 export type AppStore = UiSlice & BootSlice & TaskSlice & GameSlice;

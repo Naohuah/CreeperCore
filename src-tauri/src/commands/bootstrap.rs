@@ -494,6 +494,162 @@ pub async fn clear_wallpaper(state: State<'_, AppState>) -> CmdResult<()> {
 }
 
 #[tauri::command]
+pub async fn set_window_mode(window: tauri::WebviewWindow, compact: bool) -> CmdResult<()> {
+    crate::apply_window_mode(&window, compact);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn check_app_update(
+    state: State<'_, AppState>,
+) -> CmdResult<creeper_core::updater::AppUpdateInfo> {
+    creeper_core::updater::check_latest_release(&state.http)
+        .await
+        .map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub async fn export_diagnostic_bundle(state: State<'_, AppState>) -> CmdResult<String> {
+    let config = state.config();
+    let safe_config = config.redacted();
+    let root = config.root();
+    let selected = config.selected_version.clone();
+    let logs = state.log_tail(200);
+    let last_crash = state.last_crash();
+    let sessions = state.running_sessions();
+
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<String> {
+        let sys = system::system_info();
+        let versions = version::scan_versions(&root).unwrap_or_default();
+        let configured_java = selected
+            .as_deref()
+            .and_then(|id| config.java_for(id))
+            .or_else(|| config.java_path.clone());
+        let javas = java::discover_java(&root, configured_java.as_deref());
+        let diag = selected.as_deref().and_then(|id| {
+            let required = java_required(&root, Some(id));
+            let selected_java = choose_java(&config, &javas, Some(id), required);
+            let game_dir = config.game_dir_for(id);
+            let account = safe_config.active_account();
+            diagnose::diagnose(diagnose::DiagnoseInput {
+                root: &root,
+                version_id: id,
+                game_dir: &game_dir,
+                java: selected_java.as_ref(),
+                memory_mb: config.memory_for(id),
+                account,
+            })
+            .ok()
+        });
+
+        let mut report = String::new();
+        report.push_str(&format!(
+            "# CreeperCore 诊断报告 (已自动脱敏)\n生成时间: {}\n启动器版本: {}\n系统环境: {} ({}) · {} 线程 · 内存 {} / {} MB\n游戏根目录: {}\n\n",
+            chrono::Local::now().to_rfc3339(),
+            LAUNCHER_VERSION,
+            sys.os,
+            sys.arch,
+            sys.cpu_threads,
+            sys.used_memory_mb,
+            sys.total_memory_mb,
+            safe_config.game_dir
+        ));
+        report.push_str(&format!(
+            "## 账户概览（不含任何令牌与密码）\n账户数量: {}\n",
+            safe_config.accounts.len()
+        ));
+        for acc in &safe_config.accounts {
+            report.push_str(&format!(
+                "- {} [{}]{}\n",
+                acc.username,
+                acc.kind,
+                acc.server_name
+                    .as_deref()
+                    .map(|s| format!(" ({s})"))
+                    .unwrap_or_default()
+            ));
+        }
+        report.push_str(&format!("\n## Java 运行时 ({})\n", javas.len()));
+        for j in &javas {
+            report.push_str(&format!(
+                "- Java {} ({}, {}) — {}\n",
+                j.major, j.vendor, j.architecture, j.path
+            ));
+        }
+        report.push_str(&format!("\n## 实例列表 ({})\n", versions.len()));
+        for v in &versions {
+            report.push_str(&format!(
+                "- {} | loader={} {} | java={:?} | client={}\n",
+                v.id,
+                v.loader,
+                v.loader_version.as_deref().unwrap_or(""),
+                v.java_major,
+                v.has_client
+            ));
+        }
+        if let Some(d) = diag {
+            report.push_str(&format!(
+                "\n## Creeper Sense 检查 ({} / {} 分)\n{}\n",
+                d.version_id, d.score, d.headline
+            ));
+            for item in &d.items {
+                report.push_str(&format!(
+                    "- [{}] {}: {}\n",
+                    item.severity, item.title, item.detail
+                ));
+            }
+        }
+        if !sessions.is_empty() {
+            report.push_str(&format!("\n## 当前运行会话 ({})\n", sessions.len()));
+            for s in &sessions {
+                report.push_str(&format!(
+                    "- PID {} | {} | ready={} | log={}\n",
+                    s.pid, s.version_id, s.ready, s.log_path
+                ));
+            }
+        }
+        if let Some(crash) = last_crash {
+            report.push_str(&format!(
+                "\n## 最近一次退出/崩溃分析\n标题: {} ({:?})\n摘要: {}\n",
+                crash.title, crash.exit_code, crash.summary
+            ));
+            if !crash.culprits.is_empty() {
+                report.push_str(&format!("疑似模组: {}\n", crash.culprits.join(", ")));
+            }
+        }
+        if !logs.is_empty() {
+            report.push_str("\n## 最近日志尾部\n");
+            for line in logs {
+                report.push_str(&line);
+                report.push('\n');
+            }
+        }
+
+        let dir = root.join(".creeper").join("logs");
+        std::fs::create_dir_all(&dir).map_err(|err| format!("无法创建诊断输出目录：{err}"))?;
+        let filename = format!(
+            "diagnostics-{}.txt",
+            chrono::Local::now().format("%Y%m%d-%H%M%S")
+        );
+        let out_path = dir.join(filename);
+        std::fs::write(&out_path, report.as_bytes())
+            .map_err(|err| format!("无法写入诊断报告：{err}"))?;
+
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let mut cmd = std::process::Command::new("explorer.exe");
+            cmd.arg(format!("/select,{}", out_path.display()));
+            cmd.creation_flags(0x0800_0000);
+            let _ = cmd.spawn();
+        }
+        Ok(out_path.to_string_lossy().to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
 pub async fn get_app_info() -> CmdResult<serde_json::Value> {
     Ok(serde_json::json!({
         "name": LAUNCHER_NAME,

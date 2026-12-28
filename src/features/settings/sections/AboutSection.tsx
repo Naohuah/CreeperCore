@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink, ShieldCheck } from "lucide-react";
+import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { CreeperMark } from "../../../components/CreeperMark";
 import { api } from "../../../lib/bridge";
 import { errorMessage } from "../../../lib/format";
 import { useAppStore } from "../../../store";
-import type { AppInfo } from "../../../lib/types";
+import type { AppInfo, AppUpdateInfo } from "../../../lib/types";
 import { Badge, Button, FieldHint, Skeleton } from "../../../ui";
 import styles from "../Settings.module.css";
 
@@ -18,6 +18,8 @@ export function AboutSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,15 +37,33 @@ export function AboutSection() {
     void load();
   }, [load]);
 
-  const openProject = async () => {
+  const openProject = async (url = PROJECT_URL) => {
     if (opening) return;
     setOpening(true);
     try {
-      await api.openExternal(PROJECT_URL);
+      await api.openExternal(url);
     } catch (err) {
-      toast("error", "无法打开项目主页", errorMessage(err));
+      toast("error", "无法打开链接", errorMessage(err));
     } finally {
       setOpening(false);
+    }
+  };
+
+  const checkUpdate = async () => {
+    if (checkingUpdate) return;
+    setCheckingUpdate(true);
+    try {
+      const result = await api.checkAppUpdate();
+      setUpdateInfo(result);
+      if (result.hasUpdate) {
+        toast("info", `发现新版本 v${result.latestVersion}`, "点击前往 GitHub Release 下载更新");
+      } else {
+        toast("success", "当前已是最新版本", `v${result.currentVersion}`);
+      }
+    } catch (err) {
+      toast("error", "检查更新失败", errorMessage(err));
+    } finally {
+      setCheckingUpdate(false);
     }
   };
 
@@ -91,15 +111,37 @@ export function AboutSection() {
             许可证 <strong>MIT</strong> · 基于 Rust、Tauri、React 构建
           </span>
         </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          icon={<ExternalLink size={13} />}
-          loading={opening}
-          onClick={() => void openProject()}
-        >
-          {PROJECT_URL.replace("https://github.com/", "github.com/")}
-        </Button>
+        <div className={styles.inlineGroup}>
+          {updateInfo?.hasUpdate ? (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<ExternalLink size={13} />}
+              onClick={() => void openProject(updateInfo.releaseUrl)}
+            >
+              下载 v{updateInfo.latestVersion}
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<RefreshCw size={13} />}
+              loading={checkingUpdate}
+              onClick={() => void checkUpdate()}
+            >
+              检查更新
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<ExternalLink size={13} />}
+            loading={opening}
+            onClick={() => void openProject()}
+          >
+            {PROJECT_URL.replace("https://github.com/", "github.com/")}
+          </Button>
+        </div>
       </div>
 
       <p className={styles.aboutDisclaim}>

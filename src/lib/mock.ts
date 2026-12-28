@@ -1361,10 +1361,76 @@ export async function mockInvoke<T>(
 
     case "save_wallpaper":
     case "clear_wallpaper":
+    case "set_window_mode":
       return undefined as T;
 
     case "get_wallpaper":
       return null as T;
+
+    case "yggdrasil_login": {
+      const serverUrl = String(args?.serverUrl ?? "https://littleskin.cn/api/yggdrasil");
+      const username = String(args?.username ?? "Player").split("@")[0] || "Player";
+      const profileId = `ygg-${Date.now()}`;
+      mockState.config.accounts.push({
+        id: profileId,
+        username,
+        uuid: "11111111-2222-3333-4444-555555555555",
+        kind: "authlib",
+        createdAt: new Date().toISOString(),
+        lastUsed: new Date().toISOString(),
+        serverUrl,
+        serverName: serverUrl.includes("littleskin") ? "LittleSkin" : "外置皮肤站",
+      });
+      mockState.config.activeAccountId = profileId;
+      return {
+        status: "complete",
+        serverUrl,
+        serverName: serverUrl.includes("littleskin") ? "LittleSkin" : "外置皮肤站",
+        config: clone(mockState.config),
+        skinDataUrl: null,
+        profiles: [],
+      } as T;
+    }
+
+    case "yggdrasil_refresh":
+      return {
+        status: "complete",
+        config: clone(mockState.config),
+        skinDataUrl: null,
+      } as T;
+
+    case "import_local_modpack":
+      return {
+        versionId: "pack-local-demo",
+        packName: "本地整合包示例",
+        minecraftVersion: "1.21.1",
+        loaderVersion: "0.16.9",
+        filesInstalled: 0,
+        filesSkipped: 0,
+        overrides: 4,
+        warnings: [],
+      } as T;
+
+    case "export_instance_modpack":
+      return {
+        outputPath: String(args?.outputPath ?? "exported.mrpack"),
+        packName: String(args?.packName ?? args?.versionId ?? "CreeperPack"),
+        fileCount: 12,
+        totalBytes: 4_800_000,
+      } as T;
+
+    case "check_app_update":
+      return {
+        currentVersion: "0.2.0",
+        latestVersion: "0.2.0",
+        hasUpdate: false,
+        releaseUrl: "https://github.com/Naohuah/CreeperCore/releases",
+        releaseNotes: "",
+        publishedAt: null,
+      } as T;
+
+    case "export_diagnostic_bundle":
+      return "C:\\Users\\Preview\\.minecraft\\.creeper\\logs\\diagnostics-preview.txt" as T;
 
     case "get_running_sessions":
       return (mockState.gameStatus ? [mockState.gameStatus] : []) as T;

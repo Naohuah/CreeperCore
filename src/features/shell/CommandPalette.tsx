@@ -22,6 +22,7 @@ import {
 
 import { api } from "../../lib/bridge";
 import { errorMessage, instanceLabel } from "../../lib/format";
+import { resolvedThemeMode } from "../../lib/theme";
 import { useAppStore } from "../../store";
 import { Kbd } from "../../ui";
 import styles from "./CommandPalette.module.css";
@@ -120,7 +121,6 @@ export function CommandPalette() {
         run: async () => {
           try {
             const result = await api.scanJava();
-            void result;
             await refresh(true);
             toast("success", "Java 扫描完成", `找到 ${result.javas.length} 个 Java 运行时`);
           } catch (error) {
@@ -136,33 +136,29 @@ export function CommandPalette() {
         keywords: "account zhanghao denglu",
         run: () => setAccountDialogOpen(true),
       },
-      {
-        id: "theme",
-        group: "操作",
-        label:
-          (theme.mode === "dark" ||
-            (theme.mode === "system" &&
-              typeof document !== "undefined" &&
-              document.documentElement.dataset.theme === "dark"))
-            ? "切换到晨光浅色主题"
-            : "切换到深林深色主题",
-        icon:
-          (theme.mode === "dark" ||
-            (theme.mode === "system" &&
-              typeof document !== "undefined" &&
-              document.documentElement.dataset.theme === "dark"))
-            ? <Sun size={16} />
-            : <Moon size={16} />,
-        keywords: "theme dark light zhuti",
-        run: () => {
-          const isDark =
-            theme.mode === "dark" ||
-            (theme.mode === "system" &&
-              typeof document !== "undefined" &&
-              document.documentElement.dataset.theme === "dark");
-          setTheme({ mode: isDark ? "light" : "dark" });
-        },
-      },
+      ...(theme.aesthetic === "obsidian"
+        ? []
+        : [
+            {
+              id: "theme",
+              group: "操作",
+              label:
+                resolvedThemeMode(theme) === "dark"
+                  ? "切换到浅色模式"
+                  : "切换到深色模式",
+              icon:
+                resolvedThemeMode(theme) === "dark" ? (
+                  <Sun size={16} />
+                ) : (
+                  <Moon size={16} />
+                ),
+              keywords: "theme dark light zhuti",
+              run: () => {
+                const isDark = resolvedThemeMode(theme) === "dark";
+                setTheme({ mode: isDark ? "light" : "dark" });
+              },
+            },
+          ]),
     ];
     const instances: Command[] = (boot?.versions ?? []).map((version) => ({
       id: `instance-${version.id}`,

@@ -1,50 +1,109 @@
-.ambient {
-  position: fixed;
-  inset: 0;
+/* CreeperCore — Flagship 3-Aesthetic Window Shell & Backdrop Choreography */
+
+.backdropLayer {
+  position: absolute;
+  inset: -18px;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(58% 52% at 14% 0%, var(--ambient-1), transparent 72%),
-    radial-gradient(52% 58% at 92% 16%, var(--ambient-2), transparent 74%);
+  transform: scale(1.02);
+  transition:
+    filter 540ms var(--ease-out),
+    transform 640ms var(--ease-out);
+  will-change: transform, filter;
 }
 
-.noise {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--ambient-noise-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+.backdropSubpage {
+  filter: blur(26px) saturate(1.18);
+  transform: scale(1.08);
 }
 
-.wallpaper {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+.backdropSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.customWallpaper {
+  width: 100%;
+  height: 100%;
   background-image: var(--wallpaper-image, none);
   background-size: cover;
   background-position: center;
 }
 
-.wallpaper::after {
-  content: "";
+.wallpaperDim {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background: var(--wallpaper-veil);
+}
+
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transition: background 480ms var(--ease-out);
+}
+
+.atmosphereHome {
+  background: var(--home-atmosphere);
+}
+
+.atmosphereSub {
+  background: var(--subpage-atmosphere);
+}
+
+.noise {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--ambient-noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.viewport {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--bg);
 }
 
 .app {
   position: relative;
   display: flex;
+  flex-direction: column;
   width: 100%;
-  height: 100vh;
+  height: 100%;
   min-height: 480px;
   overflow: hidden;
   color: var(--text);
+  background: var(--bg);
+}
+
+:global(:root[data-aesthetic="compact"][data-desktop="web"]) .viewport {
+  align-items: center;
+  padding: 20px;
+  background: var(--compact-stage-bg);
+}
+
+:global(:root[data-aesthetic="compact"][data-desktop="web"]) .app {
+  width: 430px;
+  height: min(600px, calc(100vh - 40px));
+  min-height: 510px;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--compact-frame-shadow);
 }
 
 .workspace {
   position: relative;
+  z-index: 10;
   display: flex;
   flex: 1;
   min-width: 0;
@@ -63,12 +122,16 @@
   background: transparent;
 }
 
+/* Liquid Glass leaves breathing clearance on the left for the 52px floating dock */
+:global(:root[data-aesthetic="liquid"]) .main {
+  padding-left: var(--dock-offset);
+}
+
 .stage {
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 6px var(--page-pad-x) calc(var(--page-pad-y) + 32px);
-  animation: sl-page-enter var(--dur-page) var(--ease-spring);
+  padding: 8px var(--page-pad-x) calc(var(--page-pad-y) + 34px);
 }
 
 .stageHome {
@@ -79,9 +142,17 @@
   padding: 0 var(--page-pad-x) 24px;
 }
 
+:global(:root[data-aesthetic="compact"]) .stage {
+  padding: 6px 16px 20px;
+}
+
+:global(:root[data-aesthetic="compact"]) .stageHome {
+  padding: 0 18px 16px;
+}
+
 @media (max-width: 900px) {
-  .stage { padding: 14px 18px 28px; }
-  .stageHome { padding: 0 18px 18px; }
+  .stage { padding: 8px 18px 28px; }
+  .stageHome { padding: 0 18px 20px; }
 }
 
 .splash {
@@ -93,9 +164,7 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background:
-    radial-gradient(50% 45% at 50% 42%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text-3);
   font-size: var(--text-md);
 }
@@ -111,8 +180,8 @@
 }
 
 .splashRetry {
-  height: 32px;
-  padding: 0 16px;
+  height: 34px;
+  padding: 0 18px;
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
@@ -122,7 +191,7 @@
 .pageFallback {
   display: flex;
   flex: 1;
-  min-height: 240px;
+  min-height: 260px;
   align-items: center;
   justify-content: center;
 }

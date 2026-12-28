@@ -3,7 +3,13 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-5);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+/* Soft Editorial adds a delicate architectural hairline below every page title */
+:global(:root[data-aesthetic="editorial"]) .header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .copy { min-width: 0; flex: 1; }
@@ -20,7 +26,7 @@
   font-family: var(--font-display);
   font-size: var(--text-3xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1.18;
 }
 
@@ -45,4 +51,21 @@
 @media (max-width: 900px) {
   .header { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
   .actions { padding-bottom: 0; }
+}
+
+:global(:root[data-aesthetic="compact"]) .header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+:global(:root[data-aesthetic="compact"]) .title {
+  font-size: var(--text-xl);
+}
+
+:global(:root[data-aesthetic="compact"]) .actions {
+  width: 100%;
+  flex-wrap: wrap;
+  padding-bottom: 0;
 }

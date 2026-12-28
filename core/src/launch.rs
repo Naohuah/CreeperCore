@@ -119,12 +119,19 @@ pub fn build_launch_plan(
     features.insert("is_quick_play_realms".to_string(), false);
 
     let microsoft_account = account.kind.eq_ignore_ascii_case("msa");
+    let authlib_account = account.kind.eq_ignore_ascii_case("authlib");
     let access_token = if microsoft_account {
         account
             .access_token
             .clone()
             .filter(|value| !value.is_empty())
             .ok_or_else(|| anyhow::anyhow!("Microsoft 登录已失效，请在玩家档案中重新登录"))?
+    } else if authlib_account {
+        account
+            .access_token
+            .clone()
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| anyhow::anyhow!("外置登录令牌已失效，请在账户管理中重新登录"))?
     } else {
         "0".to_string()
     };
@@ -139,7 +146,14 @@ pub fn build_launch_plan(
     placeholders.insert("auth_session".to_string(), "0:0:0:0".to_string());
     placeholders.insert(
         "user_type".to_string(),
-        if microsoft_account { "msa" } else { "legacy" }.to_string(),
+        if microsoft_account {
+            "msa"
+        } else if authlib_account {
+            "mojang"
+        } else {
+            "legacy"
+        }
+        .to_string(),
     );
     placeholders.insert("user_properties".to_string(), "{}".to_string());
     placeholders.insert(
@@ -206,7 +220,16 @@ pub fn build_launch_plan(
     // use the Microsoft profile service instead of the legacy session server.
     if !game_arguments.iter().any(|arg| arg == "--userType") {
         game_arguments.push("--userType".to_string());
-        game_arguments.push(if microsoft_account { "msa" } else { "legacy" }.to_string());
+        game_arguments.push(
+            if microsoft_account {
+                "msa"
+            } else if authlib_account {
+                "mojang"
+            } else {
+                "legacy"
+            }
+            .to_string(),
+        );
     }
     if microsoft_account && !game_arguments.iter().any(|arg| arg == "--clientId") {
         game_arguments.push("--clientId".to_string());
@@ -247,6 +270,24 @@ pub fn build_launch_plan(
     jvm_arguments.push("-XX:MaxGCPauseMillis=200".to_string());
     jvm_arguments.push(format!("-Dminecraft.launcher.brand={}", LAUNCHER_NAME));
     jvm_arguments.push(format!("-Dminecraft.launcher.version={}", LAUNCHER_VERSION));
+    if authlib_account {
+        if let (Some(jar), Some(server_url)) = (
+            settings.authlib_injector_jar.as_deref().filter(|s| !s.is_empty()),
+            account.server_url.as_deref().filter(|s| !s.is_empty()),
+        ) {
+            jvm_arguments.push(format!("-javaagent:{jar}={server_url}"));
+            jvm_arguments.push("-Dauthlibinjector.side=client".to_string());
+            if let Some(prefetched) = settings
+                .authlib_prefetched_b64
+                .as_deref()
+                .filter(|s| !s.is_empty())
+            {
+                jvm_arguments.push(format!(
+                    "-Dauthlibinjector.yggdrasil.prefetched={prefetched}"
+                ));
+            }
+        }
+    }
     jvm_arguments.extend(util::parse_user_args(&settings.jvm_args));
 
     if let Some(logging) = &resolved.logging {
@@ -261,17 +302,8 @@ pub fn build_launch_plan(
         }
     }
 
-    let has_modern_jvm = resolved
-        .arguments
-        .as_ref()
-        .map(|a| !a.jvm.is_empty())
-        .unwrap_or(false);
-    if has_modern_jvm {
-        let jvm = version::argument_values(
-            &resolved.arguments.as_ref().unwrap().jvm,
-            &platform,
-            &features,
-        );
+    if let Some(arguments) = resolved.arguments.as_ref().filter(|a| !a.jvm.is_empty()) {
+        let jvm = version::argument_values(&arguments.jvm, &platform, &features);
         jvm_arguments.extend(substitute_all(jvm, &placeholders));
     } else {
         jvm_arguments.push(format!(
@@ -396,316 +428,7 @@ fn extract_native_jar(jar: &Path, target: &Path, excludes: &[String]) -> Result<
     Ok(())
 }
 
-fn extract_cause_chain(log: &str) -> Vec<String> {
-    let mut chain = Vec::new();
-    for line in log.lines() {
-        let trimmed = line.trim();
-        let lower = trimmed.to_ascii_lowercase();
-        if lower.starts_with("caused by:")
-            || lower.contains("exception in thread")
-            || lower.contains("mixinapplyerror:")
-            || lower.contains("invalidmixinexception:")
-            || lower.contains("modresolutionexception:")
-            || lower.contains("modloadingexception:")
-        {
-            let clean: String = trimmed.chars().take(220).collect();
-            if !chain.contains(&clean) {
-                chain.push(clean);
-            }
-            if chain.len() >= 6 {
-                break;
-            }
-        }
-    }
-    chain
-}
-
-fn extract_culprit_mods(log: &str) -> Vec<String> {
-    use regex::Regex;
-
-    let mut found = Vec::new();
-    let mut push = |raw: &str| {
-        let candidate = raw
-            .trim()
-            .trim_matches(|c: char| matches!(c, '\'' | '"' | '`' | '(' | ')' | '[' | ']' | ',' | ':'));
-        let lower = candidate.to_ascii_lowercase();
-        if candidate.len() < 2
-            || candidate.len() > 64
-            || matches!(
-                lower.as_str(),
-                "minecraft"
-                    | "java"
-                    | "fabricloader"
-                    | "fabric-loader"
-                    | "fabric"
-                    | "forge"
-                    | "neoforge"
-                    | "quilt_loader"
-                    | "unknown"
-                    | "client"
-                    | "server"
-            )
-        {
-            return;
-        }
-        if !found.iter().any(|existing: &String| existing.eq_ignore_ascii_case(candidate)) {
-            found.push(candidate.to_string());
-        }
-    };
-
-    // 1. Mixin attribution: `from mod sodium`, `in mod iris`, `mixins.sodium.json`, `sodium.mixins.json`
-    if let Ok(re) = Regex::new(
-        r"(?i)(?:from\s+mod|in\s+mod|mod\s+id:?|mod\s+file:)\s*['`\x22]?([a-z0-9_.-]+)['`\x22]?",
-    ) {
-        for cap in re.captures_iter(log) {
-            if let Some(m) = cap.get(1) {
-                let val = m.as_str().trim_end_matches(".jar");
-                push(val);
-            }
-        }
-    }
-    if let Ok(re) = Regex::new(r"(?i)\b([a-z0-9_-]{2,40})\.mixins\.json\b") {
-        for cap in re.captures_iter(log) {
-            if let Some(m) = cap.get(1) {
-                push(m.as_str());
-            }
-        }
-    }
-    if let Ok(re) = Regex::new(r"(?i)\bmixins\.([a-z0-9_-]{2,40})\.json\b") {
-        for cap in re.captures_iter(log) {
-            if let Some(m) = cap.get(1) {
-                push(m.as_str());
-            }
-        }
-    }
-    // 2. Fabric resolution lines: `Mod 'Sodium' (sodium) 0.5.8 requires...`
-    if let Ok(re) = Regex::new(r"(?i)Mod\s+'[^']+'\s+\(([a-z0-9_-]+)\)") {
-        for cap in re.captures_iter(log) {
-            if let Some(m) = cap.get(1) {
-                push(m.as_str());
-            }
-        }
-    }
-    // 3. Forge/NeoForge failure: `Failure message: ... (modid)` or `Mod File: xxx.jar`
-    if let Ok(re) = Regex::new(r"(?i)Mod\s+File:\s*(?:.+[\\/])?([a-z0-9_.+-]+)\.jar") {
-        for cap in re.captures_iter(log) {
-            if let Some(m) = cap.get(1) {
-                push(m.as_str());
-            }
-        }
-    }
-    found.truncate(6);
-    found
-}
-
-pub fn analyze_crash(
-    log: &str,
-    exit_code: Option<i32>,
-    log_path: &str,
-    play_time_secs: u64,
-) -> CrashReport {
-    let lower = log.to_ascii_lowercase();
-    let cause_chain = extract_cause_chain(log);
-    let culprits = extract_culprit_mods(log);
-    let signal_line = cause_chain.first().cloned().or_else(|| {
-        log.lines()
-            .find(|line| {
-                let l = line.to_ascii_lowercase();
-                l.contains("exception") || l.contains("error:") || l.contains("caused by")
-            })
-            .map(|line| line.trim().chars().take(320).collect::<String>())
-    });
-
-    let mut report = CrashReport {
-        level: if exit_code.unwrap_or(0) == 0 {
-            "info".to_string()
-        } else {
-            "error".to_string()
-        },
-        kind: "unknown".to_string(),
-        exit_code,
-        title: "游戏已退出".to_string(),
-        summary: "进程正常结束。".to_string(),
-        suggestions: Vec::new(),
-        log_path: log_path.to_string(),
-        signal_line,
-        play_time_secs,
-        culprits: culprits.clone(),
-        cause_chain,
-    };
-
-    if exit_code.unwrap_or(0) == 0 {
-        return report;
-    }
-
-    // Many Windows GPU drivers / modded Fabric/Forge shutdown hooks exit with
-    // -1 or 0xC0000005 after the player clicks the window close button and
-    // Minecraft has already completed its clean shutdown ("Stopping!").
-    let has_graceful_shutdown = lower.contains("stopping!")
-        || lower.contains("stopping server")
-        || lower.contains("saving worlds")
-        || lower.contains("stopping worker threads")
-        || lower.contains("sound engine shut down");
-    let has_hard_crash = lower.contains("---- minecraft crash report ----")
-        || lower.contains("outofmemoryerror")
-        || lower.contains("java heap space")
-        || lower.contains("hs_err_pid")
-        || lower.contains("a fatal error has been detected")
-        || lower.contains("exception in thread")
-        || lower.contains("modresolutionexception")
-        || lower.contains("mixinapplyerror")
-        || lower.contains("modloadingexception")
-        || lower.contains("incompatible mod set");
-    if play_time_secs >= 10 && has_graceful_shutdown && !has_hard_crash {
-        report.level = "info".to_string();
-        report.kind = "closed".to_string();
-        report.title = "游戏已退出".to_string();
-        report.summary = "游戏窗口已关闭，世界与配置已完成收尾保存。".to_string();
-        report.culprits.clear();
-        return report;
-    }
-
-    if lower.contains("outofmemoryerror") || lower.contains("java heap space") {
-        report.kind = "memory".to_string();
-        report.title = "内存不足，JVM 堆空间耗尽".to_string();
-        report.summary = "JVM 无法申请更多堆内存，游戏在加载或运行时崩溃。".to_string();
-        report.suggestions = vec![
-            "把内存调整到 4096–8192 MB 后重试".to_string(),
-            "关闭占用较高的光影或大型高清资源包".to_string(),
-            "确认使用的是 64 位 Java 运行时".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("unsupportedclassversionerror")
-        || lower.contains("only recognizes class file versions")
-    {
-        report.kind = "java".to_string();
-        report.title = "Java 版本过旧".to_string();
-        report.summary = "游戏字节码需要更高版本的 Java 才能运行。".to_string();
-        report.suggestions = vec![
-            "在设置 → Java 中一键自动安装对应版本的托管 Java 运行时".to_string(),
-            "查看版本要求的 Java 主版本（1.21+ 通常需要 Java 21）".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("mixinapplyerror")
-        || lower.contains("invalidmixinexception")
-        || lower.contains("mixintransformererror")
-        || lower.contains("mixintargetalreadyloadedexception")
-    {
-        report.kind = "mods".to_string();
-        report.title = "模组 Mixin 注入冲突".to_string();
-        report.summary = if !culprits.is_empty() {
-            format!(
-                "检测到 Mixin 注入失败，疑似涉及模组：{}。",
-                culprits.join("、")
-            )
-        } else {
-            "某个模组的 Mixin 补丁与当前游戏版本或其他模组不兼容。".to_string()
-        };
-        report.suggestions = vec![
-            if !culprits.is_empty() {
-                format!("优先在模组页禁用或更新：{}", culprits.join("、"))
-            } else {
-                "在模组页禁用最近新增或更新的模组后重试".to_string()
-            },
-            "核对模组版本是否与当前 Minecraft 及加载器版本匹配".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("glfw error")
-        || lower.contains("failed to create window")
-        || lower.contains("failed to initialize glfw")
-        || lower.contains("could not initialize glfw")
-        || lower.contains("pixel format not accelerated")
-        || lower.contains("openglexception")
-        || lower.contains("no opengl context")
-        || lower.contains("could not create opengl context")
-        || lower.contains("failed to create opengl context")
-    {
-        report.kind = "graphics".to_string();
-        report.title = "图形上下文初始化失败".to_string();
-        report.summary = "OpenGL / 显卡驱动没有成功创建游戏窗口。".to_string();
-        report.suggestions = vec![
-            "更新显卡驱动，或在笔记本上切换到独立显卡".to_string(),
-            "尝试关闭光影与 OptiFine 的快速渲染设置".to_string(),
-            "远程桌面环境可能不支持 OpenGL，请在本机运行".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("missing or unsupported mandatory dependencies")
-        || lower.contains("incompatible mod set")
-        || lower.contains("incompatible mods found")
-        || lower.contains("modresolutionexception")
-        || lower.contains("modloadingexception")
-        || lower.contains("duplicate mods")
-        || lower.contains("formoderror")
-    {
-        report.kind = "mods".to_string();
-        report.title = "模组加载或依赖冲突".to_string();
-        report.summary = if !culprits.is_empty() {
-            format!(
-                "模组加载器在启动阶段终止，定位到相关模组：{}。",
-                culprits.join("、")
-            )
-        } else {
-            "模组加载器在游戏启动前终止了进程。".to_string()
-        };
-        report.suggestions = vec![
-            if !culprits.is_empty() {
-                format!("前往模组页检查并调整：{}", culprits.join("、"))
-            } else {
-                "在模组页查看缺失依赖和重复模组".to_string()
-            },
-            "确认所有模组都兼容当前游戏与加载器版本".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("could not find or load main class")
-        || lower.contains("classnotfoundexception")
-        || lower.contains("no such file")
-    {
-        report.kind = "files".to_string();
-        report.title = "核心文件不完整".to_string();
-        report.summary = "启动器找不到主类或关键运行库。".to_string();
-        report.suggestions = vec![
-            "回到首页运行「感知修复」重新校验核心文件".to_string(),
-            "确认版本没有被杀毒软件隔离".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("accessdeniedexception") || lower.contains("permission denied") {
-        report.kind = "files".to_string();
-        report.title = "文件访问被拒绝".to_string();
-        report.summary = "游戏无法写入存档、日志或配置目录。".to_string();
-        report.suggestions = vec![
-            "把游戏目录移到不受保护的路径，或以管理员身份运行".to_string(),
-            "检查杀毒软件的“受控文件夹访问”是否拦截了 Java".to_string(),
-        ];
-        return report;
-    }
-    if lower.contains("failure to verify access token") || lower.contains("invalid session") {
-        report.kind = "auth".to_string();
-        report.title = "登录会话失效".to_string();
-        report.summary = "离线或用旧令牌启动时，服务器拒绝了身份验证。".to_string();
-        report.suggestions = vec![
-            "单人游戏不受影响，多人游戏请等待在线登录功能".to_string(),
-            "删除版本级会话缓存后重试".to_string(),
-        ];
-        return report;
-    }
-    report.title = "游戏异常退出".to_string();
-    report.summary = format!(
-        "游戏以退出码 {} 结束。已保留完整日志，方便继续定位。",
-        exit_code.unwrap_or(-1)
-    );
-    report.suggestions = vec![
-        "打开日志，搜索第一条 Exception 或 Caused by".to_string(),
-        "关闭最近安装的模组或光影后重试".to_string(),
-        "使用「感知」执行一次文件完整性检查".to_string(),
-    ];
-    report
-}
+pub use crate::crash::{analyze_crash, analyze_session_crash, CrashContext, InstalledModHint};
 
 const MAX_LOG_TAIL_BYTES: u64 = 256 * 1024;
 

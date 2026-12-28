@@ -1,11 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Flag,
-  ImagePlus,
-  LayoutGrid,
-  UserRound,
-} from "lucide-react";
+import { AlertTriangle, UserRound } from "lucide-react";
 
 import { useAppStore } from "../../store";
 import {
@@ -24,12 +18,6 @@ import { SkinLibraryPanel } from "./SkinLibraryPanel";
 import { SkinPreview } from "./SkinPreview";
 import { useSkinStudio, type SkinTab } from "./useSkinStudio";
 import styles from "./SkinPage.module.css";
-
-const TAB_ICONS = {
-  library: <LayoutGrid size={14} />,
-  capes: <Flag size={14} />,
-  account: <UserRound size={14} />,
-} as const;
 
 export function SkinPage() {
   const boot = useAppStore((state) => state.boot);
@@ -81,7 +69,6 @@ export function SkinPage() {
           account ? (
             <Button
               variant="primary"
-              icon={<ImagePlus size={15} />}
               loading={studio.busy === "import-skin"}
               disabled={studio.busy !== null && studio.busy !== "import-skin"}
               onClick={() => localInputRef.current?.click()}
@@ -89,11 +76,7 @@ export function SkinPage() {
               导入皮肤
             </Button>
           ) : (
-            <Button
-              variant="primary"
-              icon={<UserRound size={15} />}
-              onClick={() => setAccountDialogOpen(true)}
-            >
+            <Button variant="primary" onClick={() => setAccountDialogOpen(true)}>
               创建或登录
             </Button>
           )
@@ -132,19 +115,16 @@ export function SkinPage() {
                   {
                     value: "library",
                     label: "皮肤库",
-                    icon: TAB_ICONS.library,
                     count: studio.library.length,
                   },
                   {
                     value: "capes",
                     label: "披风",
-                    icon: TAB_ICONS.capes,
                     count: isMsa ? studio.profile?.capes.length : undefined,
                   },
                   {
                     value: "account",
                     label: "账户档案",
-                    icon: TAB_ICONS.account,
                   },
                 ]}
               />
