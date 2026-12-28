@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "creeper-core"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -503,12 +503,13 @@ dependencies = [
  "toml 0.8.23",
  "uuid",
  "walkdir",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
 [[package]]
 name = "creeper-core-launcher"
-version = "0.1.9"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",

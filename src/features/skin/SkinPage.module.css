@@ -1,11 +1,11 @@
-/* 皮肤工作室：左 3D 预览 + 右工作区（皮肤库 / 披风 / 我的账户）。 */
+﻿/* 鐨偆宸ヤ綔瀹わ細宸?3D 棰勮 + 鍙冲伐浣滃尯锛堢毊鑲ゅ簱 / 鎶 / 鎴戠殑璐︽埛锛夈€?*/
 .page {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-/* 页头账户切换入口 */
+/* 椤靛ご璐︽埛鍒囨崲鍏ュ彛 */
 .accountChip {
   display: flex;
   height: 44px;
@@ -63,7 +63,7 @@
   color: var(--text-3);
 }
 
-/* 布局 */
+/* 甯冨眬 */
 .layout {
   display: grid;
   grid-template-columns: minmax(320px, 43fr) minmax(0, 57fr);
@@ -90,7 +90,7 @@
   padding: 6px 14px 0;
 }
 
-/* 工作区面板 */
+/* 宸ヤ綔鍖洪潰鏉?*/
 .panel {
   display: flex;
   flex: 1;
@@ -117,7 +117,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -149,7 +149,7 @@
   line-height: 1.55;
 }
 
-/* 皮肤库 */
+/* 鐨偆搴?*/
 .libraryGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -288,7 +288,7 @@
   flex: 1;
 }
 
-/* 披风 */
+/* 鎶 */
 .capeList {
   display: flex;
   flex-direction: column;
@@ -372,7 +372,7 @@
   gap: 6px;
 }
 
-/* 错误条 */
+/* 閿欒鏉?*/
 .errorBox {
   display: flex;
   align-items: flex-start;
@@ -414,7 +414,7 @@
   margin-top: 2px;
 }
 
-/* 我的账户 */
+/* 鎴戠殑璐︽埛 */
 .accountHead {
   display: flex;
   align-items: center;
@@ -452,7 +452,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -524,7 +524,7 @@
   color: var(--accent);
 }
 
-/* 上传对话框 */
+/* 涓婁紶瀵硅瘽妗?*/
 .uploadBody {
   display: flex;
   flex-direction: column;

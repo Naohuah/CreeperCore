@@ -1,6 +1,9 @@
+import { api, isTauri } from "./bridge";
+
 export type ThemeMode = "dark" | "light" | "system";
 export type AccentKey = "green" | "cyan" | "blue" | "purple" | "amber" | "pink";
 export type MotionMode = "system" | "reduce";
+export type DockLayout = "corner" | "center";
 
 export interface ThemePrefs {
   mode: ThemeMode;
@@ -8,6 +11,7 @@ export interface ThemePrefs {
   background: string | null;
   dim: number;
   motion: MotionMode;
+  dockLayout: DockLayout;
 }
 
 export interface AccentPreset {
@@ -18,17 +22,17 @@ export interface AccentPreset {
 }
 
 export const ACCENTS: AccentPreset[] = [
-  { key: "green", label: "苦力怕绿", color: "#54cc5f", soft: "rgba(84,204,95,.16)" },
-  { key: "cyan", label: "深海青", color: "#3fc6c0", soft: "rgba(63,198,192,.16)" },
-  { key: "blue", label: "冰霜蓝", color: "#5da8ff", soft: "rgba(93,168,255,.16)" },
-  { key: "purple", label: "紫水晶", color: "#b18cff", soft: "rgba(177,140,255,.16)" },
-  { key: "amber", label: "熔岩琥珀", color: "#f0b04a", soft: "rgba(240,176,74,.16)" },
-  { key: "pink", label: "樱花粉", color: "#f173a9", soft: "rgba(241,115,169,.16)" },
+  { key: "green", label: "苦力怕绿", color: "#3ecf62", soft: "rgba(62,207,98,.14)" },
+  { key: "cyan", label: "深海青", color: "#38c4be", soft: "rgba(56,196,190,.14)" },
+  { key: "blue", label: "冰霜蓝", color: "#58a4ff", soft: "rgba(88,164,255,.14)" },
+  { key: "purple", label: "紫水晶", color: "#ac87ff", soft: "rgba(172,135,255,.14)" },
+  { key: "amber", label: "熔岩琥珀", color: "#eeae46", soft: "rgba(238,174,70,.14)" },
+  { key: "pink", label: "樱花粉", color: "#ef70a6", soft: "rgba(239,112,166,.14)" },
 ];
 
 export const THEME_LABELS: Record<ThemeMode, string> = {
-  dark: "深林",
-  light: "晨光",
+  dark: "曜石深色",
+  light: "纸素浅色",
   system: "跟随系统",
 };
 
@@ -39,15 +43,15 @@ const DEFAULT_THEME: ThemePrefs = {
   mode: "light",
   accent: "green",
   background: null,
-  dim: 0.35,
+  dim: 0.18,
   motion: "system",
+  dockLayout: "corner",
 };
 
 function readStored(): Partial<ThemePrefs> | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw) as Partial<ThemePrefs>;
-    // One-time migration from the 0.2 appearance payload.
     const legacy = window.localStorage.getItem(LEGACY_KEY);
     if (!legacy) return null;
     const value = JSON.parse(legacy) as { accent?: string; background?: unknown; dim?: unknown };
@@ -65,8 +69,9 @@ function readStored(): Partial<ThemePrefs> | null {
         typeof value.background === "string" && value.background.startsWith("data:image/")
           ? value.background
           : null,
-      dim: 0.35,
+      dim: 0.18,
       motion: "system",
+      dockLayout: "corner",
     };
   } catch {
     return null;
@@ -83,6 +88,8 @@ export function readTheme(): ThemePrefs {
   const accent = ACCENTS.some((preset) => preset.key === stored.accent)
     ? (stored.accent as AccentKey)
     : DEFAULT_THEME.accent;
+  const dockLayout: DockLayout =
+    stored.dockLayout === "center" ? "center" : "corner";
   return {
     mode,
     accent,
@@ -95,6 +102,7 @@ export function readTheme(): ThemePrefs {
         ? Math.max(0, Math.min(0.75, stored.dim))
         : DEFAULT_THEME.dim,
     motion: stored.motion === "reduce" ? "reduce" : "system",
+    dockLayout,
   };
 }
 
@@ -118,7 +126,10 @@ export function applyTheme(prefs: ThemePrefs): void {
   root.dataset.motion = prefs.motion === "reduce" ? "reduced" : "system";
   root.classList.toggle("has-wallpaper", Boolean(prefs.background));
   root.style.setProperty("--wallpaper-dim", String(prefs.dim));
-  root.style.setProperty("--wallpaper-image", prefs.background ? `url("${prefs.background}")` : "none");
+  root.style.setProperty(
+    "--wallpaper-image",
+    prefs.background ? `url("${prefs.background}")` : "none",
+  );
   if (!mediaBound && typeof window !== "undefined") {
     mediaBound = true;
     const query = window.matchMedia("(prefers-color-scheme: light)");
@@ -131,9 +142,51 @@ export function applyTheme(prefs: ThemePrefs): void {
 export function saveTheme(prefs: ThemePrefs): void {
   applyTheme(prefs);
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    // When running in Tauri desktop mode, persist the large wallpaper binary on disk
+    // instead of bloating WebView localStorage with multi-megabyte Base64 strings.
+    const serialized: ThemePrefs = isTauri() ? { ...prefs, background: null } : prefs;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serialized));
   } catch {
-    // A full localStorage only loses persistence for the next run.
+    // Quota exhaustion only affects next cold-start preference restore.
+  }
+  if (isTauri()) {
+    if (prefs.background) {
+      void api.saveWallpaper(prefs.background).catch(() => undefined);
+    } else {
+      void api.clearWallpaper().catch(() => undefined);
+    }
+  }
+}
+
+/**
+ * Hydrate disk-backed wallpaper on desktop startup and transparently migrate
+ * any legacy Base64 wallpaper out of localStorage onto disk.
+ */
+export async function hydrateDiskWallpaper(
+  currentPrefs: ThemePrefs,
+  onLoaded: (background: string) => void,
+): Promise<void> {
+  if (!isTauri()) return;
+  if (currentPrefs.background) {
+    // Legacy localStorage wallpaper detected — migrate to disk and scrub localStorage.
+    try {
+      await api.saveWallpaper(currentPrefs.background);
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...currentPrefs, background: null }),
+      );
+    } catch {
+      // keep working smoothly
+    }
+    return;
+  }
+  try {
+    const diskUrl = await api.getWallpaper();
+    if (diskUrl) {
+      onLoaded(diskUrl);
+    }
+  } catch {
+    // ignore disk read failure
   }
 }
 
@@ -163,8 +216,8 @@ export async function prepareBackground(file: File): Promise<string> {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("无法处理图片");
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-  if (dataUrl.length > 3_500_000) {
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+  if (dataUrl.length > 5_000_000) {
     throw new Error("压缩后的背景仍然过大，请换一张图片");
   }
   return dataUrl;

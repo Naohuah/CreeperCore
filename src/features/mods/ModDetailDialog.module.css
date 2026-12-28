@@ -1,4 +1,4 @@
-.hero {
+﻿.hero {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -85,7 +85,7 @@
   margin-bottom: 10px;
   color: var(--text);
   font-size: var(--text-md);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .okRow {

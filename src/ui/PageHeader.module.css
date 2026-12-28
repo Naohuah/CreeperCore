@@ -1,4 +1,4 @@
-.header {
+﻿.header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -19,7 +19,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.18;
 }

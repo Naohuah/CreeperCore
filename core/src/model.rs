@@ -413,6 +413,15 @@ pub struct LaunchPlan {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct LoaderVersionItem {
+    pub version: String,
+    pub stable: bool,
+    #[serde(default)]
+    pub recommended: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct CrashReport {
     pub level: String,
     /// exited | crashed | java | memory | graphics | mods | files | unknown
@@ -424,6 +433,12 @@ pub struct CrashReport {
     pub log_path: String,
     pub signal_line: Option<String>,
     pub play_time_secs: u64,
+    /// Pinpointed culprit mod ids/names extracted from stack traces or Mixin errors.
+    #[serde(default)]
+    pub culprits: Vec<String>,
+    /// Extracted Java `Caused by:` chain (top-most frames first).
+    #[serde(default)]
+    pub cause_chain: Vec<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -487,6 +502,12 @@ pub struct BackupInfo {
     pub kind: String,
     pub path: String,
     pub game_dir: String,
+    /// Storage format: "cas" (content-addressed deduplicated snapshot) or "zip" (legacy).
+    #[serde(default)]
+    pub format: Option<String>,
+    /// Number of bytes saved by deduplicating unchanged content objects.
+    #[serde(default)]
+    pub saved_bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

@@ -23,6 +23,8 @@ pub const CANCELLED: &str = "__CREEPER_CANCELLED__";
 const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 const FABRIC_META: &str = "https://meta.fabricmc.net/v2";
 const FABRIC_META_MIRROR: &str = "https://bmclapi2.bangbang93.com/fabric-meta/v2";
+const QUILT_META: &str = "https://meta.quiltmc.org/v3";
+const QUILT_META_MIRROR: &str = "https://bmclapi2.bangbang93.com/quilt-meta/v3";
 
 pub type ProgressFn = Arc<dyn Fn(InstallProgress) + Send + Sync>;
 
@@ -90,7 +92,7 @@ impl CancelFlag {
         self.0.load(Ordering::SeqCst)
     }
 
-    fn check(&self) -> Result<()> {
+    pub fn check(&self) -> Result<()> {
         if self.is_cancelled() {
             bail!(CANCELLED);
         }
@@ -147,7 +149,65 @@ pub fn map_url(source: DownloadSource, url: &str) -> String {
     if let Some(rest) = url.strip_prefix("https://maven.fabricmc.net/") {
         mapped = format!("https://bmclapi2.bangbang93.com/maven/{rest}");
     }
+    if let Some(rest) = url.strip_prefix("https://maven.quiltmc.org/repository/release/") {
+        mapped = format!("https://bmclapi2.bangbang93.com/maven/{rest}");
+    }
     mapped
+}
+
+fn candidate_download_urls(source: DownloadSource, raw_url: &str) -> Vec<String> {
+    let primary = map_url(source, raw_url);
+    let fallback_source = match source {
+        DownloadSource::Official => DownloadSource::BmclApi,
+        DownloadSource::BmclApi => DownloadSource::Official,
+    };
+    let secondary = map_url(fallback_source, raw_url);
+    let mut urls = vec![primary];
+    if secondary != urls[0] {
+        urls.push(secondary);
+    }
+    if raw_url != urls[0] && !urls.iter().any(|u| u == raw_url) {
+        urls.push(raw_url.to_string());
+    }
+    urls
+}
+
+fn quilt_bases(source: DownloadSource) -> [&'static str; 2] {
+    if source == DownloadSource::BmclApi {
+        [QUILT_META_MIRROR, QUILT_META]
+    } else {
+        [QUILT_META, QUILT_META_MIRROR]
+    }
+}
+
+async fn quilt_get_json<T: serde::de::DeserializeOwned>(
+    client: &reqwest::Client,
+    path: &str,
+    source: DownloadSource,
+) -> Result<T> {
+    let mut last_error = None;
+    for (index, base) in quilt_bases(source).into_iter().enumerate() {
+        let url = format!("{base}{path}");
+        let request = client
+            .get(&url)
+            .timeout(std::time::Duration::from_secs(if index == 0 {
+                10
+            } else {
+                25
+            }))
+            .send()
+            .await;
+        match request {
+            Ok(response) if response.status().is_success() => {
+                return response.json::<T>().await.context("Quilt 元数据格式无效");
+            }
+            Ok(response) => {
+                last_error = Some(anyhow!("HTTP {}：{url}", response.status()));
+            }
+            Err(err) => last_error = Some(anyhow!("{err}")),
+        }
+    }
+    Err(last_error.unwrap_or_else(|| anyhow!("Quilt 元数据不可用")))
 }
 
 fn fabric_bases(source: DownloadSource) -> [&'static str; 2] {
@@ -291,6 +351,60 @@ pub async fn fetch_fabric_loaders(
             stable: entry.loader.stable,
         })
         .collect())
+}
+
+pub async fn fetch_quilt_loaders(
+    client: &reqwest::Client,
+    game_version: &str,
+    source: DownloadSource,
+) -> Result<Vec<LoaderVersionItem>> {
+    #[derive(Deserialize)]
+    struct Entry {
+        loader: Loader,
+    }
+    #[derive(Deserialize)]
+    struct Loader {
+        version: String,
+    }
+    let path = format!("/versions/loader/{game_version}");
+    let entries: Vec<Entry> = quilt_get_json(client, &path, source).await?;
+    let mut best_stable = None;
+    let items: Vec<LoaderVersionItem> = entries
+        .into_iter()
+        .enumerate()
+        .map(|(idx, entry)| {
+            let stable = !entry.loader.version.to_ascii_lowercase().contains("beta");
+            if stable && best_stable.is_none() {
+                best_stable = Some(idx);
+            }
+            LoaderVersionItem {
+                version: entry.loader.version,
+                stable,
+                recommended: false,
+            }
+        })
+        .collect();
+    let rec = best_stable.unwrap_or(0);
+    Ok(items
+        .into_iter()
+        .enumerate()
+        .map(|(idx, mut item)| {
+            item.recommended = idx == rec;
+            item
+        })
+        .collect())
+}
+
+async fn fetch_quilt_profile(
+    client: &reqwest::Client,
+    game_version: &str,
+    loader_version: &str,
+    source: DownloadSource,
+) -> Result<(String, VersionJson)> {
+    let path = format!("/versions/loader/{game_version}/{loader_version}/profile/json");
+    let json: VersionJson = quilt_get_json(client, &path, source).await?;
+    let id = json.id.clone();
+    Ok((id, json))
 }
 
 #[derive(Debug, Clone)]
@@ -441,35 +555,71 @@ async fn download_one(
     }
 
     let part = job.dest.with_extension("part");
+    let urls = candidate_download_urls(source, &job.url);
     let mut last_error: Option<anyhow::Error> = None;
-    for attempt in 0..3 {
+    let total_attempts = (urls.len() * 2).max(3);
+    for attempt in 0..total_attempts {
         cancel.check()?;
-        if part.exists() {
-            let _ = tokio::fs::remove_file(&part).await;
+        // Alternate mirror automatically after primary attempt fails.
+        let url = &urls[attempt % urls.len()];
+        let existing_len = tokio::fs::metadata(&part)
+            .await
+            .map(|m| m.len())
+            .unwrap_or(0);
+        let can_resume = existing_len > 0 && job.size.map(|s| existing_len < s).unwrap_or(true);
+        let mut req = client.get(url);
+        if can_resume {
+            req = req.header(reqwest::header::RANGE, format!("bytes={existing_len}-"));
         }
-        let url = map_url(source, &job.url);
-        let response = match send_with_retry(client, &url, 1, cancel).await {
-            Ok(response) => response,
+        let response = match req.send().await {
+            Ok(response) => {
+                if response.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+                    let _ = tokio::fs::remove_file(&part).await;
+                    continue;
+                }
+                if !response.status().is_success() {
+                    last_error = Some(anyhow!("HTTP {}：{url}", response.status()));
+                    tokio::time::sleep(std::time::Duration::from_millis(350 * (attempt as u64 + 1)))
+                        .await;
+                    continue;
+                }
+                response
+            }
             Err(err) => {
-                last_error = Some(err);
-                tokio::time::sleep(std::time::Duration::from_millis(500 * (attempt + 1))).await;
+                last_error = Some(anyhow!("{err}"));
+                tokio::time::sleep(std::time::Duration::from_millis(450 * (attempt as u64 + 1)))
+                    .await;
                 continue;
             }
         };
-        let mut stream = response.bytes_stream();
-        let mut file = match tokio::fs::File::create(&part).await {
-            Ok(file) => file,
-            Err(err) => {
-                last_error = Some(anyhow!(err));
-                break;
+        let resumed = can_resume && response.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+        let mut file = if resumed {
+            match tokio::fs::OpenOptions::new()
+                .append(true)
+                .open(&part)
+                .await
+            {
+                Ok(file) => file,
+                Err(err) => {
+                    last_error = Some(anyhow!(err));
+                    break;
+                }
+            }
+        } else {
+            match tokio::fs::File::create(&part).await {
+                Ok(file) => file,
+                Err(err) => {
+                    last_error = Some(anyhow!(err));
+                    break;
+                }
             }
         };
-        let mut written = 0u64;
+        let mut written = if resumed { existing_len } else { 0 };
+        let mut stream = response.bytes_stream();
         let mut stream_error = None;
         while let Some(chunk) = stream.next().await {
             if let Err(_cancelled) = cancel.check() {
                 drop(file);
-                let _ = tokio::fs::remove_file(&part).await;
                 return Err(anyhow!(CANCELLED));
             }
             match chunk {
@@ -494,9 +644,9 @@ async fn download_one(
         }
         drop(file);
         if let Some(err) = stream_error {
+            // Keep `.part` intact on stream errors so the next attempt can HTTP Range resume.
             last_error = Some(err);
-            let _ = tokio::fs::remove_file(&part).await;
-            tokio::time::sleep(std::time::Duration::from_millis(400 * (attempt + 1))).await;
+            tokio::time::sleep(std::time::Duration::from_millis(400 * (attempt as u64 + 1))).await;
             continue;
         }
         if let Some(size) = job.size {
@@ -1001,13 +1151,26 @@ async fn materialize_legacy_assets(root: &Path, id: &str, index: &AssetIndex) ->
     Ok(())
 }
 
-/// Install Fabric Loader for an already-installed game version. The Fabric
-/// profile inherits from the vanilla profile, giving one shared asset/library
-/// cache while keeping per-version mod folders isolated.
+/// Install Fabric Loader (latest stable) for an already-installed game version.
 pub async fn install_fabric(
     client: &reqwest::Client,
     root: &Path,
     game_version: &str,
+    options: &DownloadOptions,
+    task_id: &str,
+    callback: ProgressFn,
+    cancel: CancelFlag,
+) -> Result<FabricInstallResult> {
+    install_fabric_version(client, root, game_version, None, options, task_id, callback, cancel)
+        .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn install_fabric_version(
+    client: &reqwest::Client,
+    root: &Path,
+    game_version: &str,
+    preferred_loader: Option<&str>,
     options: &DownloadOptions,
     task_id: &str,
     callback: ProgressFn,
@@ -1027,16 +1190,21 @@ pub async fn install_fabric(
         .await?;
         let _ = report;
     }
-    let loaders = fetch_fabric_loaders(client, game_version, options.source)
-        .await
-        .context("无法获取 Fabric 加载器版本")?;
-    let loader = loaders
-        .iter()
-        .find(|l| l.stable)
-        .or_else(|| loaders.first())
-        .ok_or_else(|| anyhow!("没有可用的 Fabric 加载器"))?
-        .version
-        .clone();
+    let loader = match preferred_loader.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) => v.to_string(),
+        None => {
+            let loaders = fetch_fabric_loaders(client, game_version, options.source)
+                .await
+                .context("无法获取 Fabric 加载器版本")?;
+            loaders
+                .iter()
+                .find(|l| l.stable)
+                .or_else(|| loaders.first())
+                .ok_or_else(|| anyhow!("没有可用的 Fabric 加载器"))?
+                .version
+                .clone()
+        }
+    };
     let (fabric_id, profile) =
         fetch_fabric_profile(client, game_version, &loader, options.source).await?;
     if !profile
@@ -1085,6 +1253,98 @@ pub async fn install_fabric(
     });
     Ok(FabricInstallResult {
         version_id: fabric_id,
+        game_version: game_version.to_string(),
+        loader_version: loader,
+        report: InstallReport {
+            version_id: game_version.to_string(),
+            files_downloaded: downloaded,
+            files_reused: reused,
+            bytes_downloaded: bytes,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+        },
+    })
+}
+
+/// Install Quilt Loader natively for a Minecraft version.
+#[allow(clippy::too_many_arguments)]
+pub async fn install_quilt_version(
+    client: &reqwest::Client,
+    root: &Path,
+    game_version: &str,
+    preferred_loader: Option<&str>,
+    options: &DownloadOptions,
+    task_id: &str,
+    callback: ProgressFn,
+    cancel: CancelFlag,
+) -> Result<FabricInstallResult> {
+    let started = Instant::now();
+    if !version::version_json_path(root, game_version).exists() {
+        let _ = install_version(
+            client,
+            root,
+            game_version,
+            options,
+            task_id,
+            callback.clone(),
+            cancel.clone(),
+        )
+        .await?;
+    }
+    let loader = match preferred_loader.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) => v.to_string(),
+        None => {
+            let loaders = fetch_quilt_loaders(client, game_version, options.source)
+                .await
+                .context("无法获取 Quilt 加载器版本")?;
+            loaders
+                .iter()
+                .find(|l| l.stable)
+                .or_else(|| loaders.first())
+                .ok_or_else(|| anyhow!("没有可用的 Quilt 加载器"))?
+                .version
+                .clone()
+        }
+    };
+    let (quilt_id, profile) =
+        fetch_quilt_profile(client, game_version, &loader, options.source).await?;
+    let path = version::version_json_path(root, &quilt_id);
+    util::write_json_atomic(&path, &profile).await?;
+    let resolved = version::resolve_version(root, &quilt_id)?;
+    (callback)(InstallProgress {
+        task_id: task_id.to_string(),
+        phase: "libraries".to_string(),
+        label: "正在安装 Quilt".to_string(),
+        current: 0,
+        total: 1,
+        bytes_done: 0,
+        bytes_total: 0,
+        percent: 0.0,
+        message: format!("Quilt {loader}"),
+    });
+    let (downloaded, reused, bytes) = sync_resolved_files(
+        client,
+        root,
+        &resolved,
+        options,
+        task_id,
+        callback.clone(),
+        cancel.clone(),
+        started,
+    )
+    .await?;
+    (callback)(InstallProgress {
+        task_id: task_id.to_string(),
+        phase: "done".to_string(),
+        label: "Quilt 安装完成".to_string(),
+        current: 1,
+        total: 1,
+        bytes_done: bytes,
+        bytes_total: bytes,
+        percent: 100.0,
+        message: format!("{quilt_id} 已就绪"),
+    });
+    Ok(FabricInstallResult {
+        version_id: quilt_id,
         game_version: game_version.to_string(),
         loader_version: loader,
         report: InstallReport {

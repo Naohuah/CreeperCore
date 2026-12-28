@@ -10,6 +10,7 @@ pub mod config;
 pub mod diagnose;
 pub mod download;
 pub mod java;
+pub mod java_runtime;
 pub mod launch;
 pub mod loader_install;
 pub mod model;
@@ -17,6 +18,7 @@ pub mod modrinth;
 pub mod msa;
 pub mod mods;
 pub mod offline_skin;
+pub mod secret;
 pub mod system;
 pub mod util;
 pub mod version;
@@ -32,8 +34,10 @@ pub fn ensure_game_layout(root: &std::path::Path) -> anyhow::Result<()> {
         "assets/indexes",
         "assets/objects",
         ".creeper",
+        ".creeper/cache",
         ".creeper/logs",
         ".creeper/backups",
+        ".creeper/runtimes",
     ] {
         std::fs::create_dir_all(root.join(dir))?;
     }

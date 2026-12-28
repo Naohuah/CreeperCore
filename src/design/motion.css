@@ -124,12 +124,8 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 6%), transparent);
+  background: linear-gradient(90deg, transparent, var(--shimmer-sheen), transparent);
   animation: sl-shimmer 1.6s ease-in-out infinite;
-}
-
-:root[data-theme="light"] .sl-shimmer::after {
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

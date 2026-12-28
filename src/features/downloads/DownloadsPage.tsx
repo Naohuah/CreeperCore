@@ -30,9 +30,9 @@ const TAB_OPTIONS: Array<TabOption<DownloadSection>> = [
 ];
 
 const SECTION_DESCRIPTION: Record<DownloadSection, string> = {
-  game: "安装 Minecraft 游戏版本，或为已安装的版本补齐 Fabric / Forge / NeoForge。文件会下载到当前游戏目录。",
+  game: "安装 Minecraft 游戏版本，或为已安装的版本补齐 Fabric / Quilt / Forge / NeoForge。支持断点续传与双源自动切换。",
   mods: "从 Modrinth 浏览模组并安装到带加载器的实例，重启游戏后生效。",
-  packs: "下载 Modrinth 整合包并创建独立实例，目前仅支持基于 Fabric 的整合包。",
+  packs: "下载 Modrinth 整合包并创建独立隔离实例，支持 Fabric、Quilt、Forge 与 NeoForge 整合包。",
   resourcepack: "为实例安装资源包，安装后可在游戏内的「资源包」界面启用。",
   shader: "为实例安装光影包，配合 Iris 或 OptiFine 使用。",
   datapack: "为实例安装数据包，文件会写入 datapacks 目录。",

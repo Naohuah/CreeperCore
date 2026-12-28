@@ -4,9 +4,8 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(60% 55% at 12% 0%, var(--ambient-1), transparent 70%),
-    radial-gradient(55% 60% at 92% 18%, var(--ambient-2), transparent 72%),
-    radial-gradient(70% 60% at 50% 120%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%);
+    radial-gradient(58% 52% at 14% 0%, var(--ambient-1), transparent 72%),
+    radial-gradient(52% 58% at 92% 16%, var(--ambient-2), transparent 74%);
 }
 
 .noise {
@@ -31,11 +30,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(4 8 6 / var(--wallpaper-dim, 0.35));
-}
-
-:global(:root[data-theme="light"]) .wallpaper::after {
-  background: rgb(244 248 242 / calc(var(--wallpaper-dim, 0.35) * 0.9));
+  background: var(--wallpaper-veil);
 }
 
 .app {
@@ -72,21 +67,23 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 10px var(--page-pad-x) calc(var(--page-pad-y) + 32px);
+  padding: 6px var(--page-pad-x) calc(var(--page-pad-y) + 32px);
   animation: sl-page-enter var(--dur-page) var(--ease-spring);
 }
 
 .stageHome {
+  max-width: none;
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  justify-content: center;
-  padding-bottom: calc(var(--page-pad-y) + 48px);
+  padding: 0 var(--page-pad-x) 24px;
 }
 
 @media (max-width: 900px) {
-  .stage { padding: 20px 18px 28px; }
+  .stage { padding: 14px 18px 28px; }
+  .stageHome { padding: 0 18px 18px; }
 }
+
 .splash {
   position: fixed;
   inset: 0;
@@ -97,7 +94,7 @@
   justify-content: center;
   gap: 16px;
   background:
-    radial-gradient(50% 45% at 50% 42%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 50% 42%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
     var(--bg);
   color: var(--text-3);
   font-size: var(--text-md);
@@ -121,6 +118,7 @@
   color: var(--on-accent);
   font-weight: 600;
 }
+
 .pageFallback {
   display: flex;
   flex: 1;

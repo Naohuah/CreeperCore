@@ -49,6 +49,8 @@ const INLINE_STEPS = ["会话", "准备", "进程", "窗口"] as const;
 export function HomePage() {
   const boot = useAppStore((state) => state.boot);
   const game = useAppStore((state) => state.game);
+  const dockLayout = useAppStore((state) => state.theme.dockLayout);
+  const hasWallpaper = useAppStore((state) => Boolean(state.theme.background));
   const launch = useAppStore((state) => state.launch);
   const cancelLaunch = useAppStore((state) => state.cancelLaunch);
   const showOverlay = useAppStore((state) => state.showOverlay);
@@ -104,17 +106,17 @@ export function HomePage() {
   const running = game.running;
   const ready = game.ready;
 
-  // 首次运行（未创建账户或尚未安装任何版本）保持清晰的两步向导
+  // First-run onboarding: crisp architectural checklist
   if (!account || !selected) {
     return (
-      <div className={styles.stage}>
+      <div className={cx(styles.canvas, styles.canvasCenter)}>
         <section className={styles.onboardCard}>
           <div className={styles.onboardHead}>
-            <CreeperMark size={52} halo />
+            <CreeperMark size={44} halo />
             <div className={styles.onboardCopy}>
               <h1 className={styles.onboardTitle}>欢迎使用苦力怕启动器</h1>
               <p className={styles.onboardDesc}>
-                本地优先的 Minecraft 启动器。完成下面两步即可开始游玩。
+                完成下面两步即可启动 Minecraft，所有数据均保存在本机。
               </p>
             </div>
           </div>
@@ -127,7 +129,7 @@ export function HomePage() {
                   {account ? `已登录玩家：${account.username}` : "创建或登录玩家账户"}
                 </p>
                 <p className={styles.stepSub}>
-                  支持 Microsoft 正版登录与离线账户，随时可在左下角切换。
+                  支持 Microsoft 正版登录（DPAPI 本地加密存储）与离线档案。
                 </p>
               </div>
               {!account && (
@@ -151,7 +153,7 @@ export function HomePage() {
                     : "安装一个游戏版本"}
                 </p>
                 <p className={styles.stepSub}>
-                  前往资源中心下载原版、Fabric、Forge 或 NeoForge，也可在设置指向已有目录。
+                  前往资源中心下载原版、Fabric、Quilt、Forge 或 NeoForge，或在设置指向已有目录。
                 </p>
               </div>
               {!selected && (
@@ -225,35 +227,61 @@ export function HomePage() {
       .catch((error) => toast("error", "无法打开游戏目录", errorMessage(error)));
   };
 
-  return (
-    <div className={styles.stage}>
-      <section className={styles.hubStage} aria-label="游戏启动面板">
-        {/* 简洁玩家头像 + 玩家名（无外框，直接融入背景/壁纸） */}
-        <button
-          type="button"
-          className={styles.profileBtn}
-          onClick={() => setAccountDialogOpen(true)}
-          title="点击切换或管理账户"
-        >
-          <span className={styles.avatarFrame}>
-            <SkinHead skin={skin} size={76} label={account.username} />
-          </span>
-          <span className={styles.playerName}>{account.username}</span>
-          <span className={styles.accountBadge}>
-            <span
-              className={cx(
-                styles.accountDot,
-                account.kind === "msa" && styles.accountDotMsa,
-              )}
-              aria-hidden="true"
-            />
-            {account.kind === "msa" ? "正版账户" : "离线账户"}
-            <span className={styles.switchHint}>切换</span>
-          </span>
-        </button>
+  const isCentered = dockLayout === "center";
 
-        {/* 实例选择 + 主启动按钮 */}
-        <div className={styles.controls}>
+  return (
+    <div className={cx(styles.canvas, isCentered ? styles.canvasCenter : styles.canvasGallery)}>
+      {/* Targeted bottom horizon scrim only when wallpaper is active — upper artwork stays 100% vivid */}
+      {hasWallpaper && !isCentered && <div className={styles.horizonScrim} aria-hidden="true" />}
+
+      {/* Calm editorial studio title when no wallpaper is active in gallery mode */}
+      {!hasWallpaper && !isCentered && (
+        <div className={styles.editorialStage} aria-hidden="true">
+          <span className={styles.editorialKicker}>CREEPER CORE</span>
+          <h1 className={styles.editorialTitle}>{label}</h1>
+          <p className={styles.editorialMeta}>
+            <span>{loaderLabel(selected.loader)}</span>
+            {selected.loaderVersion ? <span>{selected.loaderVersion}</span> : null}
+            <span>·</span>
+            <span className="sl-mono">Minecraft {baseVersion}</span>
+            <span>·</span>
+            <span>{lastPlayed ? `上次游玩 ${relativeFrom(lastPlayed)}` : "准备就绪"}</span>
+          </p>
+        </div>
+      )}
+
+      <div className={cx(styles.dockRow, isCentered && styles.dockRowCenter)}>
+        {/* Unified architectural launch vessel — consistent 14px outer / 9px inner geometry */}
+        <section className={styles.console} aria-label="游戏启动控制台">
+          {/* Player strip */}
+          <button
+            type="button"
+            className={styles.profileRow}
+            onClick={() => setAccountDialogOpen(true)}
+            title="点击切换或管理账户"
+          >
+            <span className={styles.avatarFrame}>
+              <SkinHead skin={skin} size={40} label={account.username} />
+            </span>
+            <span className={styles.profileCopy}>
+              <span className={styles.playerName}>{account.username}</span>
+              <span className={styles.accountMeta}>
+                <span
+                  className={cx(
+                    styles.accountDot,
+                    account.kind === "msa" && styles.accountDotMsa,
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{account.kind === "msa" ? "Microsoft 正版" : "离线档案"}</span>
+              </span>
+            </span>
+            <span className={styles.switchTag}>切换</span>
+          </button>
+
+          <div className={styles.consoleDivider} aria-hidden="true" />
+
+          {/* Instance selector */}
           <button
             type="button"
             className={styles.instanceRow}
@@ -270,12 +298,10 @@ export function HomePage() {
                 <span className="sl-mono">{baseVersion}</span>
               </span>
             </span>
-            <span className={styles.instanceSwitch}>
-              切换实例
-              <ChevronDown size={14} />
-            </span>
+            <ChevronDown size={15} className={styles.instanceChevron} aria-hidden="true" />
           </button>
 
+          {/* Primary tactile play / inline progress morph */}
           <div className={styles.playRow}>
             {activeLaunch ? (
               <>
@@ -298,9 +324,9 @@ export function HomePage() {
                   <span className={styles.launchBarInner}>
                     <span className={styles.launchEmblem} aria-hidden="true">
                       {ready ? (
-                        <Check size={17} strokeWidth={2.7} className={styles.launchReadyCheck} />
+                        <Check size={16} strokeWidth={2.6} className={styles.launchReadyCheck} />
                       ) : (
-                        <CreeperLoader size={20} label={liveStageText} />
+                        <CreeperLoader size={18} label={liveStageText} />
                       )}
                     </span>
                     <span className={styles.launchStatus}>{liveStageText}</span>
@@ -316,7 +342,7 @@ export function HomePage() {
                     size="xl"
                     variant="secondary"
                     className={styles.stopBtn}
-                    icon={<X size={16} />}
+                    icon={<X size={15} />}
                     loading={game.cancellingLaunch}
                     onClick={() => void cancelLaunch()}
                     title="取消启动"
@@ -328,7 +354,7 @@ export function HomePage() {
                     size="xl"
                     variant="secondary"
                     className={styles.stopBtn}
-                    icon={<Square size={14} />}
+                    icon={<Square size={13} />}
                     loading={game.stopping}
                     onClick={() => void confirmStopGame()}
                     title="停止游戏"
@@ -342,7 +368,7 @@ export function HomePage() {
                 size="xl"
                 variant="primary"
                 className={styles.playBtn}
-                icon={<Play size={18} fill="currentColor" />}
+                icon={<Play size={16} fill="currentColor" />}
                 onClick={handleMain}
               >
                 进入游戏
@@ -350,8 +376,9 @@ export function HomePage() {
             )}
           </div>
 
+          {/* Inline stage telemetry during launch OR quiet utility footer when idle */}
           {activeLaunch ? (
-            <div className={styles.launchStrip} role="status" aria-live="polite">
+            <div className={styles.launchFooter} role="status" aria-live="polite">
               {ready ? (
                 <div className={styles.miniSteps}>
                   <span className={cx(styles.miniStep, styles.miniStepDone)}>
@@ -383,10 +410,10 @@ export function HomePage() {
                   })}
                 </div>
               )}
-              <div className={styles.launchStripActions}>
+              <div className={styles.launchActions}>
                 <button
                   type="button"
-                  className={styles.stripAction}
+                  className={styles.footerBtn}
                   onClick={showOverlay}
                   title="查看实时日志"
                 >
@@ -395,7 +422,7 @@ export function HomePage() {
                 </button>
                 <button
                   type="button"
-                  className={styles.stripAction}
+                  className={styles.footerBtn}
                   onClick={openGameDir}
                   title="打开游戏目录"
                 >
@@ -404,63 +431,71 @@ export function HomePage() {
               </div>
             </div>
           ) : (
-            <div className={styles.quickLinks}>
-              <button
-                type="button"
-                className={styles.quickLink}
-                onClick={() => openInstanceDrawer(selected.id)}
-              >
-                <Settings2 size={13} />
-                <span>实例设置</span>
-              </button>
-              {isModded && (
+            <div className={styles.utilityRow}>
+              <div className={styles.utilityLinks}>
                 <button
                   type="button"
-                  className={styles.quickLink}
-                  onClick={() => navigate("mods")}
+                  className={styles.footerBtn}
+                  onClick={() => openInstanceDrawer(selected.id)}
                 >
-                  <Boxes size={13} />
-                  <span>
-                    {modsCount !== null ? `模组 (${enabledMods}/${modsCount})` : "管理模组"}
-                  </span>
+                  <Settings2 size={12} />
+                  <span>设置</span>
                 </button>
-              )}
-              <button type="button" className={styles.quickLink} onClick={openGameDir}>
-                <FolderOpen size={13} />
-                <span>游戏目录</span>
-              </button>
+                {isModded && (
+                  <button
+                    type="button"
+                    className={styles.footerBtn}
+                    onClick={() => navigate("mods")}
+                  >
+                    <Boxes size={12} />
+                    <span>
+                      {modsCount !== null ? `模组 ${enabledMods}/${modsCount}` : "模组"}
+                    </span>
+                  </button>
+                )}
+                <button type="button" className={styles.footerBtn} onClick={openGameDir}>
+                  <FolderOpen size={12} />
+                  <span>目录</span>
+                </button>
+              </div>
+              <div className={styles.runtimeMeta}>
+                <span>{effectiveJava ? `Java ${effectiveJava}` : "Java 自动"}</span>
+                <span aria-hidden="true">·</span>
+                <span className="sl-tabular">{formatMemory(effectiveMemory)}</span>
+              </div>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* 底部一行运行时参数 */}
-        <div className={styles.metaFoot}>
-          <span>{effectiveJava ? `Java ${effectiveJava}` : "Java 自动"}</span>
-          <span aria-hidden="true">·</span>
-          <span className="sl-tabular">{formatMemory(effectiveMemory)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{lastPlayed ? `上次游玩 ${relativeFrom(lastPlayed)}` : "尚未启动过"}</span>
-        </div>
-      </section>
-
-      {latestWorld && !activeLaunch && (
-        <div className={styles.worldPill}>
-          <Globe size={14} className={styles.worldIcon} aria-hidden="true" />
-          <span className={styles.worldName}>{latestWorld.name}</span>
-          {latestWorld.modified && (
-            <span className={styles.worldTime}>{formatRelative(latestWorld.modified)}</span>
-          )}
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={launching}
-            icon={<Play size={12} fill="currentColor" />}
-            onClick={() => void launch(selected.id, latestWorld.name)}
-          >
-            直达世界
-          </Button>
-        </div>
-      )}
+        {/* Bottom-right companion world resume card — balances gallery horizon */}
+        {latestWorld && !activeLaunch && (
+          <aside className={styles.worldCard} aria-label="快速继续世界">
+            <div className={styles.worldHead}>
+              <span className={styles.worldIconWrap} aria-hidden="true">
+                <Globe size={14} />
+              </span>
+              <div className={styles.worldCopy}>
+                <span className={styles.worldKicker}>继续上次世界</span>
+                <span className={styles.worldName}>{latestWorld.name}</span>
+              </div>
+            </div>
+            <div className={styles.worldFoot}>
+              {latestWorld.modified && (
+                <span className={styles.worldTime}>{formatRelative(latestWorld.modified)}</span>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={launching}
+                icon={<Play size={11} fill="currentColor" />}
+                onClick={() => void launch(selected.id, latestWorld.name)}
+              >
+                直达
+              </Button>
+            </div>
+          </aside>
+        )}
+      </div>
 
       <InstancePicker open={pickerOpen} onClose={() => setPickerOpen(false)} />
     </div>

@@ -31,9 +31,9 @@ function loaderHue(loader: string | null | undefined): number {
     case "forge":
       return 228;
     case "neoforge":
-      return 20;
+      return 22;
     default:
-      return 140;
+      return 142;
   }
 }
 
@@ -52,32 +52,142 @@ function loaderColor(loader: string | null | undefined): string {
   }
 }
 
+/**
+ * Bespoke crisp vector emblems for every Minecraft loader.
+ * Replaces plain text letters ("F", "Fg", "NF") with balanced geometric marks.
+ */
 function LoaderBadgeGlyph({ loader }: { loader?: string | null }) {
   switch (loader) {
     case "fabric":
-      return <span>F</span>;
-    case "quilt":
-      return <span>Q</span>;
-    case "forge":
-      return <span>Fg</span>;
-    case "neoforge":
-      return <span>NF</span>;
-    default:
+      // Stylized woven parchment scroll
       return (
-        <svg viewBox="0 0 16 16" width="52%" height="52%" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="58%" height="58%" aria-hidden="true">
           <path
-            d="M8 1.5L14 4.8v6.4L8 14.5 2 11.2V4.8L8 1.5z"
+            d="M5.2 4.2h8.6a2 2 0 0 1 2 2v1.6a1.4 1.4 0 0 1-1.4 1.4h-1.2v5.4a1.6 1.6 0 0 1-1.6 1.6H5.6a1.8 1.8 0 0 1-1.8-1.8V6a1.8 1.8 0 0 1 1.4-1.8Z"
             fill="currentColor"
-            fillOpacity="0.22"
+            fillOpacity="0.18"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="1.5"
             strokeLinejoin="round"
           />
           <path
-            d="M2.3 5l5.7 3.2L13.7 5M8 8.2v6.1"
+            d="M6.8 8.2h4.2M6.8 11.4h3.2M13.2 9.2V6a1.8 1.8 0 0 0-1.8-1.8"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.25"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "forge":
+      // Classic blacksmith anvil mark
+      return (
+        <svg viewBox="0 0 20 20" width="58%" height="58%" aria-hidden="true">
+          <path
+            d="M2.8 6.4h14.4v1.8c0 1.7-1.4 3.1-3.2 3.1h-.8l1.6 3.5H5.2l1.6-3.5H6c-1.8 0-3.2-1.4-3.2-3.1V6.4Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M4.2 15.2h11.6"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "neoforge":
+      // Geometric fox crest & spark
+      return (
+        <svg viewBox="0 0 20 20" width="58%" height="58%" aria-hidden="true">
+          <path
+            d="M4 4.4l3.3 2.7h5.4L16 4.4l-.8 7.1L10 16.2l-5.2-4.7L4 4.4Z"
+            fill="currentColor"
+            fillOpacity="0.2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M7.6 10.6l2.4 2.1 2.4-2.1"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "quilt":
+      // Interlocking 4-patch diamond mosaic
+      return (
+        <svg viewBox="0 0 20 20" width="58%" height="58%" aria-hidden="true">
+          <rect
+            x="4"
+            y="4"
+            width="5.2"
+            height="5.2"
+            rx="1.3"
+            fill="currentColor"
+            fillOpacity="0.24"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="10.8"
+            y="4"
+            width="5.2"
+            height="5.2"
+            rx="1.3"
+            fill="currentColor"
+            fillOpacity="0.12"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="4"
+            y="10.8"
+            width="5.2"
+            height="5.2"
+            rx="1.3"
+            fill="currentColor"
+            fillOpacity="0.12"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="10.8"
+            y="10.8"
+            width="5.2"
+            height="5.2"
+            rx="1.3"
+            fill="currentColor"
+            fillOpacity="0.28"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+        </svg>
+      );
+    default:
+      // Vanilla isometric faceted cube
+      return (
+        <svg viewBox="0 0 20 20" width="58%" height="58%" aria-hidden="true">
+          <path
+            d="M10 2.6L16.4 6.2v7.6L10 17.4 3.6 13.8V6.2L10 2.6Z"
+            fill="currentColor"
+            fillOpacity="0.18"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M3.8 6.4L10 10l6.2-3.6M10 10v7.2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
             strokeLinejoin="round"
           />
         </svg>
@@ -101,14 +211,14 @@ export function InstanceCover({
   style?: CSSProperties;
 }) {
   const seed = useMemo(() => hashString(versionId), [versionId]);
-  const hue = loaderHue(loader) + ((seed % 19) - 9);
+  const hue = loaderHue(loader) + ((seed % 15) - 7);
   const art = useMemo(() => {
     const random = pseudos(seed);
-    const stars = Array.from({ length: 12 }, () => ({
+    const stars = Array.from({ length: 10 }, () => ({
       x: Math.floor(random() * 24),
       y: Math.floor(random() * 6),
-      opacity: 0.08 + random() * 0.16,
-      size: random() > 0.76 ? 1 : 0.65,
+      opacity: 0.08 + random() * 0.14,
+      size: random() > 0.76 ? 0.9 : 0.6,
     }));
     const backHills: Array<{ x: number; y: number; h: number; opacity: number }> = [];
     const frontHills: Array<{ x: number; y: number; h: number; opacity: number }> = [];
@@ -117,8 +227,8 @@ export function InstanceCover({
     for (let x = 0; x < 24; x += 1) {
       if (random() > 0.5) backY = Math.min(10, Math.max(5, backY + (random() > 0.5 ? 1 : -1)));
       if (random() > 0.52) frontY = Math.min(12, Math.max(7, frontY + (random() > 0.5 ? 1 : -1)));
-      backHills.push({ x, y: backY, h: 14 - backY, opacity: 0.1 + random() * 0.06 });
-      frontHills.push({ x, y: frontY, h: 14 - frontY, opacity: 0.18 + random() * 0.09 });
+      backHills.push({ x, y: backY, h: 14 - backY, opacity: 0.09 + random() * 0.05 });
+      frontHills.push({ x, y: frontY, h: 14 - frontY, opacity: 0.16 + random() * 0.08 });
     }
     return { stars, backHills, frontHills };
   }, [seed]);
@@ -132,66 +242,58 @@ export function InstanceCover({
       <div
         className={styles.base}
         style={{
-          background: `linear-gradient(148deg, hsl(${hue} 38% 27%) 0%, hsl(${(hue + 28) % 360} 34% 17%) 56%, hsl(${(hue + 14) % 360} 32% 11%) 100%)`,
+          background: `linear-gradient(148deg, hsl(${hue} 28% 24%) 0%, hsl(${(hue + 22) % 360} 24% 16%) 58%, hsl(${(hue + 10) % 360} 22% 11%) 100%)`,
         }}
       />
       <div className={styles.glow} />
       {coverUrl ? (
         <img className={styles.coverImage} src={coverUrl} alt="" />
       ) : (
-        <>
-          <div className={styles.dotGrid} />
-          <svg className={styles.pattern} viewBox="0 0 24 14" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            {art.stars.map((star, index) => (
-              <rect
-                key={`s-${index}`}
-                x={star.x}
-                y={star.y}
-                width={star.size}
-                height={star.size}
-                fill="#ffffff"
-                opacity={star.opacity}
-              />
-            ))}
-            <circle cx="18.5" cy="3.5" r="2.2" fill={accent} opacity="0.28" />
-            <circle cx="18.5" cy="3.5" r="1.2" fill="#ffffff" opacity="0.24" />
-            {art.backHills.map((col, index) => (
-              <rect
-                key={`bh-${index}`}
-                x={col.x}
-                y={col.y}
-                width="1.05"
-                height={col.h}
-                fill="#ffffff"
-                opacity={col.opacity}
-              />
-            ))}
-            {art.frontHills.map((col, index) => (
-              <g key={`fh-${index}`}>
-                <rect
-                  x={col.x}
-                  y={col.y}
-                  width="1.05"
-                  height={col.h}
-                  fill="#07100a"
-                  opacity={col.opacity + 0.16}
-                />
-                <rect
-                  x={col.x}
-                  y={col.y}
-                  width="1.05"
-                  height="0.65"
-                  fill={accent}
-                  opacity="0.34"
-                />
-              </g>
-            ))}
-          </svg>
-          <div className={styles.vignette} />
-        </>
+        <svg
+          className={styles.pattern}
+          viewBox="0 0 24 14"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {art.stars.map((star, index) => (
+            <rect
+              key={`s-${index}`}
+              x={star.x}
+              y={star.y}
+              width={star.size}
+              height={star.size}
+              fill="currentColor"
+              opacity={star.opacity}
+            />
+          ))}
+          {art.backHills.map((col, index) => (
+            <rect
+              key={`b-${index}`}
+              x={col.x}
+              y={col.y}
+              width={1.04}
+              height={col.h}
+              fill="currentColor"
+              opacity={col.opacity}
+            />
+          ))}
+          {art.frontHills.map((col, index) => (
+            <rect
+              key={`f-${index}`}
+              x={col.x}
+              y={col.y}
+              width={1.04}
+              height={col.h}
+              fill="currentColor"
+              opacity={col.opacity}
+            />
+          ))}
+        </svg>
       )}
+      <div className={styles.dotGrid} />
       <div className={styles.shade} />
-      {children && <div className={styles.layer}>{children}</div>}
+      <div className={styles.vignette} />
+      {children ? <div className={styles.layer}>{children}</div> : null}
     </div>
   );
 }
@@ -200,7 +302,7 @@ export function InstanceIcon({
   versionId,
   loader,
   coverUrl,
-  size = 44,
+  size = 40,
   className,
 }: {
   versionId: string;
@@ -209,32 +311,26 @@ export function InstanceIcon({
   size?: number;
   className?: string;
 }) {
-  void versionId;
   const accent = loaderColor(loader);
-  const fontSize =
-    loader === "forge" || loader === "neoforge"
-      ? Math.max(11, Math.round(size * 0.32))
-      : Math.max(12, Math.round(size * 0.38));
+  const style = {
+    width: size,
+    height: size,
+    "--icon-accent": accent,
+  } as CSSProperties;
+
+  if (coverUrl) {
+    return (
+      <div className={cx(styles.icon, className)} style={style} aria-hidden="true" data-version={versionId}>
+        <img className={styles.coverImage} src={coverUrl} alt="" />
+      </div>
+    );
+  }
 
   return (
-    <span
-      className={cx(styles.icon, className)}
-      style={
-        {
-          width: size,
-          height: size,
-          borderRadius: Math.max(7, Math.round(size * 0.22)),
-          "--icon-accent": accent,
-        } as CSSProperties
-      }
-    >
-      {coverUrl ? (
-        <img className={styles.coverImage} src={coverUrl} alt="" />
-      ) : (
-        <span className={styles.iconLabel} style={{ fontSize }}>
-          <LoaderBadgeGlyph loader={loader} />
-        </span>
-      )}
-    </span>
+    <div className={cx(styles.icon, className)} style={style} aria-hidden="true" data-version={versionId}>
+      <span className={styles.iconLabel}>
+        <LoaderBadgeGlyph loader={loader} />
+      </span>
+    </div>
   );
 }

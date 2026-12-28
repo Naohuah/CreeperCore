@@ -4,20 +4,14 @@ import {
   Layers3,
   LayoutGrid,
   List,
-  Play,
   Plus,
   RefreshCw,
   Search,
-  Square,
   Wrench,
 } from "lucide-react";
 
-import {
-  formatElapsed,
-  instanceLabel,
-} from "../../lib/format";
+import { instanceLabel } from "../../lib/format";
 import { useLocalData } from "../../lib/history";
-import { useNow } from "../../lib/useNow";
 import { useInstanceCovers } from "../../lib/useInstanceCovers";
 import { useAppStore } from "../../store";
 import type { VersionSummary } from "../../lib/types";
@@ -36,13 +30,14 @@ import { useInstanceMeta } from "./useInstanceMeta";
 import styles from "./InstancesPage.module.css";
 
 type ViewMode = "grid" | "list";
-type FilterId = "all" | "vanilla" | "fabric" | "forge" | "neoforge" | "snapshot";
+type FilterId = "all" | "vanilla" | "fabric" | "quilt" | "forge" | "neoforge" | "snapshot";
 type SortId = "recent" | "name" | "version";
 
 const FILTERS: Array<{ value: FilterId; label: string }> = [
   { value: "all", label: "全部" },
   { value: "vanilla", label: "原版" },
   { value: "fabric", label: "Fabric" },
+  { value: "quilt", label: "Quilt" },
   { value: "forge", label: "Forge" },
   { value: "neoforge", label: "NeoForge" },
   { value: "snapshot", label: "快照" },
@@ -83,10 +78,7 @@ export function InstancesPage() {
   const openDownloads = useAppStore((state) => state.openDownloads);
   const openInstanceDrawer = useAppStore((state) => state.openInstanceDrawer);
   const game = useAppStore((state) => state.game);
-  const showOverlay = useAppStore((state) => state.showOverlay);
-  const confirmStopGame = useAppStore((state) => state.confirmStopGame);
   const { history } = useLocalData();
-  const now = useNow(1000, game.running);
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterId>("all");
@@ -101,10 +93,6 @@ export function InstancesPage() {
   const currentId = boot?.config.selectedVersion ?? null;
   const currentVersion = versions.find((version) => version.id === currentId) ?? null;
   const meta = useInstanceMeta(versionIds);
-  const runningVersion =
-    game.running && game.versionId
-      ? (versions.find((version) => version.id === game.versionId) ?? null)
-      : null;
   const playedAt = (versionId: string) => history[versionId]?.lastPlayedAt ?? 0;
 
   const filtered = useMemo(() => {
@@ -113,6 +101,7 @@ export function InstancesPage() {
       if (filter === "snapshot" && version.versionType !== "snapshot") return false;
       if (filter === "vanilla" && version.loader !== "vanilla") return false;
       if (filter === "fabric" && version.loader !== "fabric") return false;
+      if (filter === "quilt" && version.loader !== "quilt") return false;
       if (filter === "forge" && version.loader !== "forge") return false;
       if (filter === "neoforge" && version.loader !== "neoforge") return false;
       if (!needle) return true;
@@ -192,36 +181,6 @@ export function InstancesPage() {
           </>
         }
       />
-
-      {runningVersion && (
-        <div className={styles.runningBanner} role="status">
-          <span className={styles.runningDot} aria-hidden="true" />
-          <div className={styles.runningCopy}>
-            <p className={styles.runningTitle}>游戏正在运行</p>
-            <p className={styles.runningText}>
-              {instanceLabel(
-                runningVersion.id,
-                runningVersion.inheritsFrom,
-                runningVersion.loader,
-              )}
-              {" · 已运行 "}
-              <span className="sl-mono">{formatElapsed(game.startedAt, now)}</span>
-              {game.ready ? " · 窗口已就绪" : " · 正在等待窗口"}
-            </p>
-          </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Play size={13} fill="currentColor" />}
-            onClick={showOverlay}
-          >
-            查看日志
-          </Button>
-          <Button size="sm" variant="ghost" icon={<Square size={13} />} onClick={() => void confirmStopGame()}>
-            停止
-          </Button>
-        </div>
-      )}
 
       {total > 0 && (
         <div className={styles.toolbar}>
@@ -347,7 +306,7 @@ export function InstancesPage() {
               version={version}
               coverUrl={covers[version.id]}
               current={version.id === currentId}
-              running={Boolean(runningVersion && runningVersion.id === version.id)}
+              running={game.running && game.versionId === version.id}
               launching={game.launching && game.versionId === version.id}
               locked={locked(version.id)}
               lastPlayedAt={history[version.id]?.lastPlayedAt ?? null}
@@ -365,7 +324,7 @@ export function InstancesPage() {
               version={version}
               coverUrl={covers[version.id]}
               current={version.id === currentId}
-              running={Boolean(runningVersion && runningVersion.id === version.id)}
+              running={game.running && game.versionId === version.id}
               launching={game.launching && game.versionId === version.id}
               locked={locked(version.id)}
               lastPlayedAt={history[version.id]?.lastPlayedAt ?? null}

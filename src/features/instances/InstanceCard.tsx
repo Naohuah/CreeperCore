@@ -2,6 +2,7 @@ import {
   Archive,
   Check,
   CircleAlert,
+  Copy,
   EllipsisVertical,
   FolderOpen,
   LogIn,
@@ -50,6 +51,7 @@ interface InstanceMenuProps {
   onSetCurrent: () => void;
   onOpenDirectory: () => void;
   onBackup: () => void;
+  onClone: () => void;
   onRepair: () => void;
   onDelete: () => void;
 }
@@ -60,6 +62,7 @@ function InstanceMenuItems({
   onSetCurrent,
   onOpenDirectory,
   onBackup,
+  onClone,
   onRepair,
   onDelete,
 }: InstanceMenuProps) {
@@ -77,8 +80,11 @@ function InstanceMenuItems({
       <MenuItem icon={<FolderOpen size={15} />} disabled={disabled} onSelect={onOpenDirectory}>
         打开游戏目录
       </MenuItem>
+      <MenuItem icon={<Copy size={15} />} disabled={disabled} onSelect={onClone}>
+        克隆独立副本
+      </MenuItem>
       <MenuItem icon={<Archive size={15} />} disabled={disabled} onSelect={onBackup}>
-        创建备份
+        创建去重快照
       </MenuItem>
       <MenuItem icon={<Wrench size={15} />} disabled={disabled} onSelect={onRepair}>
         校验并修复
@@ -213,6 +219,7 @@ export function InstanceItem({
       onSetCurrent={() => actions.setCurrent(version.id)}
       onOpenDirectory={() => actions.openDirectory(version.id)}
       onBackup={() => void actions.createBackup(version)}
+      onClone={() => void actions.cloneInstance(version)}
       onRepair={() => void actions.repairFiles(version)}
       onDelete={() => void actions.deleteInstance(version)}
     />

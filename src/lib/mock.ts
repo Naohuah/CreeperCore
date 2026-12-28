@@ -475,7 +475,7 @@ let mockState: BootstrapData = {
     cpuThreads: 24,
     totalMemoryMb: 32604,
     usedMemoryMb: 14022,
-    launcherVersion: "0.1.9",
+    launcherVersion: "0.2.0",
   },
   diagnostics: diagnosticReport,
   mods,
@@ -1308,10 +1308,77 @@ export async function mockInvoke<T>(
     case "reveal_latest_log":
       return "" as T;
 
+    case "install_managed_java": {
+      const major = Number(args.major ?? 21);
+      const info = {
+        path: `C:\\Minecraft\\.creeper\\runtimes\\java-${major}\\bin\\java.exe`,
+        version: `${major}.0.5`,
+        major,
+        vendor: "Eclipse Adoptium",
+        architecture: "x86_64",
+        is64bit: true,
+        source: "托管运行时",
+        recommended: true,
+      };
+      if (!mockState.javas.some((j) => j.major === major)) {
+        mockState.javas = [info, ...mockState.javas];
+      }
+      return info as T;
+    }
+
+    case "list_loader_versions": {
+      const loader = String(args.loader ?? "fabric");
+      const sample =
+        loader === "fabric"
+          ? ["0.16.10", "0.16.9", "0.16.5"]
+          : loader === "quilt"
+            ? ["0.27.1", "0.26.4"]
+            : loader === "neoforge"
+              ? ["21.1.95", "21.1.77"]
+              : ["52.1.2", "52.0.40"];
+      return sample.map((version, idx) => ({
+        version,
+        stable: true,
+        recommended: idx === 0,
+      })) as T;
+    }
+
+    case "clone_version": {
+      const sourceId = String(args.sourceId ?? "");
+      const newName = String(args.newName ?? `${sourceId}-copy`).trim();
+      const src = mockState.versions.find((v) => v.id === sourceId);
+      if (!src) throw new Error("源实例不存在");
+      const cloned = {
+        ...src,
+        id: newName,
+        displayName: newName,
+        lastModified: Date.now(),
+      };
+      mockState.versions = [cloned, ...mockState.versions];
+      mockState.config.selectedVersion = newName;
+      return newName as T;
+    }
+
+    case "save_wallpaper":
+    case "clear_wallpaper":
+      return undefined as T;
+
+    case "get_wallpaper":
+      return null as T;
+
+    case "get_running_sessions":
+      return (mockState.gameStatus ? [mockState.gameStatus] : []) as T;
+
+    case "list_tasks":
+      return [] as T;
+
+    case "cancel_task":
+      return false as T;
+
     case "get_app_info":
       return {
         name: "CreeperCore",
-        version: "0.1.9",
+        version: "0.2.0",
         identifier: "com.creepercore.launcher",
         debugBuild: true,
       } as T;

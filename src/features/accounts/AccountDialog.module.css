@@ -1,10 +1,10 @@
-/* 账户弹窗：560px，Tabs + 中央登录/创建区 + 底部多账户列表。 */
+﻿/* 璐︽埛寮圭獥锛?60px锛孴abs + 涓ぎ鐧诲綍/鍒涘缓鍖?+ 搴曢儴澶氳处鎴峰垪琛ㄣ€?*/
 
 div.dialog { max-width: 560px; }
 
 .tabs { margin-bottom: 16px; }
 
-/* ---------- 正版登录 ---------- */
+/* ---------- 姝ｇ増鐧诲綍 ---------- */
 .panel { display: flex; flex-direction: column; gap: 14px; }
 
 .msaIntro {
@@ -32,7 +32,7 @@ div.dialog { max-width: 560px; }
 
 .msaCopy { min-width: 0; flex: 1; }
 
-.msaTitle { color: var(--text); font-size: var(--text-lg); font-weight: 650; }
+.msaTitle { color: var(--text); font-size: var(--text-lg); font-weight: 600; }
 .msaDesc { margin-top: 4px; color: var(--text-3); font-size: var(--text-sm); line-height: 1.6; }
 
 .msaActions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -63,7 +63,7 @@ div.dialog { max-width: 560px; }
 
 .waitingCopy { min-width: 0; flex: 1; }
 
-.waitingTitle { color: var(--text); font-size: var(--text-lg); font-weight: 650; }
+.waitingTitle { color: var(--text); font-size: var(--text-lg); font-weight: 600; }
 .waitingDesc { margin-top: 4px; color: var(--text-2); font-size: var(--text-sm); line-height: 1.6; }
 .waitingBar { width: 100%; }
 
@@ -138,7 +138,7 @@ div.dialog { max-width: 560px; }
 .msaMeta { color: var(--text-3); font-size: var(--text-xs); }
 .msaRefreshed { color: var(--success); font-size: var(--text-xs); }
 
-/* ---------- 离线账户 ---------- */
+/* ---------- 绂荤嚎璐︽埛 ---------- */
 .offlineForm { display: flex; flex-direction: column; gap: 9px; }
 
 .fieldLabel { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
@@ -167,7 +167,7 @@ div.dialog { max-width: 560px; }
 
 .tipDot { width: 4px; height: 4px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--text-3); }
 
-/* ---------- 账户列表 ---------- */
+/* ---------- 璐︽埛鍒楄〃 ---------- */
 .listSection {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Cpu, FolderOpen, RefreshCw } from "lucide-react";
+import { Check, Cpu, Download, FolderOpen, RefreshCw } from "lucide-react";
 
 import { api, isTauri, pickJavaFile } from "../../../lib/bridge";
 import { errorMessage } from "../../../lib/format";
@@ -25,6 +25,7 @@ export function JavaSection({ draft, update, errors }: JavaSectionProps) {
   const toast = useAppStore((state) => state.toast);
   const [javas, setJavas] = useState<JavaInfo[]>(bootJavas ?? []);
   const [scanning, setScanning] = useState(false);
+  const [installingMajor, setInstallingMajor] = useState<number | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [requiredMajor, setRequiredMajor] = useState<number | null>(null);
 
@@ -60,6 +61,23 @@ export function JavaSection({ draft, update, errors }: JavaSectionProps) {
       toast("error", "扫描 Java 失败", message);
     } finally {
       setScanning(false);
+    }
+  };
+
+  const installRuntime = async (major: number) => {
+    if (installingMajor !== null) return;
+    setInstallingMajor(major);
+    toast("info", `正在安装托管 Java ${major}`, "将从 Eclipse Temurin 下载并校验 SHA-256");
+    try {
+      const info = await api.installManagedJava(major);
+      const scanned = await api.scanJava();
+      setJavas(scanned.javas);
+      await refresh(true);
+      toast("success", `Java ${info.major} 已就绪`, `${info.vendor} ${info.version}`);
+    } catch (err) {
+      toast("error", `安装 Java ${major} 失败`, errorMessage(err));
+    } finally {
+      setInstallingMajor(null);
     }
   };
 
@@ -127,6 +145,31 @@ export function JavaSection({ draft, update, errors }: JavaSectionProps) {
             ariaLabel="当前 Java 运行时"
             minWidth={240}
           />
+        }
+      />
+
+      <SettingsRow
+        label="一键托管运行时"
+        description="缺少对应版本时，自动下载并校验 Eclipse Temurin 便携版 Java 到本地目录，不污染系统环境。"
+        control={
+          <span className={styles.inlineGroup} style={{ flexWrap: "nowrap" }}>
+            {[21, 17, 8].map((major) => {
+              const installed = javas.some((j) => j.major === major);
+              return (
+                <Button
+                  key={major}
+                  size="sm"
+                  variant={installed ? "ghost" : "secondary"}
+                  icon={installed ? <Check size={12} /> : <Download size={12} />}
+                  loading={installingMajor === major}
+                  disabled={installingMajor !== null}
+                  onClick={() => void installRuntime(major)}
+                >
+                  Java {major}
+                </Button>
+              );
+            })}
+          </span>
         }
       />
 

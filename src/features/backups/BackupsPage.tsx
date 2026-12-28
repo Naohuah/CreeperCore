@@ -527,8 +527,15 @@ export function BackupsPage() {
                         <Badge
                           tone={backup.kind === "full" ? "accent" : "neutral"}
                         >
-                          {backup.kind === "full" ? "完整快照" : "存档备份"}
+                          {backup.kind === "full" ? "完整快照" : "存档快照"}
                         </Badge>
+                        {backup.format === "cas" ? (
+                          <Badge tone="success">
+                            {(backup.savedBytes ?? 0) > 0
+                              ? `去重省 ${formatBytes(backup.savedBytes ?? 0)}`
+                              : "内容去重"}
+                          </Badge>
+                        ) : null}
                         {restoring && restoreTarget?.id === backup.id ? (
                           <Badge tone="info" dot>
                             正在恢复

@@ -1,6 +1,5 @@
-/*
- * 3D 预览卡。画布背景与主题和谐融合：浅色使用柔和石板工作室舞台，深色使用深林舞台。
- */
+﻿/*
+ * 3D 棰勮鍗°€傜敾甯冭儗鏅笌涓婚鍜岃皭铻嶅悎锛氭祬鑹蹭娇鐢ㄦ煍鍜岀煶鏉垮伐浣滃鑸炲彴锛屾繁鑹蹭娇鐢ㄦ繁鏋楄垶鍙般€? */
 .previewCard {
   --stage-top: var(--surface-2);
   --stage-base: var(--surface-inset);
@@ -19,7 +18,7 @@
   --stage-ink: var(--text);
   --stage-ink-2: var(--text-2);
   --stage-ink-3: var(--text-3);
-  --stage-line: rgb(16 28 20 / 6%);
+  --stage-line: var(--stage-grid-line);
   --stage-panel: color-mix(in srgb, var(--surface-1) 78%, transparent);
 }
 
@@ -42,7 +41,7 @@
     linear-gradient(to right, var(--stage-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--stage-line) 1px, transparent 1px);
   background-size: 36px 36px;
-  mask-image: radial-gradient(72% 62% at 50% 58%, rgb(0 0 0 / 70%), transparent 82%);
+  mask-image: radial-gradient(72% 62% at 50% 58%, var(--stage-mask-core), transparent 82%);
   opacity: 0.7;
 }
 
@@ -96,7 +95,7 @@
   z-index: 2;
 }
 
-/* 地面站位圈：无皮肤占位时有明确的"角色站这里"的暗示。 */
+/* 鍦伴潰绔欎綅鍦堬細鏃犵毊鑲ゅ崰浣嶆椂鏈夋槑纭殑"瑙掕壊绔欒繖閲?鐨勬殫绀恒€?*/
 .standRing {
   position: absolute;
   bottom: 20px;
@@ -196,7 +195,7 @@
   color: var(--stage-ink);
   font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -384,7 +383,7 @@
   color: var(--text);
   font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;

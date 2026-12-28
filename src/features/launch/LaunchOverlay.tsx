@@ -48,6 +48,7 @@ export function LaunchOverlay() {
   const confirmStopGame = useAppStore((state) => state.confirmStopGame);
   const launch = useAppStore((state) => state.launch);
   const repair = useAppStore((state) => state.repair);
+  const navigate = useAppStore((state) => state.navigate);
   const toast = useAppStore((state) => state.toast);
   const [logOpen, setLogOpen] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
@@ -182,6 +183,28 @@ export function LaunchOverlay() {
               </div>
               <h2 className={styles.title}>{error.title}</h2>
               <p className={styles.subtitle}>{error.summary}</p>
+              {error.culprits && error.culprits.length > 0 && (
+                <div className={styles.culpritBlock}>
+                  <span className={styles.culpritLabel}>疑似冲突模组</span>
+                  <div className={styles.culpritChips}>
+                    {error.culprits.map((mod) => (
+                      <span key={mod} className={cx(styles.culpritChip, "sl-mono")}>
+                        {mod}
+                      </span>
+                    ))}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      dismissGameResult();
+                      navigate("mods");
+                    }}
+                  >
+                    前往模组页排查
+                  </Button>
+                </div>
+              )}
               {error.suggestions.length > 0 && (
                 <div className={styles.suggestions}>
                   {error.suggestions.map((suggestion) => (

@@ -1,24 +1,32 @@
-//! Forge and NeoForge client installers.
-//!
-//! Both projects ship an official installer jar. There is no supported "write
-//! a version JSON directly" API for client installs, so we download the
-//! official installer, run its `--installClient` entry point against the
-//! selected game root, then discover the profile it created. This keeps the
-//! library/processor logic owned by the loader projects instead of
-//! reimplementing it incorrectly in the launcher.
+//! Forge and NeoForge client installers with dual-source failover, selectable
+//! versions, silent Windows execution, and real cancellation support.
 
+use crate::download::{CancelFlag, DownloadSource};
+use crate::model::LoaderVersionItem;
 use crate::{util, version};
 use anyhow::{anyhow, bail, Context, Result};
 use reqwest::Client;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::Stdio;
 use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
 
-const FORGE_API: &str = "https://bmclapi2.bangbang93.com/forge";
-const FORGE_DOWNLOAD: &str = "https://bmclapi2.bangbang93.com/forge/download";
-const NEOFORGE_MAVEN: &str =
+const FORGE_API_BMCL: &str = "https://bmclapi2.bangbang93.com/forge";
+const FORGE_DOWNLOAD_BMCL: &str = "https://bmclapi2.bangbang93.com/forge/download";
+const FORGE_MAVEN_OFFICIAL: &str =
+    "https://maven.minecraftforge.net/net/minecraftforge/forge";
+const FORGE_PROMOTIONS_OFFICIAL: &str =
+    "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json";
+
+const NEOFORGE_MAVEN_BMCL: &str =
     "https://bmclapi2.bangbang93.com/maven/net/neoforged/neoforge";
+const NEOFORGE_MAVEN_OFFICIAL: &str =
+    "https://maven.neoforged.net/releases/net/neoforged/neoforge";
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Clone)]
 pub struct LoaderInstallResult {
@@ -31,6 +39,12 @@ pub struct LoaderInstallResult {
 #[derive(Debug, Deserialize)]
 struct ForgeEntry {
     version: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ForgePromotions {
+    #[serde(default)]
+    promos: std::collections::HashMap<String, String>,
 }
 
 fn version_rank(value: &str) -> Vec<u64> {
@@ -76,7 +90,12 @@ fn parse_neoforge_versions(xml: &str) -> Vec<String> {
     result
 }
 
-async fn download_installer(client: &Client, url: &str, cache_path: &Path) -> Result<PathBuf> {
+async fn download_installer(
+    client: &Client,
+    urls: &[String],
+    cache_path: &Path,
+    cancel: &CancelFlag,
+) -> Result<PathBuf> {
     if tokio::fs::try_exists(cache_path).await.unwrap_or(false)
         && tokio::fs::metadata(cache_path)
             .await
@@ -85,32 +104,54 @@ async fn download_installer(client: &Client, url: &str, cache_path: &Path) -> Re
     {
         return Ok(cache_path.to_path_buf());
     }
-    let response = client
-        .get(url)
-        .timeout(Duration::from_secs(300))
-        .send()
-        .await
-        .context("加载器安装器下载失败")?;
-    if !response.status().is_success() {
-        bail!("加载器安装器下载返回 HTTP {}", response.status());
+    let mut last_error = None;
+    for url in urls {
+        cancel.check()?;
+        let response = match client
+            .get(url)
+            .timeout(Duration::from_secs(300))
+            .send()
+            .await
+        {
+            Ok(resp) if resp.status().is_success() => resp,
+            Ok(resp) => {
+                last_error = Some(anyhow!("HTTP {}：{url}", resp.status()));
+                continue;
+            }
+            Err(err) => {
+                last_error = Some(anyhow!("{err}"));
+                continue;
+            }
+        };
+        let bytes = match response.bytes().await {
+            Ok(b) if b.len() >= 1_000_000 => b,
+            Ok(_) => {
+                last_error = Some(anyhow!("加载器安装器文件不完整"));
+                continue;
+            }
+            Err(err) => {
+                last_error = Some(anyhow!("{err}"));
+                continue;
+            }
+        };
+        if let Some(parent) = cache_path.parent() {
+            tokio::fs::create_dir_all(parent).await?;
+        }
+        let part = cache_path.with_extension("jar.part");
+        tokio::fs::write(&part, &bytes).await?;
+        if tokio::fs::try_exists(cache_path).await.unwrap_or(false) {
+            let _ = tokio::fs::remove_file(cache_path).await;
+        }
+        tokio::fs::rename(&part, cache_path).await?;
+        return Ok(cache_path.to_path_buf());
     }
-    let bytes = response.bytes().await.context("加载器安装器读取失败")?;
-    if bytes.len() < 1_000_000 {
-        bail!("加载器安装器文件不完整");
-    }
-    if let Some(parent) = cache_path.parent() {
-        tokio::fs::create_dir_all(parent).await?;
-    }
-    let part = cache_path.with_extension("jar.part");
-    tokio::fs::write(&part, &bytes).await?;
-    tokio::fs::rename(&part, cache_path).await?;
-    Ok(cache_path.to_path_buf())
+    Err(last_error.unwrap_or_else(|| anyhow!("加载器安装器下载失败")))
 }
 
-async fn forge_versions(client: &Client, minecraft: &str) -> Result<Vec<String>> {
+async fn forge_versions_bmcl(client: &Client, minecraft: &str) -> Result<Vec<String>> {
     let response = client
-        .get(format!("{FORGE_API}/minecraft/{minecraft}"))
-        .timeout(Duration::from_secs(25))
+        .get(format!("{FORGE_API_BMCL}/minecraft/{minecraft}"))
+        .timeout(Duration::from_secs(20))
         .send()
         .await
         .context("无法获取 Forge 版本列表")?;
@@ -121,22 +162,102 @@ async fn forge_versions(client: &Client, minecraft: &str) -> Result<Vec<String>>
     Ok(entries.into_iter().map(|entry| entry.version).collect())
 }
 
-async fn neoforge_versions(client: &Client, minecraft: &str) -> Result<Vec<String>> {
+async fn forge_versions_official(client: &Client, minecraft: &str) -> Result<Vec<String>> {
     let response = client
-        .get(format!("{NEOFORGE_MAVEN}/maven-metadata.xml"))
-        .timeout(Duration::from_secs(30))
+        .get(FORGE_PROMOTIONS_OFFICIAL)
+        .timeout(Duration::from_secs(20))
         .send()
         .await
-        .context("无法获取 NeoForge 版本列表")?;
+        .context("无法获取官方 Forge 推荐版本")?;
     if !response.status().is_success() {
-        bail!("NeoForge 版本列表返回 HTTP {}", response.status());
+        bail!("官方 Forge 列表返回 HTTP {}", response.status());
     }
-    let xml = response.text().await.context("NeoForge 版本列表读取失败")?;
-    let prefix = neoforge_prefix(minecraft);
-    Ok(parse_neoforge_versions(&xml)
+    let promos: ForgePromotions = response.json().await.context("官方 Forge 数据无效")?;
+    let mut versions = Vec::new();
+    for suffix in ["recommended", "latest"] {
+        if let Some(ver) = promos.promos.get(&format!("{minecraft}-{suffix}")) {
+            if !versions.contains(ver) {
+                versions.push(ver.clone());
+            }
+        }
+    }
+    Ok(versions)
+}
+
+pub async fn list_forge_versions(
+    client: &Client,
+    minecraft: &str,
+    source: DownloadSource,
+) -> Result<Vec<LoaderVersionItem>> {
+    let raw = if source == DownloadSource::BmclApi {
+        match forge_versions_bmcl(client, minecraft).await {
+            Ok(v) if !v.is_empty() => v,
+            _ => forge_versions_official(client, minecraft).await?,
+        }
+    } else {
+        match forge_versions_official(client, minecraft).await {
+            Ok(v) if !v.is_empty() => v,
+            _ => forge_versions_bmcl(client, minecraft).await?,
+        }
+    };
+    let mut versions = raw;
+    versions.sort_by_key(|v| std::cmp::Reverse(version_rank(v)));
+    versions.dedup();
+    Ok(versions
         .into_iter()
-        .filter(|value| value.starts_with(&prefix))
+        .enumerate()
+        .map(|(idx, version)| LoaderVersionItem {
+            stable: !is_prerelease(&version),
+            recommended: idx == 0,
+            version,
+        })
         .collect())
+}
+
+pub async fn list_neoforge_versions(
+    client: &Client,
+    minecraft: &str,
+    source: DownloadSource,
+) -> Result<Vec<LoaderVersionItem>> {
+    let bases = if source == DownloadSource::BmclApi {
+        [NEOFORGE_MAVEN_BMCL, NEOFORGE_MAVEN_OFFICIAL]
+    } else {
+        [NEOFORGE_MAVEN_OFFICIAL, NEOFORGE_MAVEN_BMCL]
+    };
+    let mut last_err = None;
+    let prefix = neoforge_prefix(minecraft);
+    for base in bases {
+        match client
+            .get(format!("{base}/maven-metadata.xml"))
+            .timeout(Duration::from_secs(25))
+            .send()
+            .await
+        {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(xml) = resp.text().await {
+                    let mut list: Vec<String> = parse_neoforge_versions(&xml)
+                        .into_iter()
+                        .filter(|v| v.starts_with(&prefix))
+                        .collect();
+                    list.sort_by_key(|v| std::cmp::Reverse(version_rank(v)));
+                    list.dedup();
+                    let best_stable = list.iter().position(|v| !is_prerelease(v)).unwrap_or(0);
+                    return Ok(list
+                        .into_iter()
+                        .enumerate()
+                        .map(|(idx, version)| LoaderVersionItem {
+                            stable: !is_prerelease(&version),
+                            recommended: idx == best_stable,
+                            version,
+                        })
+                        .collect());
+                }
+            }
+            Ok(resp) => last_err = Some(anyhow!("NeoForge 列表返回 HTTP {}", resp.status())),
+            Err(err) => last_err = Some(anyhow!("{err}")),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| anyhow!("无法获取 NeoForge 版本列表")))
 }
 
 fn ensure_launcher_profiles(root: &Path) -> Result<()> {
@@ -164,48 +285,106 @@ async fn run_installer(
     installer: &Path,
     root: &Path,
     label: &str,
+    cancel: &CancelFlag,
 ) -> Result<String> {
     ensure_launcher_profiles(root)?;
-    let java = java.to_path_buf();
-    let installer = installer.to_path_buf();
-    let root_buf = root.to_path_buf();
-    let label = label.to_string();
-    let task_label = label.clone();
-    let result = tokio::time::timeout(
-        Duration::from_secs(900),
-        tokio::task::spawn_blocking(move || -> Result<String> {
-            let output = Command::new(&java)
-                .arg("-jar")
-                .arg(&installer)
-                .arg("--installClient")
-                .arg(&root_buf)
-                .current_dir(&root_buf)
-                .output()
-                .with_context(|| format!("无法启动 {task_label} 安装器"))?;
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            let tail = format!("{stdout}\n{stderr}")
-                .lines()
-                .rev()
-                .take(24)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .collect::<Vec<_>>()
-                .join("\n");
-            if !output.status.success() {
-                bail!("{task_label} 安装器退出失败：{tail}");
-            }
-            Ok(tail)
-        }),
-    )
-    .await;
-    match result {
-        Ok(Ok(Ok(tail))) => Ok(tail),
-        Ok(Ok(Err(err))) => Err(err),
-        Ok(Err(err)) => Err(err.into()),
-        Err(_) => bail!("{label} 安装器运行超时（15 分钟）"),
+    let mut cmd = Command::new(java);
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
     }
+    cmd.arg("-jar")
+        .arg(installer)
+        .arg("--installClient")
+        .arg(root)
+        .current_dir(root)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+
+    let mut child = cmd
+        .spawn()
+        .with_context(|| format!("无法启动 {label} 安装器"))?;
+
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let lines = std::sync::Arc::new(tokio::sync::Mutex::new(std::collections::VecDeque::<String>::new()));
+
+    let pump = |reader_opt: Option<tokio::process::ChildStdout>,
+                lines: std::sync::Arc<tokio::sync::Mutex<std::collections::VecDeque<String>>>| {
+        reader_opt.map(|pipe| {
+            tokio::spawn(async move {
+                let mut reader = BufReader::new(pipe).lines();
+                while let Ok(Some(line)) = reader.next_line().await {
+                    let mut guard = lines.lock().await;
+                    guard.push_back(line);
+                    while guard.len() > 30 {
+                        guard.pop_front();
+                    }
+                }
+            })
+        })
+    };
+    let pump_err = |reader_opt: Option<tokio::process::ChildStderr>,
+                    lines: std::sync::Arc<tokio::sync::Mutex<std::collections::VecDeque<String>>>| {
+        reader_opt.map(|pipe| {
+            tokio::spawn(async move {
+                let mut reader = BufReader::new(pipe).lines();
+                while let Ok(Some(line)) = reader.next_line().await {
+                    let mut guard = lines.lock().await;
+                    guard.push_back(line);
+                    while guard.len() > 30 {
+                        guard.pop_front();
+                    }
+                }
+            })
+        })
+    };
+
+    let out_task = pump(stdout, lines.clone());
+    let err_task = pump_err(stderr, lines.clone());
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(900);
+    let status = loop {
+        if cancel.is_cancelled() {
+            let _ = child.kill().await;
+            bail!("{}", crate::download::CANCELLED);
+        }
+        if tokio::time::Instant::now() >= deadline {
+            let _ = child.kill().await;
+            bail!("{label} 安装器运行超时（15 分钟）");
+        }
+        match child.try_wait()? {
+            Some(status) => break status,
+            None => tokio::time::sleep(Duration::from_millis(120)).await,
+        }
+    };
+
+    if let Some(mut h) = out_task {
+        if tokio::time::timeout(Duration::from_millis(500), &mut h)
+            .await
+            .is_err()
+        {
+            h.abort();
+        }
+    }
+    if let Some(mut h) = err_task {
+        if tokio::time::timeout(Duration::from_millis(500), &mut h)
+            .await
+            .is_err()
+        {
+            h.abort();
+        }
+    }
+
+    let tail = {
+        let guard = lines.lock().await;
+        guard.iter().cloned().collect::<Vec<_>>().join("\n")
+    };
+    if !status.success() {
+        bail!("{label} 安装器退出失败：{tail}");
+    }
+    Ok(tail)
 }
 
 fn find_installed_version(root: &Path, loader: &str, minecraft: &str) -> Result<String> {
@@ -224,23 +403,35 @@ pub async fn install_forge(
     root: &Path,
     minecraft: &str,
     java: &Path,
+    source: DownloadSource,
+    preferred_version: Option<&str>,
+    cancel: CancelFlag,
 ) -> Result<LoaderInstallResult> {
-    let versions = forge_versions(client, minecraft).await?;
-    let forge = latest_version(versions)
-        .ok_or_else(|| anyhow!("Forge 没有适用于 Minecraft {minecraft} 的版本"))?;
+    let forge = match preferred_version.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) => v.to_string(),
+        None => {
+            let versions = list_forge_versions(client, minecraft, source).await?;
+            latest_version(versions.into_iter().map(|v| v.version))
+                .ok_or_else(|| anyhow!("Forge 没有适用于 Minecraft {minecraft} 的版本"))?
+        }
+    };
     let cache = root
         .join(".creeper")
         .join("loaders")
         .join(format!("forge-{minecraft}-{forge}-installer.jar"));
-    let installer = download_installer(
-        client,
-        &format!(
-            "{FORGE_DOWNLOAD}?mcversion={minecraft}&version={forge}&category=installer&format=jar"
-        ),
-        &cache,
-    )
-    .await?;
-    let output = run_installer(java, &installer, root, "Forge").await?;
+    let bmcl_url = format!(
+        "{FORGE_DOWNLOAD_BMCL}?mcversion={minecraft}&version={forge}&category=installer&format=jar"
+    );
+    let official_url = format!(
+        "{FORGE_MAVEN_OFFICIAL}/{minecraft}-{forge}/forge-{minecraft}-{forge}-installer.jar"
+    );
+    let urls = if source == DownloadSource::BmclApi {
+        vec![bmcl_url, official_url]
+    } else {
+        vec![official_url, bmcl_url]
+    };
+    let installer = download_installer(client, &urls, &cache, &cancel).await?;
+    let output = run_installer(java, &installer, root, "Forge", &cancel).await?;
     let version_id = find_installed_version(root, "forge", minecraft)?;
     Ok(LoaderInstallResult {
         version_id,
@@ -255,21 +446,32 @@ pub async fn install_neoforge(
     root: &Path,
     minecraft: &str,
     java: &Path,
+    source: DownloadSource,
+    preferred_version: Option<&str>,
+    cancel: CancelFlag,
 ) -> Result<LoaderInstallResult> {
-    let versions = neoforge_versions(client, minecraft).await?;
-    let neoforge = latest_version(versions)
-        .ok_or_else(|| anyhow!("NeoForge 没有适用于 Minecraft {minecraft} 的版本"))?;
+    let neoforge = match preferred_version.map(str::trim).filter(|v| !v.is_empty()) {
+        Some(v) => v.to_string(),
+        None => {
+            let versions = list_neoforge_versions(client, minecraft, source).await?;
+            latest_version(versions.into_iter().map(|v| v.version))
+                .ok_or_else(|| anyhow!("NeoForge 没有适用于 Minecraft {minecraft} 的版本"))?
+        }
+    };
     let cache = root
         .join(".creeper")
         .join("loaders")
         .join(format!("neoforge-{neoforge}-installer.jar"));
-    let installer = download_installer(
-        client,
-        &format!("{NEOFORGE_MAVEN}/{neoforge}/neoforge-{neoforge}-installer.jar"),
-        &cache,
-    )
-    .await?;
-    let output = run_installer(java, &installer, root, "NeoForge").await?;
+    let bmcl_url = format!("{NEOFORGE_MAVEN_BMCL}/{neoforge}/neoforge-{neoforge}-installer.jar");
+    let official_url =
+        format!("{NEOFORGE_MAVEN_OFFICIAL}/{neoforge}/neoforge-{neoforge}-installer.jar");
+    let urls = if source == DownloadSource::BmclApi {
+        vec![bmcl_url, official_url]
+    } else {
+        vec![official_url, bmcl_url]
+    };
+    let installer = download_installer(client, &urls, &cache, &cancel).await?;
+    let output = run_installer(java, &installer, root, "NeoForge", &cancel).await?;
     let version_id = find_installed_version(root, "neoforge", minecraft)?;
     Ok(LoaderInstallResult {
         version_id,

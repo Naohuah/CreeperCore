@@ -1,5 +1,6 @@
 mod commands;
 mod state;
+mod tasks;
 
 use serde::{Deserialize, Serialize};
 use std::io::Write;
@@ -144,8 +145,12 @@ pub fn run() {
             commands::select_version,
             commands::get_version_detail,
             commands::scan_java,
+            commands::install_managed_java,
             commands::save_settings,
             commands::set_version_isolation,
+            commands::save_wallpaper,
+            commands::get_wallpaper,
+            commands::clear_wallpaper,
             commands::create_account,
             commands::msa_embedded_login,
             commands::msa_refresh_account,
@@ -159,9 +164,12 @@ pub fn run() {
             commands::select_account,
             commands::delete_account,
             commands::fetch_remote_versions,
+            commands::list_loader_versions,
             commands::install_game,
             commands::cancel_install,
             commands::repair_game,
+            commands::list_tasks,
+            commands::cancel_task,
             commands::diagnose_game,
             commands::search_modrinth,
             commands::translate_modrinth_summaries,
@@ -189,9 +197,11 @@ pub fn run() {
             commands::stop_game,
             commands::close_launcher,
             commands::get_game_status,
+            commands::get_running_sessions,
             commands::get_game_logs,
             commands::read_latest_log,
             commands::delete_version,
+            commands::clone_version,
             commands::list_instance_entries,
             commands::get_instances_meta,
             commands::instance_covers,

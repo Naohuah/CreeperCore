@@ -9,7 +9,7 @@ import {
   type ThemeMode,
 } from "../../../lib/theme";
 import { useAppStore } from "../../../store";
-import { Button, FieldHint, Slider, Switch } from "../../../ui";
+import { Button, FieldHint, Segmented, Slider, Switch } from "../../../ui";
 import { SettingsNote, SettingsRow } from "../SettingsRow";
 import styles from "../Settings.module.css";
 
@@ -79,7 +79,7 @@ export function AppearanceSection() {
       <SettingsRow
         stacked
         label="主题"
-        description="晨光是默认的浅色主题；深林为完整对等的深色主题；跟随系统会随 Windows 明暗设置切换。"
+        description="纸素为纯净浅色画廊主题；曜石为中性深色主题；跟随系统会随 Windows 明暗设置切换。"
         control={
           <div
             className={styles.themeGroup}
@@ -155,9 +155,25 @@ export function AppearanceSection() {
       />
 
       <SettingsRow
+        label="主页布局"
+        description="左下画廊停靠会让出画面上方主视觉区域，完美展示自定义壁纸；也可切回传统居中布局。"
+        control={
+          <Segmented
+            ariaLabel="主页控制台布局"
+            value={theme.dockLayout}
+            onChange={(dockLayout) => setTheme({ dockLayout })}
+            options={[
+              { value: "corner", label: "画廊停靠" },
+              { value: "center", label: "居中极简" },
+            ]}
+          />
+        }
+      />
+
+      <SettingsRow
         stacked
         label="背景图片"
-        description="背景会铺满整个启动器。启用后卡片自动变为半透明玻璃，文字对比度由「背景变暗」保证。"
+        description="桌面版会自动持久化到本地磁盘文件，不占用浏览器缓存。启用后控件自动切换高通透毛玻璃。"
         control={
           <div className={styles.backgroundRow}>
             <span className={styles.backgroundThumb}>

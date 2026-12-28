@@ -254,6 +254,8 @@ export interface BackupInfo {
   kind: "saves" | "full" | string;
   path: string;
   gameDir: string;
+  format?: "cas" | "zip" | string | null;
+  savedBytes?: number | null;
 }
 
 export interface RestoreReport {
@@ -295,10 +297,23 @@ export interface BootstrapData {
   mods: ModInfo[];
   backups: BackupInfo[];
   gameStatus: GameStatus | null;
+  runningSessions?: GameStatus[];
   activeInstall: ActiveInstallState | null;
   logs: string[];
   lastCrash: CrashReport | null;
   systemClock: string;
+}
+
+export interface LoaderVersionItem {
+  version: string;
+  stable: boolean;
+  recommended: boolean;
+}
+
+export interface TaskSummary {
+  taskId: string;
+  kind: "install" | "repair" | "java" | "content" | string;
+  label: string;
 }
 
 export interface RemoteVersion {
@@ -369,6 +384,8 @@ export interface CrashReport {
   logPath: string;
   signalLine: string | null;
   playTimeSecs: number;
+  culprits?: string[];
+  causeChain?: string[];
 }
 
 export interface GameLogPayload {

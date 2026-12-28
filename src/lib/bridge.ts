@@ -11,8 +11,10 @@ import type {
   InstallReport,
   InstanceCover,
   InstanceEntry,
+  JavaInfo,
   JavaScanResult,
   LaunchGameResult,
+  LoaderVersionItem,
   LogFilePayload,
   ModActionReport,
   ModInfo,
@@ -28,6 +30,7 @@ import type {
   RemoteVersion,
   RestoreReport,
   SettingsUpdate,
+  TaskSummary,
   VersionDetail,
   VersionSettingsUpdate,
   VersionManifest,
@@ -140,6 +143,12 @@ export const api = {
   getVersionDetail: (versionId: string) =>
     invokeCommand<VersionDetail>("get_version_detail", { versionId }),
   scanJava: () => invokeCommand<JavaScanResult>("scan_java"),
+  installManagedJava: (major: number) =>
+    invokeCommand<JavaInfo>("install_managed_java", { major }),
+  saveWallpaper: (dataUrl: string) =>
+    invokeCommand<void>("save_wallpaper", { dataUrl }),
+  getWallpaper: () => invokeCommand<string | null>("get_wallpaper"),
+  clearWallpaper: () => invokeCommand<void>("clear_wallpaper"),
   saveSettings: (update: SettingsUpdate) =>
     invokeCommand<AppConfig>("save_settings", { update }),
   setVersionIsolation: (versionId: string, isolate: boolean | null) =>
@@ -184,17 +193,29 @@ export const api = {
     invokeCommand<AppConfig>("delete_account", { accountId }),
   fetchRemoteVersions: () =>
     invokeCommand<VersionManifest>("fetch_remote_versions"),
+  listLoaderVersions: (
+    loader: "fabric" | "quilt" | "forge" | "neoforge",
+    gameVersion: string,
+  ) =>
+    invokeCommand<LoaderVersionItem[]>("list_loader_versions", {
+      loader,
+      gameVersion,
+    }),
   installGame: (
     versionId: string,
-    loader: "vanilla" | "fabric" | "forge" | "neoforge",
+    loader: "vanilla" | "fabric" | "quilt" | "forge" | "neoforge",
     includeAssets = true,
+    loaderVersion?: string | null,
   ) =>
     invokeCommand<InstallOutcome>("install_game", {
       versionId,
       loader,
+      loaderVersion: loaderVersion ?? null,
       includeAssets,
     }),
   cancelInstall: () => invokeCommand<CancelInstallResult>("cancel_install"),
+  listTasks: () => invokeCommand<TaskSummary[]>("list_tasks"),
+  cancelTask: (taskId: string) => invokeCommand<boolean>("cancel_task", { taskId }),
   cancelModrinthInstall: () => invokeCommand<void>("cancel_modrinth_install"),
   repairGame: (versionId: string) =>
     invokeCommand<InstallReport>("repair_game", { versionId }),
@@ -320,12 +341,24 @@ export const api = {
       logPath: string;
       ready?: boolean;
     } | null>("get_game_status"),
+  getRunningSessions: () =>
+    invokeCommand<
+      Array<{
+        pid: number;
+        versionId: string;
+        startedAt: string;
+        logPath: string;
+        ready?: boolean;
+      }>
+    >("get_running_sessions"),
   getGameLogs: (limit = 400) =>
     invokeCommand<string[]>("get_game_logs", { limit }),
   readLatestLog: (versionId: string) =>
     invokeCommand<LogFilePayload>("read_latest_log", { versionId }),
   deleteVersion: (versionId: string) =>
     invokeCommand<void>("delete_version", { versionId }),
+  cloneVersion: (sourceId: string, newName: string) =>
+    invokeCommand<string>("clone_version", { sourceId, newName }),
   openExternal: (url: string) => invokeCommand<void>("open_external", { url }),
   openPath: (target: string, versionId?: string | null) =>
     invokeCommand<void>("open_path", { target, versionId: versionId ?? null }),

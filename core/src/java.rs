@@ -119,6 +119,23 @@ fn candidate_paths(game_root: &Path, configured: Option<&str>) -> Vec<(PathBuf, 
     if let Some(configured) = configured.filter(|value| !value.trim().is_empty()) {
         push(PathBuf::from(configured), "手动选择");
     }
+
+    // Launcher-managed portable runtimes downloaded via Adoptium Temurin.
+    let managed_root = crate::java_runtime::runtimes_root(game_root);
+    if managed_root.exists() {
+        for entry in walkdir::WalkDir::new(&managed_root)
+            .max_depth(4)
+            .follow_links(false)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
+            let path = entry.path();
+            if path.file_name().and_then(|n| n.to_str()) == Some(java_exe_name()) {
+                push(path.to_path_buf(), "托管运行时");
+            }
+        }
+    }
+
     for (env_name, source) in [
         ("JAVA_HOME", "JAVA_HOME"),
         ("JDK_HOME", "JDK_HOME"),

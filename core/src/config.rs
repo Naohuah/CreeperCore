@@ -151,6 +151,7 @@ impl AppConfig {
         let raw = raw.trim_start_matches('\u{feff}');
         match serde_json::from_str::<Self>(raw) {
             Ok(mut config) => {
+                config.unprotect_tokens();
                 config.normalize();
                 Ok(config)
             }
@@ -180,13 +181,53 @@ impl AppConfig {
                 .with_context(|| format!("无法创建配置目录：{}", parent.display()))?;
         }
         let temp = path.with_extension("json.tmp");
-        let raw = serde_json::to_string_pretty(self)?;
+        let backup = path.with_extension("json.bak");
+        let protected = self.with_protected_tokens();
+        let raw = serde_json::to_string_pretty(&protected)?;
         fs::write(&temp, raw).with_context(|| format!("无法写入配置：{}", temp.display()))?;
         if path.exists() {
+            let _ = fs::copy(path, &backup);
             let _ = fs::remove_file(path);
         }
-        fs::rename(&temp, path).with_context(|| format!("无法保存配置：{}", path.display()))?;
+        if let Err(err) = fs::rename(&temp, path) {
+            // Attempt immediate recovery from backup if atomic swap failed.
+            if !path.exists() && backup.exists() {
+                let _ = fs::copy(&backup, path);
+            }
+            return Err(err).with_context(|| format!("无法保存配置：{}", path.display()));
+        }
+        let _ = fs::remove_file(&backup);
         Ok(())
+    }
+
+    fn with_protected_tokens(&self) -> Self {
+        let mut copy = self.clone();
+        for account in &mut copy.accounts {
+            account.access_token = account
+                .access_token
+                .as_deref()
+                .filter(|v| !v.is_empty())
+                .map(crate::secret::protect_secret);
+            account.refresh_token = account
+                .refresh_token
+                .as_deref()
+                .filter(|v| !v.is_empty())
+                .map(crate::secret::protect_secret);
+        }
+        copy
+    }
+
+    fn unprotect_tokens(&mut self) {
+        for account in &mut self.accounts {
+            account.access_token = account
+                .access_token
+                .as_deref()
+                .and_then(crate::secret::unprotect_secret);
+            account.refresh_token = account
+                .refresh_token
+                .as_deref()
+                .and_then(crate::secret::unprotect_secret);
+        }
     }
 
     pub fn normalize(&mut self) {
@@ -458,6 +499,44 @@ mod tests {
         assert_eq!(
             config.accounts[0].refresh_token.as_deref(),
             Some("secret-refresh")
+        );
+    }
+
+    #[test]
+    fn save_and_load_encrypts_tokens_at_rest() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("config.json");
+        let mut config = AppConfig::default();
+        config.accounts = vec![AccountProfile {
+            id: "msa-dpapi".to_string(),
+            username: "Alex".to_string(),
+            uuid: "00000000-0000-0000-0000-000000000003".to_string(),
+            kind: "msa".to_string(),
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+            last_used: None,
+            access_token: Some("plain-access-token-xyz".to_string()),
+            refresh_token: Some("plain-refresh-token-abc".to_string()),
+            expires_at: Some(9_999_999_999),
+            xuid: None,
+        }];
+        config.save(&path).unwrap();
+
+        let disk_text = fs::read_to_string(&path).unwrap();
+        #[cfg(windows)]
+        {
+            assert!(!disk_text.contains("plain-access-token-xyz"));
+            assert!(!disk_text.contains("plain-refresh-token-abc"));
+            assert!(disk_text.contains("dpapi:v1:"));
+        }
+
+        let loaded = AppConfig::load(&path).unwrap();
+        assert_eq!(
+            loaded.accounts[0].access_token.as_deref(),
+            Some("plain-access-token-xyz")
+        );
+        assert_eq!(
+            loaded.accounts[0].refresh_token.as_deref(),
+            Some("plain-refresh-token-abc")
         );
     }
 }

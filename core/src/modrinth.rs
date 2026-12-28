@@ -1109,21 +1109,25 @@ async fn download_pack_files(
     source: ContentSource,
     project_id: &str,
     game_version: &str,
+    base_loader: &str,
 ) -> Result<(MrpackIndex, ProjectMeta, Vec<u8>)> {
     let meta = bounded(
         fetch_project(client, source, project_id),
         "整合包信息",
     )
     .await?;
+    let normalized_loader = loader_category(base_loader)?;
     let versions = bounded(
-        fetch_versions(client, source, project_id, game_version, "fabric"),
+        fetch_versions(client, source, project_id, game_version, normalized_loader),
         "整合包版本列表",
     )
     .await?;
     let pack_version = versions
         .into_iter()
         .next()
-        .ok_or_else(|| anyhow!("没有找到适用于 Fabric {game_version} 的整合包版本"))?;
+        .ok_or_else(|| {
+            anyhow!("没有找到适用于 {normalized_loader} {game_version} 的整合包版本")
+        })?;
     let file = pack_version
         .files
         .iter()
@@ -1165,30 +1169,53 @@ async fn download_pack_files(
             bail!("整合包要求 Minecraft {mc}，当前基础版本是 {game_version}");
         }
     }
-    for unsupported in ["forge", "neoforge", "quilt-loader"] {
-        if index.dependencies.contains_key(unsupported) {
-            bail!("当前只支持 Fabric 整合包，这个整合包需要 {unsupported}");
+    // Validate that the modpack's declared loader matches the chosen base instance.
+    let expected_loader = if index.dependencies.contains_key("fabric-loader") {
+        Some("fabric")
+    } else if index.dependencies.contains_key("quilt-loader") {
+        Some("quilt")
+    } else if index.dependencies.contains_key("neoforge") {
+        Some("neoforge")
+    } else if index.dependencies.contains_key("forge") {
+        Some("forge")
+    } else {
+        None
+    };
+    if let Some(required_loader) = expected_loader {
+        if !required_loader.eq_ignore_ascii_case(normalized_loader) {
+            bail!(
+                "该整合包需要 {required_loader} 加载器，当前所选基础实例为 {normalized_loader}"
+            );
         }
     }
     Ok((index, meta, bytes))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn install_mrpack(
     client: &Client,
     source: ContentSource,
     root: &Path,
-    base_fabric_id: &str,
+    base_version_id: &str,
+    base_loader: &str,
     base_game_version: &str,
     base_loader_version: &str,
     project_id: &str,
 ) -> Result<ModpackInstallResult> {
     let (index, meta, zip_bytes) =
-        download_pack_files(client, source, project_id, base_game_version).await?;
+        download_pack_files(client, source, project_id, base_game_version, base_loader).await?;
     let mut warnings = Vec::new();
-    if let Some(loader) = index.dependencies.get("fabric-loader") {
-        if loader != base_loader_version {
+    let dep_key = match base_loader.to_ascii_lowercase().as_str() {
+        "fabric" => "fabric-loader",
+        "quilt" => "quilt-loader",
+        "neoforge" => "neoforge",
+        "forge" => "forge",
+        _ => "fabric-loader",
+    };
+    if let Some(loader) = index.dependencies.get(dep_key) {
+        if !base_loader_version.is_empty() && loader != base_loader_version {
             warnings.push(format!(
-                "整合包声明 Fabric Loader {loader}，当前基础版本使用 {base_loader_version}，已沿用当前加载器"
+                "整合包声明 {base_loader} {loader}，当前基础实例使用 {base_loader_version}，已沿用当前加载器"
             ));
         }
     }
@@ -1205,11 +1232,11 @@ async fn install_mrpack(
         new_id = format!("pack-{slug}-{suffix}");
         suffix += 1;
     }
-    let source = version::version_json_path(root, base_fabric_id);
+    let source = version::version_json_path(root, base_version_id);
     let source_text = tokio::fs::read_to_string(&source)
         .await
-        .with_context(|| format!("无法读取基础 Fabric 版本：{}", source.display()))?;
-    let mut json: Value = serde_json::from_str(&source_text).context("基础 Fabric 配置格式无效")?;
+        .with_context(|| format!("无法读取基础加载器版本：{}", source.display()))?;
+    let mut json: Value = serde_json::from_str(&source_text).context("基础版本配置格式无效")?;
     json["id"] = Value::String(new_id.clone());
     let version_dir = root.join("versions").join(&new_id);
     tokio::fs::create_dir_all(&version_dir).await?;
@@ -1370,16 +1397,17 @@ pub async fn install_latest_modpack(
     client: &Client,
     source: ContentSource,
     project_id: &str,
-    base_fabric_id: &str,
+    base_version_id: &str,
     root: &Path,
 ) -> Result<ModpackInstallResult> {
     let versions = version::scan_versions(root).context("无法扫描已安装版本")?;
     let base = versions
         .iter()
-        .find(|version| version.id == base_fabric_id)
-        .ok_or_else(|| anyhow!("目标 Fabric 版本不存在"))?;
-    if !base.loader.eq_ignore_ascii_case("fabric") {
-        bail!("整合包需要 Fabric 基础版本");
+        .find(|version| version.id == base_version_id)
+        .ok_or_else(|| anyhow!("目标基础实例不存在"))?;
+    let loader = base.loader.to_ascii_lowercase();
+    if !matches!(loader.as_str(), "fabric" | "quilt" | "forge" | "neoforge") {
+        bail!("整合包需要已安装加载器（Fabric / Quilt / Forge / NeoForge）的基础实例");
     }
     let game_version = base
         .inherits_from
@@ -1390,7 +1418,8 @@ pub async fn install_latest_modpack(
         client,
         source,
         root,
-        base_fabric_id,
+        base_version_id,
+        &loader,
         &game_version,
         &loader_version,
         project_id,

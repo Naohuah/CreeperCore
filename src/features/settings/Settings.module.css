@@ -1,4 +1,4 @@
-/* 设置页表面与行布局。颜色一律走 token；仅主题预览块使用固定明暗色（预览必须展示真实深/浅外观，不能跟随当前主题翻转）。 */
+﻿/* 璁剧疆椤佃〃闈笌琛屽竷灞€銆傞鑹蹭竴寰嬭蛋 token锛涗粎涓婚棰勮鍧椾娇鐢ㄥ浐瀹氭槑鏆楄壊锛堥瑙堝繀椤诲睍绀虹湡瀹炴繁/娴呭瑙傦紝涓嶈兘璺熼殢褰撳墠涓婚缈昏浆锛夈€?*/
 
 .page { display: flex; flex-direction: column; gap: 14px; }
 
@@ -13,7 +13,7 @@
 
 .headerMetaKbd { display: inline-flex; align-items: center; gap: 3px; }
 
-/* 顶部水平分类导航：消除原版双侧栏并排的压迫感 */
+/* 椤堕儴姘村钩鍒嗙被瀵艰埅锛氭秷闄ゅ師鐗堝弻渚ф爮骞舵帓鐨勫帇杩劅 */
 .tabBar {
   display: flex;
   align-items: center;
@@ -48,7 +48,7 @@
 .tabBtnActive {
   background: var(--surface-active);
   color: var(--text);
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: var(--shadow-1);
 }
 
@@ -80,7 +80,7 @@
 
 .card { padding: 2px 0; overflow: hidden; }
 
-/* ---------- 行 ---------- */
+/* ---------- 琛?---------- */
 .row {
   display: flex;
   align-items: flex-start;
@@ -119,7 +119,7 @@
 .rowStacked .rowControl { width: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; }
 .rowStacked .rowDesc { max-width: 560px; }
 
-/* ---------- 提示条 ---------- */
+/* ---------- 鎻愮ず鏉?---------- */
 .note {
   display: flex;
   align-items: flex-start;
@@ -145,7 +145,7 @@
 .noteBlock { padding: 12px 18px; border-top: 1px solid var(--border); }
 .inlineNote { width: 100%; max-width: 560px; }
 
-/* ---------- 通用控件 ---------- */
+/* ---------- 閫氱敤鎺т欢 ---------- */
 .controlSlider { width: 226px; flex: none; }
 .controlDisabled { opacity: 0.45; }
 .numberFields { display: flex; align-items: center; gap: 7px; }
@@ -179,7 +179,7 @@
 
 .pathBlock .monoPath { flex: 1; min-width: 0; }
 
-/* ---------- 账户 ---------- */
+/* ---------- 璐︽埛 ---------- */
 .accountCard { display: flex; align-items: center; gap: 14px; padding: 16px 18px; }
 
 .accountAvatar {
@@ -201,7 +201,7 @@
   overflow: hidden;
   color: var(--text);
   font-size: var(--text-lg);
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -222,7 +222,7 @@
 .accountEmptyTitle { color: var(--text); font-size: var(--text-md); font-weight: 600; }
 .accountEmptyDesc { color: var(--text-3); font-size: var(--text-sm); }
 
-/* ---------- 外观 ---------- */
+/* ---------- 澶栬 ---------- */
 .themeGroup {
   display: grid;
   width: 100%;
@@ -252,31 +252,31 @@
   display: block;
   height: 54px;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 8%);
+  border: 1px solid var(--preview-dark-border);
   border-radius: var(--radius-sm);
 }
 
-/* 固定的迷你预览调色：深色块永远是深色，浅色块永远是浅色。 */
+/* 鍥哄畾鐨勮糠浣犻瑙堣皟鑹诧細娣辫壊鍧楁案杩滄槸娣辫壊锛屾祬鑹插潡姘歌繙鏄祬鑹层€?*/
 .themePreviewHalf { position: absolute; inset: 0; }
 .themePreview[data-preview="dark"],
-.themePreviewHalf[data-side="dark"] { background: #0c100e; }
+.themePreviewHalf[data-side="dark"] { background: var(--preview-dark-bg); }
 .themePreview[data-preview="dark"] .themePreviewBar,
-.themePreviewHalf[data-side="dark"] .themePreviewBar { background: #121714; border-right: 1px solid rgb(255 255 255 / 8%); }
+.themePreviewHalf[data-side="dark"] .themePreviewBar { background: var(--preview-dark-rail); border-right: 1px solid var(--preview-dark-border); }
 .themePreview[data-preview="dark"] .themePreviewLine,
-.themePreviewHalf[data-side="dark"] .themePreviewLine { background: rgb(255 255 255 / 16%); }
+.themePreviewHalf[data-side="dark"] .themePreviewLine { background: var(--preview-dark-line); }
 .themePreview[data-preview="dark"] .themePreviewAccent,
-.themePreviewHalf[data-side="dark"] .themePreviewAccent { background: #46c85e; }
+.themePreviewHalf[data-side="dark"] .themePreviewAccent { background: var(--preview-dark-accent); }
 
 .themePreview[data-preview="light"],
-.themePreviewHalf[data-side="light"] { background: #f5f6f5; border-color: rgb(15 24 18 / 12%); }
+.themePreviewHalf[data-side="light"] { background: var(--preview-light-bg); border-color: var(--preview-light-border); }
 .themePreview[data-preview="light"] .themePreviewBar,
-.themePreviewHalf[data-side="light"] .themePreviewBar { background: #eaecea; border-right: 1px solid rgb(15 24 18 / 8%); }
+.themePreviewHalf[data-side="light"] .themePreviewBar { background: var(--preview-light-rail); border-right: 1px solid var(--preview-light-border); }
 .themePreview[data-preview="light"] .themePreviewLine,
-.themePreviewHalf[data-side="light"] .themePreviewLine { background: rgb(15 24 18 / 14%); }
+.themePreviewHalf[data-side="light"] .themePreviewLine { background: var(--preview-light-line); }
 .themePreview[data-preview="light"] .themePreviewAccent,
-.themePreviewHalf[data-side="light"] .themePreviewAccent { background: #1d8338; }
+.themePreviewHalf[data-side="light"] .themePreviewAccent { background: var(--preview-light-accent); }
 
-.themePreview[data-preview="system"] { border-color: rgb(128 128 128 / 22%); }
+.themePreview[data-preview="system"] { border-color: var(--preview-system-border); }
 .themePreviewHalf[data-side="dark"] { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
 
 .themePreviewBar { position: absolute; top: 0; bottom: 0; left: 0; width: 26%; }
@@ -322,8 +322,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
-  color: rgb(0 0 0 / 60%);
+  box-shadow: inset 0 0 0 1px var(--swatch-ring);
+  color: var(--swatch-check);
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease;
 }
 
@@ -418,7 +418,7 @@
 .javaSkeleton { display: flex; align-items: center; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--border); }
 .javaSkeletonCopy { display: flex; flex: 1; flex-direction: column; gap: 6px; }
 
-/* ---------- 关于 ---------- */
+/* ---------- 鍏充簬 ---------- */
 .aboutHero { display: flex; align-items: center; gap: 16px; padding: 18px; }
 
 .aboutMark {
@@ -436,7 +436,7 @@
 }
 
 .aboutCopy { min-width: 0; flex: 1; }
-.aboutName { color: var(--text); font-family: var(--font-display); font-size: var(--text-xl); font-weight: 650; letter-spacing: -0.01em; }
+.aboutName { color: var(--text); font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
 .aboutVersionRow { display: flex; align-items: center; gap: 8px; margin-top: 3px; flex-wrap: wrap; }
 .aboutVersion { color: var(--accent); font-family: var(--font-mono); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .aboutDesc { max-width: 500px; margin-top: 6px; color: var(--text-3); font-size: var(--text-sm); line-height: 1.6; }
@@ -469,7 +469,7 @@
 .license strong { color: var(--text); font-weight: 600; }
 .aboutDisclaim { padding: 0 18px 16px; color: var(--text-3); font-size: var(--text-xs); line-height: 1.65; }
 
-/* ---------- 保存条 ---------- */
+/* ---------- 淇濆瓨鏉?---------- */
 .saveBar {
   position: sticky;
   bottom: 10px;
@@ -504,7 +504,7 @@
 .saveBarDetail { overflow: hidden; color: var(--text-3); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
 .saveBarActions { display: flex; flex: none; align-items: center; gap: 8px; }
 
-/* ---------- 页面骨架 ---------- */
+/* ---------- 椤甸潰楠ㄦ灦 ---------- */
 .loadingRows { display: flex; flex-direction: column; gap: 14px; max-width: 860px; }
 
 @media (max-width: 1020px) {

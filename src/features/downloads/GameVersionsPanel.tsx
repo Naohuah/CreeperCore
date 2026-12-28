@@ -24,12 +24,13 @@ import {
 import { cx } from "../../lib/format";
 import styles from "./GameVersionsPanel.module.css";
 
-type LoaderMode = "vanilla" | "fabric" | "forge" | "neoforge";
+type LoaderMode = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge";
 type Channel = "release" | "snapshot" | "all";
 
 const LOADER_OPTIONS: Array<{ value: LoaderMode; label: string }> = [
   { value: "vanilla", label: "原版" },
   { value: "fabric", label: "Fabric" },
+  { value: "quilt", label: "Quilt" },
   { value: "forge", label: "Forge" },
   { value: "neoforge", label: "NeoForge" },
 ];

@@ -1,10 +1,10 @@
 .mark {
   display: inline-flex;
   flex: none;
-  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 24%));
+  filter: drop-shadow(var(--brand-drop-shadow));
 }
 
-.halo { filter: drop-shadow(0 0 14px rgb(84 204 95 / 34%)); }
+.halo { filter: drop-shadow(var(--brand-halo-shadow)); }
 .muted { opacity: 0.55; filter: grayscale(0.3); }
 
 .orbital {

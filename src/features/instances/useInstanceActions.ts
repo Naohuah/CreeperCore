@@ -10,7 +10,7 @@ import {
 import { useAppStore } from "../../store";
 import type { VersionSummary } from "../../lib/types";
 
-export type InstanceBusyKind = "backup" | "delete" | "repair";
+export type InstanceBusyKind = "backup" | "clone" | "delete" | "repair";
 
 export interface InstanceBusy {
   versionId: string;
@@ -18,7 +18,8 @@ export interface InstanceBusy {
 }
 
 export const BUSY_LABEL: Record<InstanceBusyKind, string> = {
-  backup: "正在创建备份…",
+  backup: "正在创建快照…",
+  clone: "正在克隆实例…",
   delete: "正在删除实例…",
   repair: "正在校验文件…",
 };
@@ -87,6 +88,26 @@ export function useInstanceActions() {
     [busy, refresh, toast],
   );
 
+  const cloneInstance = useCallback(
+    async (version: VersionSummary) => {
+      if (busy) return;
+      const base = `${version.id}-copy`;
+      setBusy({ versionId: version.id, kind: "clone" });
+      try {
+        const suffix = new Date().toTimeString().slice(0, 5).replace(":", "");
+        const newName = `${base}-${suffix}`;
+        const created = await api.cloneVersion(version.id, newName);
+        await refresh(true);
+        toast("success", "实例已克隆", `已创建独立副本：${created}`);
+      } catch (error) {
+        toast("error", "克隆实例失败", errorMessage(error));
+      } finally {
+        setBusy(null);
+      }
+    },
+    [busy, refresh, toast],
+  );
+
   const deleteInstance = useCallback(
     async (version: VersionSummary, options: DeleteInstanceOptions = {}) => {
       if (busy) return false;
@@ -132,6 +153,7 @@ export function useInstanceActions() {
     openDirectory,
     repairFiles,
     createBackup,
+    cloneInstance,
     deleteInstance,
   };
 }

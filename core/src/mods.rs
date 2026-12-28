@@ -5,6 +5,7 @@ use crate::util;
 use anyhow::{bail, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use semver::{Version, VersionReq};
+use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use std::collections::{HashMap, HashSet};
 use std::io::{Cursor, Read};
@@ -28,11 +29,39 @@ pub fn mods_dir(game_dir: &Path) -> PathBuf {
     game_dir.join("mods")
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CachedModEntry {
+    size: u64,
+    modified: u64,
+    metadata: ModMetadata,
+    read_error: Option<String>,
+}
+
+fn mod_cache_path(game_dir: &Path) -> PathBuf {
+    game_dir.join(".creeper-mods-cache-v1.json")
+}
+
+fn load_mod_cache(game_dir: &Path) -> HashMap<String, CachedModEntry> {
+    let path = mod_cache_path(game_dir);
+    std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+fn save_mod_cache(game_dir: &Path, cache: &HashMap<String, CachedModEntry>) {
+    let path = mod_cache_path(game_dir);
+    let _ = util::write_json_atomic_sync(&path, cache);
+}
+
 pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
     let dir = mods_dir(game_dir);
     if !dir.exists() {
         return Ok(Vec::new());
     }
+    let previous_cache = load_mod_cache(game_dir);
+    let mut next_cache: HashMap<String, CachedModEntry> = HashMap::new();
+    let mut cache_dirty = false;
     let mut mods = Vec::new();
     let mut provided_ids = HashSet::new();
     let mut provided_by: HashMap<String, usize> = HashMap::new();
@@ -57,10 +86,27 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        let (metadata, read_error) = match inspect_jar(&path) {
-            Ok(meta) => (meta, None),
-            Err(err) => (ModMetadata::fallback(&file_name), Some(err.to_string())),
+        let (metadata, read_error) = match previous_cache.get(&file_name) {
+            Some(cached) if cached.size == size && cached.modified == modified => {
+                (cached.metadata.clone(), cached.read_error.clone())
+            }
+            _ => {
+                cache_dirty = true;
+                match inspect_jar(&path) {
+                    Ok(meta) => (meta, None),
+                    Err(err) => (ModMetadata::fallback(&file_name), Some(err.to_string())),
+                }
+            }
         };
+        next_cache.insert(
+            file_name.clone(),
+            CachedModEntry {
+                size,
+                modified,
+                metadata: metadata.clone(),
+                read_error: read_error.clone(),
+            },
+        );
         let mod_index = mods.len();
         if let Some(id) = &metadata.id {
             let lower = id.to_ascii_lowercase();
@@ -99,6 +145,10 @@ pub fn list_mods(game_dir: &Path) -> Result<Vec<ModInfo>> {
             duplicate: false,
             read_error,
         });
+    }
+
+    if cache_dirty || next_cache.len() != previous_cache.len() {
+        save_mod_cache(game_dir, &next_cache);
     }
 
     let mut counts: HashMap<String, usize> = HashMap::new();
@@ -314,7 +364,7 @@ fn is_valid_zip(path: &Path) -> bool {
         .is_some()
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct ModMetadata {
     id: Option<String>,
     name: Option<String>,
