@@ -746,14 +746,16 @@ fn analyze_text_with_context(
         return report;
     }
 
-    // Rule 0: Graceful close despite non-zero Windows shutdown exit code
+    // Rule 0: Graceful close despite non-zero Windows shutdown exit code,
+    // including Minecraft 26.x's post-main shutdown watchdog (exit code -8)
+    // triggered when a mod leaves a non-daemon background thread alive after
+    // the player has already closed the game window.
     let has_graceful_shutdown = lower.contains("stopping!")
         || lower.contains("stopping server")
         || lower.contains("saving worlds")
         || lower.contains("stopping worker threads")
         || lower.contains("sound engine shut down");
-    let has_hard_crash = lower.contains("---- minecraft crash report ----")
-        || lower.contains("outofmemoryerror")
+    let has_real_fatal_error = lower.contains("outofmemoryerror")
         || lower.contains("java heap space")
         || lower.contains("hs_err_pid")
         || lower.contains("a fatal error has been detected")
@@ -761,9 +763,32 @@ fn analyze_text_with_context(
         || lower.contains("modresolutionexception")
         || lower.contains("mixinapplyerror")
         || lower.contains("modloadingexception")
-        || lower.contains("incompatible mod set")
+        || lower.contains("incompatible mod set");
+    let is_client_shutdown_watchdog = lower.contains("client shutdown from post-main")
+        || lower.contains("watchdog (client shutdown")
+        || (ctx.exit_code == Some(-8)
+            && (has_graceful_shutdown
+                || lower.contains("client shutdown")
+                || lower.contains("watchdog")));
+    if is_client_shutdown_watchdog && !has_real_fatal_error {
+        report.level = "info".to_string();
+        report.kind = "closed".to_string();
+        report.code = "graceful_close".to_string();
+        report.confidence = "high".to_string();
+        report.title = "游戏已退出".to_string();
+        report.summary =
+            "游戏窗口已关闭（收尾阶段触发客户端退出保护，存档已正常保存）。".to_string();
+        report.culprits.clear();
+        report.missing_mods.clear();
+        report.matched_mod_files.clear();
+        report.actions.clear();
+        return report;
+    }
+
+    let has_hard_crash = has_real_fatal_error
+        || lower.contains("---- minecraft crash report ----")
         || crash_report_path.is_some();
-    if ctx.play_time_secs >= 10 && has_graceful_shutdown && !has_hard_crash {
+    if ctx.play_time_secs >= 3 && has_graceful_shutdown && !has_hard_crash {
         report.level = "info".to_string();
         report.kind = "closed".to_string();
         report.code = "graceful_close".to_string();
@@ -771,7 +796,9 @@ fn analyze_text_with_context(
         report.title = "游戏已退出".to_string();
         report.summary = "游戏窗口已关闭，世界与配置已完成收尾保存。".to_string();
         report.culprits.clear();
+        report.missing_mods.clear();
         report.matched_mod_files.clear();
+        report.actions.clear();
         return report;
     }
 
@@ -1876,5 +1903,31 @@ Missing or unsupported mandatory dependencies:
         let r2 = analyze_crash(graceful, Some(-1073741819), "latest.log", 240);
         assert_eq!(r2.level, "info");
         assert_eq!(r2.kind, "closed");
+    }
+
+    #[test]
+    fn treats_mc26_client_shutdown_watchdog_exit_minus_8_as_normal_close() {
+        let log = "\
+[Render thread/INFO]: Stopping!
+---- Minecraft Crash Report ----
+Description: Client shutdown from post-main
+java.lang.Error: Watchdog (Client shutdown from post-main)
+    at java.base/java.lang.Object.wait0(Native Method)";
+        let ctx = CrashContext {
+            stdout_stderr: log.to_string(),
+            exit_code: Some(-8),
+            play_time_secs: 6,
+            ..Default::default()
+        };
+        let report = analyze_text_with_context(
+            log,
+            Some("crash-reports/crash-2026-12-29-client.txt".to_string()),
+            None,
+            &ctx,
+        );
+        assert_eq!(report.level, "info");
+        assert_eq!(report.kind, "closed");
+        assert_eq!(report.code, "graceful_close");
+        assert!(report.actions.is_empty());
     }
 }

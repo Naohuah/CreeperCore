@@ -106,7 +106,7 @@ export function HomeObsidian(props: HomeViewProps) {
           </div>
 
           {activeLaunch ? (
-            <div className={styles.obsidianRibbonBox}>{renderRibbon(true)}</div>
+            <div className={styles.obsidianRibbonBox}>{renderRibbon(false)}</div>
           ) : (
             <div className={styles.obsidianActions}>
               <button type="button" className={styles.ctaPrimary} onClick={onLaunch}>
@@ -377,31 +377,32 @@ export function HomeCompact(props: HomeViewProps) {
       </div>
 
       <div className={styles.compactDeck}>
-        <motion.div layout transition={SPRING_FLUID} className={styles.compactPanel}>
-          {activeLaunch ? (
-            renderRibbon(true)
-          ) : (
-            <div className={styles.compactStack}>
-              <button
-                ref={pickerAnchorRef}
-                type="button"
-                className={styles.compactInstanceBtn}
-                onClick={onTogglePicker}
-                aria-expanded={pickerOpen}
-                title="点击切换默认启动实例"
-              >
-                <InstanceIcon versionId={selected.id} loader={selected.loader} size={34} />
-                <span className={styles.compactInstCopy}>
-                  <span className={styles.compactInstName}>{label}</span>
-                  <span className={styles.compactInstMeta}>
-                    {loaderLabel(selected.loader)} ·{" "}
-                    {effectiveJava ? `Java ${effectiveJava}` : "Java 自动"} ·{" "}
-                    {formatMemory(effectiveMemory)}
-                  </span>
+        <div className={styles.compactPanel}>
+          <div className={styles.compactStack}>
+            <button
+              ref={pickerAnchorRef}
+              type="button"
+              className={styles.compactInstanceBtn}
+              onClick={onTogglePicker}
+              disabled={activeLaunch}
+              aria-expanded={pickerOpen}
+              title="点击切换默认启动实例"
+            >
+              <InstanceIcon versionId={selected.id} loader={selected.loader} size={34} />
+              <span className={styles.compactInstCopy}>
+                <span className={styles.compactInstName}>{label}</span>
+                <span className={styles.compactInstMeta}>
+                  {loaderLabel(selected.loader)} ·{" "}
+                  {effectiveJava ? `Java ${effectiveJava}` : "Java 自动"} ·{" "}
+                  {formatMemory(effectiveMemory)}
                 </span>
-                <ChevronDown size={15} className={styles.selectChevron} />
-              </button>
+              </span>
+              {!activeLaunch && <ChevronDown size={15} className={styles.selectChevron} />}
+            </button>
 
+            {activeLaunch ? (
+              renderRibbon(true)
+            ) : (
               <button
                 type="button"
                 className={cx(styles.ctaPrimary, styles.compactPlayBtn)}
@@ -410,9 +411,9 @@ export function HomeCompact(props: HomeViewProps) {
                 <Play size={15} fill="currentColor" />
                 <span>进入游戏</span>
               </button>
-            </div>
-          )}
-        </motion.div>
+            )}
+          </div>
+        </div>
 
         <div className={styles.compactQuickRow}>
           {latestWorld && !activeLaunch && (
